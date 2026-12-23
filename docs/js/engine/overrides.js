@@ -17,10 +17,19 @@ export const TEXT_FIX = {
   'PR15': { appear: 'Choose 1 other [Pegasus] in your Adventure Area, it gets +2 Inspiration until the end of turn.' },
 };
 
+// Abilities the source data files under the wrong trigger (checked against the printed cards).
+// Key: card id, then { from trigger: to trigger }.
+export const TRIGGER_FIX = {
+  'BP01-CR10': { passive: 'appear' },   // Applejack: {Appear} Choose 2 Scenes in your Scene Area, untap them.
+  'BP01-SR06': { passive: 'appear' },   // Rarity: {Appear} If there is any [Opal] in your Adventure Area, draw 1 card.
+};
+
 // Apply the fixes to a card definition once (safe to call many times)
 export function fixCard(d) {
   if (!d || d._fixed) return d;
   d._fixed = true;
+  const tf = TRIGGER_FIX[d.id];
+  if (tf && d.abilities) d.abilities = d.abilities.map(a => (tf[a.trigger] ? { ...a, trigger: tf[a.trigger] } : a));
   const fx = TEXT_FIX[d.id];
   if (!fx) return d;
   if ('text' in fx) d.text = fx.text;

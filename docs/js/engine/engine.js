@@ -3,10 +3,10 @@
 // Every input is an action, so replaying the same seed and actions gives the same game:
 // that's what online play will send between the two players.
 
-import { makeRng, shuffle } from './rng.js?v=my0qi1bh';
-import { RULESETS, CONSTANTS } from './rules.js?v=my0qi1bh';
-import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, retarget } from './compile.js?v=my0qi1bh';
-import { fixCard } from './overrides.js?v=my0qi1bh';
+import { makeRng, shuffle } from './rng.js?v=my0rkpx1';
+import { RULESETS, CONSTANTS } from './rules.js?v=my0rkpx1';
+import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my0rkpx1';
+import { fixCard } from './overrides.js?v=my0rkpx1';
 
 export class GameOver extends Error {
   constructor(winner, reason) { super(reason); this.winner = winner; this.reason = reason; }
@@ -127,7 +127,7 @@ export class Game {
     if (!raw && this.zoneOf(iid) === 'adventure') {
       for (const { src, holder, owner, st } of this.statics()) {
         if (st.kind !== 'insp' || !this.staticLive(st, owner, holder || src)) continue;
-        const amt = st.per ? (this._inStatic ? 0 : st.n * this.guarded(() => this.find(st.per.filter, st.per.side, st.per.zone, { p: owner, src: holder || src, raw: true }).length)) : st.n;
+        const amt = st.per ? (st.base || 0) + (this._inStatic ? 0 : st.n * this.guarded(() => this.find(st.per.filter, st.per.side, st.per.zone, { p: owner, src: holder || src, raw: true }).length)) : st.n;
         if (st.who === 'self' && src === iid) v += amt;
         else if (st.who === 'holder' && holder === iid && (!st.holderFilter || this.match(iid, st.holderFilter, { raw: true }))) v += amt;
         else if (st.who === 'adjacent') {
@@ -252,8 +252,11 @@ export class Game {
     if (!d._abs) {
       d._abs = (d.abilities || []).map(a0 => {
         const rt = retarget(a0.trigger, a0.text);
-        const a = rt ? { ...a0, ...rt, cost: null } : a0;
+        let a = rt ? { ...a0, ...rt, cost: null } : a0;
+        // an "Adventure" line with no cost printed is a continuous effect, not something to activate
+        if (a.trigger === 'activated' && !a.cost && compileStatic(a.text)) a = { ...a, trigger: 'passive' };
         const trig = a.trigger;
+        if (trig === 'activated') { const pc = parseCost(a.cost || 'Tap'); return { ...a, pay: pc, prog: pc ? compileEffect(a.text) : null }; }
         if (trig === 'passive') { const st = compileStatic(a.text); return { ...a, static: st, prog: st ? null : compileEffect(a.text) }; }
         return { ...a, prog: compileEffect(a.text) };
       });
@@ -278,7 +281,7 @@ export class Game {
     const d = this.D(iid), c = this.C(iid), zone = this.zoneOf(iid);
     if (f.type === 'plan') return zone === 'plan';
     if (f.type === 'item' && zone === 'item' && !f.kw) return true;
-    if (f.type && d.type !== f.type) return false;
+    if (f.type && d.type !== f.type && !(f.named && [...(f.kw || []), ...(f.kwAny || [])].some(k => d.name.toLowerCase() === k.toLowerCase()))) return false;
     if (f.typeAny && !f.typeAny.includes(d.type)) return false;
     const kws = c.tempKw && c.tempKw.length ? [...(d.kw || []), ...c.tempKw] : (d.kw || []);
     if (f.kw && !f.kw.every(k => kws.some(x => x.toLowerCase() === k.toLowerCase()) || d.name.toLowerCase() === k.toLowerCase())) return false;
@@ -555,9 +558,9 @@ export class Game {
       }
     }
     for (const x of P.slots) {
-      if (!x || this.C(x).tapped) continue;
+      if (!x) continue;
       this.abilities(x).forEach((ab, k) => {
-        if (ab.trigger === 'activated' && /tap/i.test(ab.cost || 'tap') && !(ab.prog && ab.prog[0] && ab.prog[0].op === 'require' && !this.cond(ab.prog[0].cond, { p: a, src: x }))) opts.push({ key: `act:${x}:${k}`, type: 'act', iid: x, ab: k, label: `Use ${this.name(x)}'s ability` });
+        if (ab.trigger === 'activated' && ab.prog && this.canPayCost(x, ab.pay) && !(ab.prog[0] && ab.prog[0].op === 'require' && !this.cond(ab.prog[0].cond, { p: a, src: x }))) opts.push({ key: `act:${x}:${k}`, type: 'act', iid: x, ab: k, label: `Use ${this.name(x)}'s ability${ab.cost && !/^tap$/i.test(ab.cost) ? ` (${ab.cost.toLowerCase()})` : ''}` });
       });
     }
     for (const x of P.slots) {
@@ -619,7 +622,7 @@ export class Game {
       this.fire('adornHand', { iid: holder });
     } else if (o.type === 'act') {
       const ab = this.abilities(x)[o.ab];
-      this.C(x).tapped = true; this.emit('tap', { iid: x });
+      yield* this.payCost(a, x, ab.pay || { tap: true });
       this.emit('activate', { iid: x, player: a });
       yield* this.run(ab.prog, { p: a, src: x, text: ab.text });
     } else if (o.type === 'itemact') {
@@ -689,6 +692,41 @@ export class Game {
     this.emit('retire', { iid, cause });
     this.say(`${this.name(iid)} retires.`);
     this.queueTrigger(iid, 'farewell');
+  }
+
+  /* ---------- ability costs ---------- */
+  costCands(x, pay) {
+    const owner = this.C(x).owner, P = this.P(owner);
+    return { other: pay.retireOther ? P.slots.filter(y => y && y !== x && this.match(y, pay.retireOther.filter, { p: owner, src: x })) : [] };
+  }
+  canPayCost(x, pay) {
+    if (!pay) return false;
+    const c = this.C(x), P = this.P(c.owner);
+    if (pay.tap && c.tapped) return false;
+    if (pay.discard && P.hand.length < pay.discard) return false;
+    if (pay.removeTreat && !c.treat) return false;
+    if (pay.plans && P.plans.filter(Boolean).length < pay.plans) return false;
+    if (pay.retireOther && this.costCands(x, pay).other.length < pay.retireOther.n) return false;
+    return true;
+  }
+  *payCost(p, x, pay) {
+    const P = this.P(p);
+    if (pay.tap) { this.C(x).tapped = true; this.emit('tap', { iid: x }); }
+    if (pay.discard) {
+      const pick = yield* this.ask(p, 'discard', `Discard ${pay.discard} card${pay.discard > 1 ? 's' : ''} to use ${this.name(x)}`, P.hand.map(y => ({ key: y, iid: y, label: this.name(y) })), { multi: true, min: pay.discard, max: pay.discard, src: x });
+      for (const o of pick) this.discardCard(o.iid);
+    }
+    if (pay.plans) {
+      const pick = yield* this.ask(p, 'target', `Move ${pay.plans} of your Plans to the Retirement Area`, P.plans.filter(Boolean).map(y => ({ key: y, iid: y, label: 'Plan' })), { multi: true, min: pay.plans, max: pay.plans, src: x });
+      for (const o of pick) this.move(o.iid, 'retired', { cause: 'cost' });
+    }
+    if (pay.retireOther) {
+      const cands = this.costCands(x, pay).other;
+      const pick = yield* this.ask(p, 'target', `Retire ${pay.retireOther.n} Character${pay.retireOther.n > 1 ? 's' : ''} to use ${this.name(x)}`, cands.map(y => ({ key: y, iid: y, label: this.name(y) })), { multi: true, min: pay.retireOther.n, max: pay.retireOther.n, src: x });
+      for (const o of pick) this.retire(o.iid, 'cost');
+    }
+    if (pay.removeTreat) this.removeTreat(x);
+    if (pay.retireSelf) this.retire(x, 'cost');
   }
 
   /* ---------- Contact Phase ---------- */
@@ -912,7 +950,7 @@ export class Game {
       case 'massToken': for (const x of this.find(st.filter, st.side, 'adventure', ctx)) { if (st.token === 'treat') this.addTreat(x); else this.addPresent(x, st.kind); } break;
       case 'contactToken': if (ctx.contactChar && this.match(ctx.contactChar, st.filter, ctx)) { if (st.token === 'treat') this.addTreat(ctx.contactChar); else this.addPresent(ctx.contactChar, st.kind); } break;
       case 'targetToken': if (ctx.target) { if (st.token === 'treat') this.addTreat(ctx.target); else this.addPresent(ctx.target, st.kind); } break;
-      case 'unwrapOn': { const h = st.who === 'self' ? ctx.src : ctx.last; if (h && this.zoneOf(h) === 'adventure') yield* this.apply(h, { act: 'unwrap' }, ctx); break; }
+      case 'unwrapOn': { /* on a Scene or Event, "this Character" is the one just chosen */ const h = st.who === 'self' && this.zoneOf(ctx.src) === 'adventure' ? ctx.src : ctx.last; if (h && this.zoneOf(h) === 'adventure') yield* this.apply(h, { act: 'unwrap' }, ctx); break; }
       case 'movePresent': {
         const kinds = this.C(ctx.src).lastPresents || this.C(ctx.src).presents.slice(); if (!kinds.length) break;
         const cands = P.slots.filter(x => x && x !== ctx.src); if (!cands.length) break;
@@ -1126,7 +1164,11 @@ export class Game {
       }
       case 'treat': this.addTreat(iid); break;
       case 'removeTreat': this.removeTreat(iid); break;
-      case 'present': this.addPresent(iid, act.kind); break;
+      case 'present': {
+        let kind = act.kind;
+        if (act.kinds) { const o = yield* this.ask(ctx.p, 'choice', `Which Present for ${this.name(iid)}?`, act.kinds.map(k => ({ key: k, label: `${k}'s Present` }))); kind = o ? o.key : act.kinds[0]; }
+        this.addPresent(iid, kind); break;
+      }
       case 'unwrap': {
         const ks = c.presents; if (!ks.length) break;
         let kind = ks[0];

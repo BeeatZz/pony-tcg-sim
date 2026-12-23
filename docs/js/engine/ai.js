@@ -102,7 +102,7 @@ function scoreMain(g, p, o) {
   }
   if (o.type === 'event') return g.eventProg(o.iid).prog ? 2 : 0.6;
   if (o.type === 'adorn') { const h = me.slots[o.slot]; return 1.5 + g.insp(h) * 0.2; }
-  if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return 1.4;
+  if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return 1.4 - costPenalty(g, o);
   if (o.type === 'explore') return 1;
   return 0;
 }
@@ -245,7 +245,7 @@ function scoreMainHard(g, p, o, leap) {
     const foe = them.slots[o.slot];
     return 1.6 + g.insp(h) * 0.15 + (foe && g.insp(foe) >= g.insp(h) ? 1 : 0);
   }
-  if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return 1.6;
+  if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return 1.6 - costPenalty(g, o);
   if (o.type === 'explore') return 0.8 + (harmonyLeft <= 0 ? 0.5 : 0);
   return 0;
 }
@@ -253,4 +253,17 @@ function scoreMainHard(g, p, o, leap) {
 function abilityBonus(d) {
   const ts = (d.abilities || []).map(a => a.trigger);
   return (ts.includes('appear') ? 0.6 : 0) + (ts.includes('passive') ? 0.4 : 0) + (ts.includes('activated') ? 0.3 : 0) + (ts.includes('farewell') ? 0.2 : 0);
+}
+
+// What paying an ability's cost gives up (beyond tapping), so the computer doesn't throw cards away for small effects
+function costPenalty(g, o) {
+  if (o.type !== 'act') return 0;
+  const ab = g.abilities(o.iid)[o.ab], pay = ab && ab.pay; if (!pay) return 0;
+  let v = 0;
+  if (pay.discard) v += 0.7 * pay.discard;
+  if (pay.retireSelf) v += 0.6 + g.insp(o.iid) * 0.25;
+  if (pay.retireOther) v += 1.6 * pay.retireOther.n;
+  if (pay.plans) v += 0.9 * pay.plans;
+  if (pay.removeTreat) v += 0.4;
+  return v;
 }

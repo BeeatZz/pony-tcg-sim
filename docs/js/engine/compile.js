@@ -83,6 +83,7 @@ export function parseFilter(src) {
   take(/ face-up /i, () => (f.faceUp = true));
   take(/ face-down /i, () => (f.faceUp = false));
   take(/\[([^\]]+)\](?: or \[([^\]]+)\])+/, m => (f.kwAny = m[0].match(/\[([^\]]+)\]/g).map(x => x.slice(1, -1).trim())));
+  take(/\[([^\]]+)\](?:,? \[([^\]]+)\])+,? and \[([^\]]+)\]/, m => (f.kwAny = m[0].match(/\[([^\]]+)\]/g).map(x => x.slice(1, -1).trim())));
   take(/\[([^\]]+)\](?: and \[([^\]]+)\])+/, m => (f.kwAny = m[0].match(/\[([^\]]+)\]/g).map(x => x.slice(1, -1).trim())));
   while (take(/\[([^\]]+)\]/, m => (f.kw = f.kw || []).push(m[1].trim()))) { /* keywords */ }
   take(/ (?:that has|with) no item /i, () => (f.adorned = false));
@@ -111,7 +112,7 @@ export function parseFilter(src) {
   if (f.type === 'present') { f.type = 'character'; f.present = true; }
   if (s.trim()) return null;                         // something we don't understand
   if (f.type === 'card') delete f.type;
-  if (!f.type && (f.kw || f.kwAny)) f.type = 'character';
+  if (!f.type && (f.kw || f.kwAny)) { f.type = 'character'; f.named = true; }   // a bare [Name] can also name an Event or Item card
   return f;
 }
 
@@ -209,6 +210,7 @@ function parseAct(src) {
     return { act: 'buff', n: +m[1], until: UNTIL(m[5]), per: { filter: f, side: /and/i.test(m[3]) ? 'any' : /rival/i.test(m[3]) ? 'rival' : 'self', zone: ZONES[m[4].toLowerCase()] } };
   }
   if (/^put 1 treat on (?:it|them)(?: separately)?$/i.test(s)) return { act: 'treat' };
+  if ((m = s.match(/^put 1 present:(.+?) or present:(.+?) on (?:it|them)$/i))) return { act: 'present', kinds: [m[1], m[2]] };   // the player picks one
   if ((m = s.match(/^put 1 present:(.+?) on (?:it|them)(?: separately)?$/i))) return { act: 'present', kind: m[1] };
   if (/^unwrap (?:it|them)$/i.test(s)) return { act: 'unwrap' };
   if (/^remove (?:it|them)$/i.test(s)) return { act: 'remove' };
@@ -250,7 +252,7 @@ function parseSentenceV2(s) {
   if ((m = s.match(/^(?:you may )?choose 2 (.+?) in your adventure area and switch positions$/i))) { const f = parseFilter(m[1]); return f ? [{ op: 'swapPair', side: 'self', filter: f, optional: /^you may/i.test(s) }] : null; }
   if ((m = s.match(/^retire (\d+) (.+?) in (your|rival's) adventure area$/i))) { const f = parseFilter(m[2]); return f ? [{ op: 'choose', n: +m[1], filter: f, side: /rival/i.test(m[3]) ? 'rival' : 'self', zone: 'adventure', acts: [{ act: 'retire' }] }] : null; }
   if ((m = s.match(/^each player draws (\d+) cards?$/i))) return [{ op: 'draw', n: +m[1] }, { op: 'draw', n: +m[1], who: 'rival' }];
-  if ((m = s.match(/^this event gets ([+-]\d+) cost of force of harmony for each (.+)$/i))) return [];          // handled when paying
+  if ((m = s.match(/^this event gets ([+-]\d+) cost of force of harmony for each .+? in (?:your|rival's) (?:adventure|retirement|hand|scene) areas?(?:[,.]\s*(.+))?$/i))) return m[2] ? compileEffect(m[2]) : [];   // the discount is handled when paying
   if ((m = s.match(/^until the end phase of rival's next turn, all (.+?) in your adventure area get ([+-]\d+) inspiration$/i))) { const f = parseFilter(m[1]); return f ? [{ op: 'massBuff', filter: f, side: 'self', n: +m[2], until: 'next' }] : null; }
   if (/^until the end phase of rival's next turn, that character's inspiration cannot be lowered by rival's effects$/i.test(s)) return [{ op: 'lastAct', act: { act: 'shield' } }];
   if (/^until the end phase of rival's next turn, that character cannot move or switch positions$/i.test(s)) return [{ op: 'lastAct', act: { act: 'pin' } }];
@@ -322,6 +324,10 @@ function parseSentence(src) {
   if ((m = s.match(/^this character gets ([+-]\d+) inspiration(?: until the end of (turn|this contact))?$/i))) return [{ op: 'selfBuff', n: +m[1], until: UNTIL(m[2]) }];
   if ((m = s.match(/^untap this character$/i))) return [{ op: 'untapSelf' }];
   if ((m = s.match(/^it gets ([+-]\d+) inspiration(?: until the end of (turn|this contact))?$/i))) return [{ op: 'targetBuff', n: +m[1], until: UNTIL(m[2] || 'turn') }];
+  if ((m = s.match(/^choose (\d+) cards? (?:from|in) rival's hand randomly,? (?:and )?(?:move|put) (?:it|them) to (?:the |rival's )?retirement area$/i))) return [{ op: 'randomDiscard', n: +m[1] }];
+  // "choose 2 ... in your and your Rival's ... Areas separately": one on each side
+  if ((m = s.match(/^choose 2 (.+?) in your and your rival's (scene|adventure) areas separately,? (.+)$/i))) { const r = compileEffect('choose 1 ' + m[1].replace(/s$/, '') + ' in each ' + m[2] + ' area, ' + m[3]); if (r) return r; }
+  if ((m = s.match(/^choose 1 (.+?) in your and your rival's (scene|adventure) areas separately,? (.+)$/i))) { const r = compileEffect('choose 1 ' + m[1] + ' in each ' + m[2] + ' area, ' + m[3].replace(/\bthem\b/, 'it')); if (r) return r; }
   // Choose N <filter> in <zone>, <acts> | Choose N <filter> in <zone> to Retire
   if ((m = s.match(/^choose (up to )?(\d+|a|one|two) (.+?) (?:in|from|on) (your and your rival's|your|rival's|either player's|any player's|each) (adventure|retirement|scene|story|hand)(?: areas?)?(?: separately)?(?: randomly)?(?:,| and|,? then)? ?(.*)$/i))) {
     const filter = parseFilter(m[3]);
@@ -432,6 +438,25 @@ function parseSentence(src) {
 }
 
 // Split text into sentences, but never inside "quoted granted abilities"
+// Ability costs printed before the effect, e.g. "Tap, discard 1 card" or "Retire this Character".
+// Returns the parts to pay, or null when some part isn't understood (the ability is then not offered).
+export function parseCost(src) {
+  if (!src) return { tap: false };
+  const out = { tap: false };
+  for (let part of normalize(src).replace(/\.$/, '').split(/,\s*|\s+and\s+/)) {
+    part = part.trim(); let m;
+    if (!part) continue;
+    if (/^\{?tap\}?$/i.test(part)) out.tap = true;
+    else if ((m = part.match(/^discard (\d+) cards?$/i))) out.discard = +m[1];
+    else if (/^retire this character$/i.test(part)) out.retireSelf = true;
+    else if (/^remove (?:the|a|1) treat (?:on|from) this character$/i.test(part)) out.removeTreat = true;
+    else if ((m = part.match(/^move (\d+) plans? (?:in|from) (?:your )?story area to (?:your )?retirement area$/i))) out.plans = +m[1];
+    else if ((m = part.match(/^retire (\d+) (other )?(.+?) in your adventure area$/i))) { const f = /^characters?$/i.test(m[3]) ? {} : parseFilter(m[3]); if (!f) return null; out.retireOther = { n: +m[1], other: !!m[2] || true, filter: f }; }
+    else return null;
+  }
+  return out;
+}
+
 export function splitSentences(t) {
   const out = []; let cur = '', q = false;
   for (let i = 0; i < t.length; i++) {
@@ -547,9 +572,10 @@ export function compileStatic(text) {
     const filter = parseFilter(m[1]); if (!filter) return null;
     return { kind: 'insp', who: 'filter', filter, side: /rival/i.test(m[2]) ? 'rival' : 'self', n: +m[3], cond, yourTurn };
   }
-  if ((m = t.match(/^(this|adorned) character gets ([+-]\d+) inspiration(?:,? and gets \d+ more inspiration)? for each (.+?) in (your and your rival's|your|rival's) (adventure|retirement|scene|hand|story)(?: areas?)?$/i))) {
-    const filter = parseFilter(m[3]); if (!filter) return null;
-    return { kind: 'insp', who: /adorned/i.test(m[1]) ? 'holder' : 'self', n: +m[2], per: { filter, side: /and/i.test(m[4]) ? 'any' : /rival/i.test(m[4]) ? 'rival' : 'self', zone: ZONES[m[5].toLowerCase()] }, cond, yourTurn };
+  if ((m = t.match(/^(this|adorned) character gets ([+-]\d+) inspiration(?:,? and gets (\d+) more inspiration)? for each (.+?) in (your and your rival's|your|rival's) (adventure|retirement|scene|hand|story)(?: areas?)?$/i))) {
+    const filter = parseFilter(m[4]); if (!filter) return null;
+    // "+1 Inspiration, and 1 more for each X" is a flat +1 plus +1 per X
+    return { kind: 'insp', who: /adorned/i.test(m[1]) ? 'holder' : 'self', n: m[3] ? +m[3] : +m[2], base: m[3] ? +m[2] : 0, per: { filter, side: /and/i.test(m[5]) ? 'any' : /rival/i.test(m[5]) ? 'rival' : 'self', zone: ZONES[m[6].toLowerCase()] }, cond, yourTurn };
   }
   if ((m = t.match(/^it gets ([+-]\d+) inspiration$/i))) return { kind: 'insp', who: 'self', n: +m[1], cond, yourTurn };
   if ((m = t.match(/^this item gets ([+-]\d+) cost of force of harmony(?: when played from (?:your )?hand)? for each (.+?) in (your and your rival's|your|rival's) (adventure|retirement|scene|hand|story)(?: areas?)?$/i))) {
