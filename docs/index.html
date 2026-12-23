@@ -125,17 +125,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .dreward{margin:0;display:flex;gap:6px;align-items:center;font:800 15px Nunito,sans-serif;color:#9a5a08}
 #home .dreward svg{width:18px;height:18px;color:#f2a93b}
 #home .dstate{font:800 13px Nunito,sans-serif;color:#2f8a4f;min-height:1.2em}
-#home .dgo{all:unset;cursor:pointer;position:relative;padding:4px 16px 4px 18px;border-radius:18px;transition:transform .18s ease;margin-top:4px}
+#home .dgo{all:unset;cursor:pointer;position:relative;padding:4px 0 4px 18px;border-radius:18px;transition:transform .18s ease;margin-top:4px;max-width:100%;text-align:right}
 #home .dgo span{font:800 clamp(26px,2.9vw,40px)/1.05 var(--h-display);color:var(--h-ink);white-space:nowrap}
 #home .dgo::after{content:"";position:absolute;right:-6px;top:50%;width:14px;height:14px;transform:translate(50%,-50%) scale(0);background:var(--rainbow);background-size:300% 100%;transition:transform .2s ease;
   clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
-#home .dgo:hover,#home .dgo:focus-visible{transform:translateX(-10px)}
+#home .dgo:hover,#home .dgo:focus-visible{transform:translateX(-6px)}
 #home .dgo:hover span,#home .dgo:focus-visible span{background:var(--rainbow);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rbshift 3s linear infinite;text-shadow:none}
 #home .dgo:hover::after,#home .dgo:focus-visible::after{transform:translate(50%,-50%) scale(1) rotate(90deg)}
 #home .dgo:active{transform:translateX(-10px) scale(.98)}
 /* Discord's chaos theme for the challenge */
-#home .daily{--chaos:'Bangers',Impact,system-ui,sans-serif;--red:#c8102e;--red2:#7a1e2c;padding-right:clamp(170px,17vw,260px);gap:6px;padding-top:clamp(20px,4vh,48px)}
-#home .daily .discord{position:absolute;right:-30px;top:clamp(70px,13vh,130px);width:clamp(240px,25vw,380px);z-index:-1;pointer-events:none;
+#home .daily{--chaos:'Bangers',Impact,system-ui,sans-serif;--red:#c8102e;--red2:#7a1e2c;padding-right:clamp(110px,11vw,170px);gap:6px;padding-top:clamp(20px,4vh,48px);overflow:visible}
+#home .daily .discord{position:absolute;right:-110px;top:clamp(70px,13vh,130px);width:clamp(240px,25vw,380px);z-index:-1;pointer-events:none;
   -webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent);
   filter:drop-shadow(0 10px 18px rgba(80,10,20,.35));animation:dsway 5s ease-in-out infinite;transform-origin:70% 90%}
 @keyframes dsway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg) translateY(-6px)}}
@@ -154,8 +154,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .dkind{background:var(--red2);color:#fff;font:400 18px var(--chaos);letter-spacing:.05em;transform:rotate(2deg);padding:2px 12px}
 #home .dtext{font:400 clamp(20px,1.8vw,26px)/1.1 var(--chaos);letter-spacing:.03em;color:#3a0d16}
 #home .dreward{color:#a8370f}
-#home .dgo span{font:400 clamp(34px,3.4vw,50px)/1 var(--chaos);letter-spacing:.03em;color:var(--red)}
-#home .dgo::after{background:var(--red)}
+#home .dgo span{font:400 clamp(30px,3vw,44px)/1 var(--chaos);letter-spacing:.03em;color:var(--red);white-space:normal;text-align:right}
+#home .dgo::after{background:var(--red);right:auto;left:0;transform:translate(-50%,-50%) scale(0)}
+#home .dgo:hover::after,#home .dgo:focus-visible::after{transform:translate(-50%,-50%) scale(1) rotate(90deg)}
 #home .dgo:hover span,#home .dgo:focus-visible span{background:none;color:#e0442a;animation:jitter .3s steps(2) infinite}
 @keyframes jitter{50%{transform:translate(2px,-1px) rotate(-2deg)}}
 #home .dgo span{display:inline-block}
@@ -423,7 +424,7 @@ body.showlog #logwrap{display:block}
   </div>
   <aside class="daily" id="hDaily" aria-labelledby="dailyTitle">
     <img class="discord" src="assets/menu/discord.webp" alt="" aria-hidden="true">
-    <h2 id="dailyTitle" aria-label="Discord's daily challenge">Discord's Challenge</h2>
+    <h2 id="dailyTitle" aria-label="Daily Discord challenge">Daily Discord Challenge</h2>
     <span class="dtime" id="dailyTime"></span>
     <button class="dreroll" id="dailyReroll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg><span id="dailyRerollText">Reroll</span></button>
     <button class="dcard" id="dailyCard" aria-label="See the featured card"><img id="dailyImg" alt=""></button>
