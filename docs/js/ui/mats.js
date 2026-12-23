@@ -10,11 +10,10 @@ export const MATS = [
   { id: 'waterfall', name: 'Waterfall', src: 'assets/menu/waterfall.webp' },
   { id: 'meadow', name: 'Meadow', src: 'assets/menu/meadow.webp' },
   { id: 'glowing-forest', name: 'Glowing forest', src: 'assets/menu/glowing-forest.webp' },
-  { id: 'picnic', name: 'Picnic blanket', draw: true },
 ];
 const CUSTOM_KEY = 'ponytcg.matImg', PICK_KEY = 'ponytcg.mat';
 
-export function matPref() { try { return localStorage.getItem(PICK_KEY) || 'ponyville'; } catch (e) { return 'ponyville'; } }
+export function matPref() { let v = null; try { v = localStorage.getItem(PICK_KEY); } catch (e) { /* private mode */ } return v === 'custom' || MATS.some(m => m.id === v) ? v : 'ponyville'; }
 export function setMatPref(id) { try { localStorage.setItem(PICK_KEY, id); } catch (e) { /* private mode */ } }
 export function customMat() { try { return localStorage.getItem(CUSTOM_KEY) || null; } catch (e) { return null; } }
 export function matName(id) { return id === 'custom' ? 'Your picture' : (MATS.find(m => m.id === id) || MATS[0]).name; }

@@ -25,6 +25,46 @@ button.off,button:disabled{opacity:.45;cursor:var(--arrow)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .muted{opacity:.72}
 [hidden]{display:none!important}
+
+/* ---------- music player ---------- */
+#music{position:fixed;z-index:30;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;height:44px;padding:0 10px 0 6px;border-radius:99px;
+  background:rgba(255,250,242,.94);box-shadow:0 2px 0 #e6d8c4,0 6px 18px rgba(59,42,85,.18);color:#3b2a55;font:800 14px 'Baloo 2',Nunito,system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;backdrop-filter:blur(6px)}
+#music .mb{all:unset;cursor:var(--hand);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .15s,transform .15s}
+#music .mb:hover{background:#f1e6ff}#music .mb:active{transform:scale(.9)}
+#music .mb:focus-visible{outline:3px solid #7653bd;outline-offset:1px}
+#music .mb svg{width:18px;height:18px;fill:none;stroke:#3b2a55;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#music .prev svg,#music .next svg{fill:#3b2a55}
+#music .play{width:36px;height:36px;background:linear-gradient(135deg,#ff8fbf,#a98bf0);box-shadow:0 2px 0 rgba(118,83,189,.35)}
+#music .play:hover{background:linear-gradient(135deg,#ff7fb2,#9a78ee)}
+#music .play svg{stroke:#fff;fill:#fff}
+#music .play svg path[d^="M8 5.5v13M"]{fill:none;stroke-width:3.2}
+#music .title{width:170px;overflow:hidden;white-space:nowrap;margin:0 6px 0 8px;position:relative;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 10px),transparent)}
+#music .tx{display:inline-block;padding:0 6px}
+#music.playing .tx.scroll{animation:mscroll var(--dur,10s) ease-in-out infinite}
+#music .tx.scroll{animation:mscroll var(--dur,10s) ease-in-out infinite;animation-play-state:paused}
+#music.playing .tx.scroll{animation-play-state:running}
+@keyframes mscroll{0%,18%{transform:translateX(0)}50%,68%{transform:translateX(var(--shift,0))}100%{transform:translateX(0)}}
+#music .vol{display:flex;align-items:center;gap:2px}
+#music .mute svg{fill:none}
+#music .mute svg path:first-child{fill:#3b2a55}
+#music.quiet .mute .w2{opacity:.25}
+#music input[type=range]{-webkit-appearance:none;appearance:none;width:74px;height:6px;border-radius:99px;margin:0 2px;cursor:var(--hand);
+  background:linear-gradient(90deg,#ff8fbf,#a98bf0) 0/var(--v,35%) 100% no-repeat,#e8dcf6}
+#music input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #a98bf0,0 2px 4px rgba(59,42,85,.25)}
+#music input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #a98bf0,0 2px 4px rgba(59,42,85,.25)}
+#music input[type=range]:focus-visible{outline:3px solid #7653bd;outline-offset:3px}
+body[data-screen=loading] #music{display:none}
+body[data-screen=game] #music{top:8px;height:38px;z-index:9}
+body[data-screen=game] #music .title{width:140px}
+/* in a duel the volume slider stays tucked away until you reach for it */
+body[data-screen=game] #music input[type=range]{width:0;opacity:0;margin:0;transition:width .2s,opacity .2s,margin .2s}
+body[data-screen=game] #music .vol:hover input[type=range],body[data-screen=game] #music .vol:focus-within input[type=range]{width:74px;opacity:1;margin:0 4px}
+body[data-screen=game] #fps{visibility:hidden}
+@media (max-width:620px){#music{top:auto;bottom:8px;left:8px;transform:none;height:40px}#music .title{width:110px}#music input[type=range]{width:54px}
+  body[data-screen=game] #music{top:auto;bottom:8px}}
+@media (prefers-reduced-motion:reduce){#music .tx.scroll{animation:none}#music .title{text-overflow:ellipsis}}
 </style>
 </head>
 <body data-screen="loading">
@@ -257,8 +297,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .cswitch input:focus-visible+.track{outline:3px solid #7653bd;outline-offset:2px}
 #home .cswitch .ctext{font:800 15px/1.3 Nunito,sans-serif;color:var(--h-ink);display:flex;flex-direction:column;gap:2px}
 #home .cswitch small{font:700 13px/1.35 Nunito,sans-serif;color:var(--h-ink2)}
-#home .matrow{display:flex;align-items:center;gap:14px}
-#home .matrow .matbtn{flex:1;min-width:0}
+#home .matrow{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+#home .matrow .matbtn{flex:1 0 auto}
+#home .matbtn .mname{white-space:nowrap}
 #home .cswitch.mini{margin:0;align-items:center;gap:8px;flex:0 0 auto;width:max-content;max-width:none}
 #home .cswitch.mini .ctext{flex:none}
 #home .cswitch.mini .ctext{font-size:13px;white-space:nowrap}
@@ -267,7 +308,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .mfoot .cswitch{margin-top:6px}
 #home .mnote{margin:-2px 22px 6px;font:700 14px/1.4 Nunito,sans-serif;color:var(--h-ink2)}
 #home .mgrid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-#home .mtile .art{aspect-ratio:16/9!important;background:#efe7fb center/cover}
+#home .dptile.mtile .art{aspect-ratio:16/9!important;background-color:#efe7fb;background-position:center;background-size:cover;background-repeat:no-repeat}
 #home .mtile .art.upload{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:repeating-linear-gradient(45deg,#f6efff 0 10px,#efe5fb 10px 20px);font:800 15px var(--h-display);color:#7653bd}
 #home .mtile .art.upload svg{width:30px;height:30px;fill:none;stroke:#7653bd;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* Online lobby: find a match / play a friend */
@@ -283,7 +324,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .ome .who{font:800 clamp(20px,1.9vw,26px)/1.1 var(--h-display);color:var(--h-ink);white-space:nowrap;background:rgba(255,250,242,.92);border-radius:99px;padding:5px 18px;box-shadow:0 2px 0 #e6d8c4;margin-bottom:14px}
 #home #oDeck{transform:rotate(-3deg);width:82%}
 #home #oDeck:hover,#home #oDeck:focus-visible{transform:rotate(0) translateY(-8px) scale(1.03)}
-#home .orow{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:8px}
+#home .orow{display:flex;flex-direction:column;gap:12px;width:clamp(300px,30vw,440px);max-width:calc(100vw - 32px);margin-top:8px}
 #home .oin{all:unset;box-sizing:border-box;width:100%;padding:10px 16px;border-radius:16px;background:#fffaf2;box-shadow:inset 0 0 0 2.5px #e6d8c4,0 3px 10px rgba(59,42,85,.08);font:800 18px var(--h-display);color:var(--h-ink);cursor:text}
 #home .oin::placeholder{color:#b9aab0}
 #home .oin:focus{box-shadow:inset 0 0 0 3px var(--h-lav2),0 3px 10px rgba(59,42,85,.08)}
@@ -302,7 +343,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .radar .dots i:nth-child(2){background:#f5c94a;animation-delay:.15s}#home .radar .dots i:nth-child(3){background:#5fb8ef;animation-delay:.3s}
 @keyframes hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-70%)}}
 #home .radar .rd{position:relative;z-index:2;width:72%;align-self:start;justify-self:center;transform:translate(-22%,-71%);pointer-events:none;filter:drop-shadow(0 6px 4px rgba(59,42,85,.18))}
-#home .radar .rd.run{display:none;transform:translate(-22%,-79%)}
+#home .radar .rd.run{display:none;transform:translate(-22%,-79%);filter:none}
 #home .radar .rd.stand{transform:translate(-22%,-86%)}
 #home .radar .ring{position:absolute;inset:11%;border-radius:50%;border:5px solid #9ad3f5;opacity:0}
 #home .lobby.searching .radar .rim{animation:spin 2.2s linear infinite}
@@ -686,8 +727,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my0rkpx1"></script>
-<script src="assets/loading/ponies.js?v=my0rkpx1"></script>
+<script src="assets/menu/backgrounds.js?v=my0s8m7u"></script>
+<script src="assets/loading/ponies.js?v=my0s8m7u"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -846,6 +887,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <span id="rulesTag" class="ingame"></span>
   <span id="fps"></span>
   <button id="concedeBtn" class="ingame" hidden>Concede</button>
+  <button id="oppMatBtn" class="ingame" title="Show or hide your rival's own playmat and sleeves">Rival's mat: shown</button>
   <button id="logBtn" class="ingame">Log</button>
   <button id="speedBtn" class="ingame">Animations on</button>
   <button id="soundBtn">Sound</button>
@@ -936,7 +978,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my0rkpx1"></script>
+<script type="module" src="js/main.js?v=my0s8m7u"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
