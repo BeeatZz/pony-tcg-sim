@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0k8j42';
-import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0k8j42';
-import { loadMat } from './mats.js?v=my0k8j42';
-import { sfx } from './sfx.js?v=my0k8j42';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0ms5dy';
+import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0ms5dy';
+import { loadMat } from './mats.js?v=my0ms5dy';
+import { sfx } from './sfx.js?v=my0ms5dy';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -379,7 +379,7 @@ export class Board {
     } else if (zone === 'main' || zone === 'sceneDeck') {
       t.x = zone === 'main' ? L.pileX.main : L.pileX.scene; t.y = L.pileY[sd]; t.s = k * L.pileS; t.up = false; t.show = false; t.z = 7;
     } else if (zone === 'resolving' || zone === 'revealed') {
-      t.x = this.W / 2; t.y = this.UH * 0.46; t.s = k * 1.5; t.z = 900;
+      t.x = this.W / 2; t.y = this.UH * 0.46; t.s = this.bigScale(); t.z = 900;
     } else t.show = false;
     return t;
   }
@@ -458,6 +458,28 @@ export class Board {
   }
 
   /* ---------- flourishes ---------- */
+  // the size a card is shown at when it takes centre stage (reveals, resolving events)
+  bigScale() { return Math.min(this.UH * 0.62 / CH, this.W * 0.3 / CW); }
+  // rainbow outlines that pulse outward from behind a card without covering it
+  halo(x, y, w, h) {
+    if (anim.reduced) return;
+    RAINBOW.forEach((c, i) => {
+      const g = new PIXI.Graphics().roundRect(-w / 2, -h / 2, w, h, w * 0.07).stroke({ width: Math.max(4, w * 0.025), color: c });
+      g.x = x; g.y = y; g.zIndex = 945; g.alpha = 0; this.root.addChild(g);
+      const d = i * 110;
+      tween(g, { alpha: 1 }, 120, 'linear', d); tween(g.scale, { x: 1.18, y: 1.12 }, 900, 'outCubic', d);
+      tween(g, { alpha: 0 }, 700, 'inQuad', d + 250).then(() => g.destroy());
+    });
+  }
+  // sparkles that fly outward from the edges of a card
+  edgeSparkles(x, y, w, h) {
+    if (anim.reduced) return;
+    for (let i = 0; i < 28; i++) {
+      const side = i % 4, f = Math.random() - 0.5;
+      const px = side < 2 ? x + f * w : x + (side === 2 ? -w / 2 : w / 2), py = side < 2 ? y + (side === 0 ? -h / 2 : h / 2) : y + f * h;
+      burst(this.fx, this.T.spark, px, py, 1, { colors: [RAINBOW[i % 6]], v: 3.5, g: 0, unit: this.cw / 100, life: 800 });
+    }
+  }
   // how grand a card is: cost and rarity, from 0 to 1
   power(iid) {
     const d = this.g.D(iid), R = { C: 0, TK: 0, U: 0.1, R: 0.2, RR: 0.3, '※RR': 0.3, SPR: 0.35, PR: 0.35, SR: 0.4, ER: 0.45, GR: 0.5, CR: 0.5 };
@@ -581,9 +603,23 @@ export class Board {
           await wait(250); break;
         }
         case 'reveal': {
+          // a Plan turned over by Intervene: the card comes forward big, on a soft dim backdrop,
+          // with rainbow outlines pulsing out from behind it and sparkles from its edges
           const sp = this.sprites.get(e.iid);
           sfx.reveal();
-          if (sp) { this.rays(this.W / 2, this.UH * 0.46, 1200, 1.2); killTweens(sp); sp.zIndex = 950; await Promise.all([tween(sp, { x: this.W / 2, y: this.UH * 0.46, rotation: 0 }, 300), tween(sp.scale, { x: this.k * 1.5, y: this.k * 1.5 }, 300)]); await this.flip(sp, true, 260); await wait(650); }
+          if (sp) {
+            const x = this.W / 2, y = this.UH * 0.46, wide = this.wide.has(this.g.D(e.iid).id);
+            const bs = wide ? Math.min(this.W * 0.5 / CH, this.UH * 0.5 / CW) : this.bigScale(), w = (wide ? CH : CW) * bs, h = (wide ? CW : CH) * bs;
+            killTweens(sp); sp.zIndex = 950;
+            const dim = new PIXI.Graphics().rect(0, 0, this.W, this.H).fill({ color: 0x1e1230, alpha: 0.45 }); dim.zIndex = 940; dim.alpha = 0; this.root.addChild(dim); tween(dim, { alpha: 1 }, 250);
+            await Promise.all([tween(sp, { x, y, rotation: wide ? Math.PI / 2 : 0 }, 320, 'outCubic'), tween(sp.scale, { x: bs, y: bs }, 320, 'outBack')]);
+            await this.flip(sp, true, 260);
+            this.halo(x, y, w, h);
+            this.edgeSparkles(x, y, w, h);
+            this.floatText(x, y - h / 2 - this.cw * 0.2, 'Plan revealed!', 0xffffff, 0.9);
+            await wait(1100);
+            tween(dim, { alpha: 0 }, 260).then(() => dim.destroy());
+          }
           break;
         }
         case 'revealTop': await this.syncAll(260); await wait(500); break;
