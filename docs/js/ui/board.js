@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0ojovu';
-import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0ojovu';
-import { loadMat } from './mats.js?v=my0ojovu';
-import { sfx } from './sfx.js?v=my0ojovu';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0p8zaw';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0p8zaw';
+import { loadMat } from './mats.js?v=my0p8zaw';
+import { sfx } from './sfx.js?v=my0p8zaw';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -25,7 +25,7 @@ export class Board {
     this.sprites = new Map(); this.faceTex = new Map(); this.artTex = new Map(); this.wide = new Set(); this.staged = new Set();
     this.highlight = new Map(); this.selected = new Set();
     this.T = {
-      back: PIXI.Texture.from(backCanvas()),
+      back: PIXI.Texture.from(officialBack('main')), sceneBack: PIXI.Texture.from(officialBack('scene')),
       glow: canvasTex(380, 500, x => { x.shadowColor = '#fff'; x.shadowBlur = 34; x.beginPath(); x.roundRect(40, 40, 300, 420, 24); x.fillStyle = '#fff'; x.fill(); x.fill(); }),
       dot: canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
       spark: canvasTex(64, 64, x => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(32, 0); x.quadraticCurveTo(35, 29, 64, 32); x.quadraticCurveTo(35, 35, 32, 64); x.quadraticCurveTo(29, 35, 0, 32); x.quadraticCurveTo(29, 29, 32, 0); x.fill(); }),
@@ -35,6 +35,7 @@ export class Board {
       shadow: PIXI.Texture.from(shadowCanvas()),
       star: canvasTex(96, 96, x => { const g = x.createRadialGradient(48, 44, 6, 48, 48, 44); g.addColorStop(0, '#fff4c2'); g.addColorStop(1, '#e89a1c'); x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? 24 : 44; x.lineTo(48 + Math.cos(a) * rr, 50 + Math.sin(a) * rr); } x.closePath(); x.fillStyle = g; x.fill(); x.lineWidth = 5; x.strokeStyle = '#3a2c7a'; x.stroke(); }),
     };
+    onBacksLoaded(kind => { const t = kind === 'scene' ? this.T.sceneBack : this.T.back; t.source.update(); });
     this.mats = { me: { id: 'ponyville' }, opp: { id: 'canterlot' } }; this.matImg = {};
     this.trayC = new PIXI.Container(); this.trayC.zIndex = 880; this.trayC.visible = false; this.trayG = new PIXI.Graphics(); this.trayC.addChild(this.trayG); this.root.addChild(this.trayC); this.tray = null;
     this.piles = {};
@@ -245,7 +246,7 @@ export class Board {
       for (const [kind, arr] of [['main', P.main], ['scene', P.sceneDeck]]) {
         const key = sd + kind;
         let p = this.piles[key];
-        if (!p) { p = new PIXI.Container(); for (let i = 0; i < 3; i++) { const s = new PIXI.Sprite(this.T.back); s.anchor.set(0.5); p.addChild(s); } p.count = this.text('', 14); p.addChild(p.count); this.root.addChild(p); this.piles[key] = p; }
+        if (!p) { p = new PIXI.Container(); for (let i = 0; i < 3; i++) { const s = new PIXI.Sprite(kind === 'scene' ? this.T.sceneBack : this.T.back); s.anchor.set(0.5); p.addChild(s); } p.count = this.text('', 14); p.addChild(p.count); this.root.addChild(p); this.piles[key] = p; }
         const k = this.k * this.L.pileS;
         p.x = this.L.pileX[kind]; p.y = this.L.pileY[sd]; p.zIndex = 5;
         p.children.forEach((s, i) => { if (s === p.count) return; s.scale.set(k); s.x = -i * 1.2; s.y = -i * 1.6; s.visible = arr.length > i * 10; });
@@ -277,7 +278,7 @@ export class Board {
     s.shadow = new PIXI.Sprite(this.T.shadow); s.shadow.anchor.set(0.5); s.shadow.alpha = 0.55; s.addChild(s.shadow);
     s.inner = new PIXI.Container(); s.addChild(s.inner);
     s.glow = new PIXI.Sprite(this.T.glow); s.glow.anchor.set(0.5); s.glow.alpha = 0; s.glow.blendMode = 'add'; s.inner.addChild(s.glow);
-    s.back = new PIXI.Sprite(this.T.back); s.back.anchor.set(0.5);
+    s.back = new PIXI.Sprite(this.g.D(iid).type === 'scene' ? this.T.sceneBack : this.T.back); s.back.anchor.set(0.5);
     s.front = new PIXI.Sprite(this.texFor(iid)); s.front.anchor.set(0.5); s.front.width = CW; s.front.height = CH;
     s.inner.addChild(s.back, s.front);
     s.badge = new PIXI.Container(); s.badgeBg = new PIXI.Sprite(this.T.star); s.badgeBg.anchor.set(0.5); s.badgeBg.scale.set(1.05); s.badgeT = this.text('', 36, 0x2a1250, '800'); s.badgeT.style.stroke = { color: 0xfff4c2, width: 5 }; s.badgeT.y = 3;

@@ -1,7 +1,7 @@
 // Draws readable card faces from the card data, so the game works even where the real card
 // images can't load. When images are available (see config.js) they replace these faces.
-import { CONFIG } from '../config.js?v=my0ojovu';
-import { roseWindow, PAL } from './glass.js?v=my0ojovu';
+import { CONFIG } from '../config.js?v=my0p8zaw';
+import { roseWindow, PAL } from './glass.js?v=my0p8zaw';
 
 export const W = 300, H = 420;
 const cache = new Map();
@@ -96,6 +96,20 @@ export function faceCanvas(d) {
     x.font = '700 22px Nunito, system-ui, sans-serif'; x.fillStyle = '#5a2a00'; x.fillText(d.insp, W - 40, H - 39);
   }
   cache.set(d.id, c);
+  return c;
+}
+
+// The official card backs (main deck and scene deck). Each starts as the drawn pastel back and is
+// repainted with the real image once it loads; listeners are told so textures can refresh.
+const realBacks = {}, backListeners = [];
+export function onBacksLoaded(fn) { backListeners.push(fn); }
+export function officialBack(kind = 'main') {
+  if (realBacks[kind]) return realBacks[kind];
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.drawImage(backCanvas(), 0, 0); realBacks[kind] = c;
+  const img = new Image();
+  img.onload = () => { x.clearRect(0, 0, W, H); x.save(); rr(x, 0, 0, W, H, 22); x.clip(); x.drawImage(img, 0, 0, W, H); x.restore(); backListeners.forEach(f => f(kind, c)); };
+  img.src = new URL(`../../assets/backs/${kind}.webp?v=1`, import.meta.url).href;
   return c;
 }
 
