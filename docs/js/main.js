@@ -1,28 +1,28 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0ms5dy';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0ms5dy';
-import { menuBackdrop } from './ui/glass.js?v=my0ms5dy';
-import * as Journey from './journey.js?v=my0ms5dy';
-import * as Challenge from './challenge.js?v=my0ms5dy';
-import { Sparkles } from './ui/sparkles.js?v=my0ms5dy';
-import { HomeScene } from './ui/scene.js?v=my0ms5dy';
-import { Matchmaker } from './matchmaking.js?v=my0ms5dy';
-import { Game } from './engine/engine.js?v=my0ms5dy';
-import { RULESETS } from './engine/rules.js?v=my0ms5dy';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0ms5dy';
-import { chooseActionExpert } from './engine/search.js?v=my0ms5dy';
-import { randomSeed } from './engine/rng.js?v=my0ms5dy';
-import { Board } from './ui/board.js?v=my0ms5dy';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0ms5dy';
-import { PackScreen } from './ui/packopen.js?v=my0ms5dy';
-import { wait, anim } from './ui/fx.js?v=my0ms5dy';
-import * as Decks from './decks.js?v=my0ms5dy';
-import * as Net from './net.js?v=my0ms5dy';
-import * as Store from './store.js?v=my0ms5dy';
-import * as Account from './account.js?v=my0ms5dy';
-import { CollectionScreen } from './ui/collection.js?v=my0ms5dy';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat } from './ui/mats.js?v=my0ms5dy';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0ms5dy';
+import { CONFIG } from './config.js?v=my0n6aa9';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0n6aa9';
+import { menuBackdrop } from './ui/glass.js?v=my0n6aa9';
+import * as Journey from './journey.js?v=my0n6aa9';
+import * as Challenge from './challenge.js?v=my0n6aa9';
+import { Sparkles } from './ui/sparkles.js?v=my0n6aa9';
+import { HomeScene } from './ui/scene.js?v=my0n6aa9';
+import { Matchmaker } from './matchmaking.js?v=my0n6aa9';
+import { Game } from './engine/engine.js?v=my0n6aa9';
+import { RULESETS } from './engine/rules.js?v=my0n6aa9';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0n6aa9';
+import { chooseActionExpert } from './engine/search.js?v=my0n6aa9';
+import { randomSeed } from './engine/rng.js?v=my0n6aa9';
+import { Board } from './ui/board.js?v=my0n6aa9';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0n6aa9';
+import { PackScreen } from './ui/packopen.js?v=my0n6aa9';
+import { wait, anim } from './ui/fx.js?v=my0n6aa9';
+import * as Decks from './decks.js?v=my0n6aa9';
+import * as Net from './net.js?v=my0n6aa9';
+import * as Store from './store.js?v=my0n6aa9';
+import * as Account from './account.js?v=my0n6aa9';
+import { CollectionScreen } from './ui/collection.js?v=my0n6aa9';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat } from './ui/mats.js?v=my0n6aa9';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0n6aa9';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -94,7 +94,7 @@ async function boot() {
   board = new Board(app, {
     onCard: iid => onCard(iid), onSlot: (o, l) => onSlot(o, l), onDrop: (iid, l) => onDrop(iid, l),
     onHover: () => {}, onBackground: () => { closePop(); if (board.handSel) board.selectHand(null); hideInfo(); },
-    canDrag: iid => pending && pending.kind === 'main' && game.C(iid).owner === ME && game.zoneOf(iid) === 'hand',
+    canDrag: iid => pending && (pending.kind === 'main' || pending.kind === 'leap') && game.C(iid).owner === ME && game.zoneOf(iid) === 'hand',
     bottomInset: () => (innerHeight > innerWidth * 1.05 ? 72 : 0),
     onPhase: () => game && refreshTop(),
   });
@@ -494,7 +494,7 @@ function renderPrompt(pr) {
     const playable = new Map();
     for (const o of pr.options) if (o.iid && o.type !== 'end') playable.set(o.iid, o.type === 'act' || o.type === 'itemact' ? 0x9dffb0 : 0xffe08a);
     board.setHighlights(playable);
-    setBar(`<b>${pr.kind === 'leap' ? 'Leap' : 'Main phase'}</b><span class="muted">Harmony ${game.harmony(ME)} · drag a card onto a lane, or tap it</span>${btn(end.label, end.key, 'go')}`);
+    setBar(`<b>${pr.kind === 'leap' ? 'Leap' : 'Main phase'}</b><span class="muted">Harmony ${game.harmony(ME)} · drag a card onto a lane to play it (events anywhere, items onto a character)</span>${btn(end.label, end.key, 'go')}`);
     return;
   }
   if (pr.kind === 'boost') {
@@ -559,9 +559,10 @@ function onCard(iid) {
   if (!pending) { showInfo(iid); return; }
   const pr = pending;
   if (pr.kind === 'main' || pr.kind === 'leap') {
+    // cards in your hand are played by dragging; a click only shows them
+    if (game.zoneOf(iid) === 'hand') { showInfo(iid); return; }
     const opts = pr.options.filter(o => o.iid === iid && o.type !== 'end');
     if (!opts.length) { showInfo(iid); return; }
-    if (game.zoneOf(iid) === 'hand' && game.C(iid).owner === ME) board.selectHand(board.handSel === iid ? null : iid);
     openPop(iid, opts);
     return;
   }
@@ -592,8 +593,13 @@ function onSlot(owner, lane) {
 function onDrop(iid, lane) {
   if (!pending || (pending.kind !== 'main' && pending.kind !== 'leap')) return false;
   const opts = pending.options.filter(o => o.iid === iid);
-  const o = opts.find(o2 => o2.slot === lane && ['play', 'replace', 'adorn'].includes(o2.type)) || opts.find(o2 => o2.type === 'event');
-  if (!o) { toast(opts.length ? 'Drop it on a different lane.' : `You can't play ${game.name(iid)} right now.`); return false; }
+  const o = (lane != null && opts.find(o2 => o2.slot === lane && ['play', 'replace', 'adorn'].includes(o2.type))) || opts.find(o2 => o2.type === 'event');
+  if (!o) {
+    const d = game.D(iid);
+    toast(!opts.length ? (game.cost(iid) > game.harmony(ME) ? `${game.name(iid)} needs ${game.cost(iid)} Harmony (you have ${game.harmony(ME)}).` : `You can't play ${game.name(iid)} right now.`)
+      : d.type === 'item' ? 'Drop it on one of your characters.' : lane == null ? 'Drop it on one of your lanes.' : 'Drop it on a different lane.');
+    return false;
+  }
   board.handSel = null; answer({ key: o.key }); return true;
 }
 

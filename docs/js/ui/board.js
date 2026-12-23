@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0ms5dy';
-import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0ms5dy';
-import { loadMat } from './mats.js?v=my0ms5dy';
-import { sfx } from './sfx.js?v=my0ms5dy';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0n6aa9';
+import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0n6aa9';
+import { loadMat } from './mats.js?v=my0n6aa9';
+import { sfx } from './sfx.js?v=my0n6aa9';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -287,8 +287,9 @@ export class Board {
     s.tok = this.text('', 28, 0xfff3d6); s.tok.anchor.set(0, 0.5); s.tok.x = -CW / 2 + 10; s.tok.y = -CH / 2 + 66; s.tok.visible = false; s.inner.addChild(s.tok);
     s.faceUp = null; s.eventMode = 'static'; s.cursor = 'pointer';
     s.on('pointerdown', e => this.dragStart(s, e));
-    s.on('pointertap', () => { if (!this.dragMoved) this.h.onCard?.(iid); });
+    s.on('pointertap', () => { if (!this.dragMoved) { sfx.cardTap(); this.h.onCard?.(iid); } });
     s.on('pointerover', e => { if (e.pointerType !== 'mouse') return; this.h.onHover?.(iid);
+      if (this.g.zoneOf(iid) === 'hand' && this.g.C(iid).owner === this.me && !this.drag) { const now = performance.now(); if (now - (this.lastFwip || 0) > 55) { this.lastFwip = now; sfx.cardHover(); } }
       if (!this.portrait && this.g.zoneOf(iid) === 'scenes' && !this.drag) this.openTray(this.side(this.g.C(iid).owner)); if (this.g.zoneOf(iid) === 'hand' && this.g.C(iid).owner === this.me && !this.drag) { this.handHover = iid; for (const x of this.g.P(this.me).hand) this.place(x, 140); } });
     s.on('pointerout', e => { if (e.pointerType !== 'mouse') return; this.h.onHover?.(null); if (this.handHover === iid) { this.handHover = null; if (this.g.C(iid)) for (const x of this.g.P(this.me).hand) this.place(x, 160); } });
     this.root.addChild(s); this.sprites.set(iid, s);
@@ -445,19 +446,44 @@ export class Board {
   }
   dragMove(e) {
     const d = this.drag; if (!d) return;
-    if (!this.dragMoved && Math.hypot(e.global.x - d.sx, e.global.y - d.sy) > 10) { this.dragMoved = true; killTweens(d.s); d.s.zIndex = 950; d.s.rotation = 0; }
+    if (!this.dragMoved && Math.hypot(e.global.x - d.sx, e.global.y - d.sy) > 10) { this.dragMoved = true; killTweens(d.s); d.s.zIndex = 950; d.s.rotation = 0; sfx.cardPick(); }
     if (this.dragMoved) { d.s.x = e.global.x + d.ox; d.s.y = e.global.y + d.oy; }
   }
   dragEnd(e) {
     const d = this.drag; this.drag = null; if (!d || !this.dragMoved) return;
     const L = this.L; let lane = null;
     for (let k = 0; k < 3; k++) if (Math.abs(d.s.x - L.slotX(k)) < this.cw * 0.7 && Math.abs(d.s.y - L.slotY.me) < this.ch * 0.7) lane = this.laneOfCol(k);
-    const handled = lane != null && this.h.onDrop?.(d.s.iid, lane);
+    // events (and anything else that needs no lane) can be dropped anywhere above your hand
+    const aboveHand = d.s.y < L.handY.me - this.ch * 0.35;
+    const handled = (lane != null || aboveHand) && this.h.onDrop?.(d.s.iid, lane);
+    if (!handled) sfx.cardTap();
     if (!handled) this.place(d.s.iid, 200);
     setTimeout(() => (this.dragMoved = false), 0);
   }
 
   /* ---------- flourishes ---------- */
+  // A Preplan going off: the grandest effect in the game. The card is centre stage; behind it light
+  // rays turn and rainbow rings burst, the screen shakes, and sparkles shower from its edges.
+  async preplanFx(iid) {
+    sfx.preplan();
+    const sp = this.sprites.get(iid), x = this.W / 2, y = this.UH * 0.46;
+    const wide = this.wide.has(this.g.D(iid).id), bs = (wide ? Math.min(this.W * 0.5 / CH, this.UH * 0.5 / CW) : this.bigScale() * 0.9), w = (wide ? CH : CW) * bs, h = (wide ? CW : CH) * bs;
+    if (sp) { killTweens(sp); sp.zIndex = 950; await Promise.all([tween(sp, { x, y, rotation: wide ? Math.PI / 2 : 0 }, 260), tween(sp.scale, { x: bs, y: bs }, 260, 'outBack')]); if (!sp.faceUp) await this.flip(sp, true, 200); }
+    const dim = new PIXI.Graphics().rect(0, 0, this.W, this.H).fill({ color: 0x1e1230, alpha: 0.5 }); dim.zIndex = 930; dim.alpha = 0; this.root.addChild(dim); tween(dim, { alpha: 1 }, 200);
+    if (!anim.reduced) {
+      const r = new PIXI.Sprite(this.T.rays); r.anchor.set(0.5); r.x = x; r.y = y; r.zIndex = 940; r.alpha = 0; r.tint = 0xfff1a8; r.scale.set(Math.max(w, h) / 256 * 1.6); this.root.addChild(r);
+      tween(r, { alpha: 0.9 }, 220); tween(r, { rotation: 0.9 }, 1800, 'linear'); wait(1400).then(() => tween(r, { alpha: 0 }, 400)).then(() => r.destroy());
+    }
+    shake(this.cw * 0.22); this.flash(0.3, 0xffffff);
+    this.halo(x, y, w, h); wait(380).then(() => this.halo(x, y, w, h));
+    for (let i = 0; i < 3; i++) wait(i * 160).then(() => this.ring(x, y, RAINBOW[i * 2], 4 + i * 0.8, 3, true));
+    this.edgeSparkles(x, y, w, h); wait(250).then(() => this.edgeSparkles(x, y, w, h));
+    burst(this.fx, this.T.spark, x, y - h * 0.55, 30, { colors: RAINBOW, v: 6, g: 0.12, up: 3, unit: this.cw / 90, life: 1200, jx: w });
+    this.floatText(x, y - h / 2 - this.cw * 0.25, 'Preplan!', 0xffffff, 1.3);
+    await wait(1600);
+    tween(dim, { alpha: 0 }, 300).then(() => dim.destroy());
+  }
+
   // the size a card is shown at when it takes centre stage (reveals, resolving events)
   bigScale() { return Math.min(this.UH * 0.62 / CH, this.W * 0.3 / CW); }
   // rainbow outlines that pulse outward from behind a card without covering it
@@ -485,11 +511,11 @@ export class Board {
     const d = this.g.D(iid), R = { C: 0, TK: 0, U: 0.1, R: 0.2, RR: 0.3, '※RR': 0.3, SPR: 0.35, PR: 0.35, SR: 0.4, ER: 0.45, GR: 0.5, CR: 0.5 };
     return Math.max(0, Math.min(1, Math.min(d.cost || 0, 7) / 7 * 0.5 + (R[d.rarity] ?? 0.1)));
   }
-  ring(x, y, col, size = 2.2, n = 3) {
+  ring(x, y, col, size = 2.2, n = 3, under = false) {
     const k = this.cw / 128, start = Math.floor(Math.random() * 6);
     [col, RAINBOW[start], RAINBOW[(start + 2) % 6]].slice(0, n).forEach((c, i) => {
       const s = new PIXI.Sprite(this.T.ring); s.anchor.set(0.5); s.tint = c; s.x = x; s.y = y;
-      s.scale.set(k * 0.25); this.fx.addChild(s);
+      s.scale.set(k * 0.25); if (under) { s.zIndex = 944; this.root.addChild(s); } else this.fx.addChild(s);
       const sz = size * (1 - i * 0.18);
       tween(s.scale, { x: k * sz, y: k * sz }, 560, 'outCubic', i * 70); tween(s, { alpha: 0 }, 560, 'inQuad', i * 70).then(() => s.destroy());
     });
@@ -623,7 +649,8 @@ export class Board {
           break;
         }
         case 'revealTop': await this.syncAll(260); await wait(500); break;
-        case 'trigger': if (e.trigger === 'triumph' || e.trigger === 'enlightenment') { sfx.triumph(); if (s) { this.rays(s.x, s.y, 900, 0.7); this.floatText(s.x, s.y - this.ch * 0.35, e.trigger === 'triumph' ? 'Triumph!' : 'Enlightenment!', 0xfff3d6, 0.9); } }
+        case 'trigger': if (e.trigger === 'preplan') { await this.preplanFx(e.iid); break; }
+          if (e.trigger === 'triumph' || e.trigger === 'enlightenment') { sfx.triumph(); if (s) { this.rays(s.x, s.y, 900, 0.7); this.floatText(s.x, s.y - this.ch * 0.35, e.trigger === 'triumph' ? 'Triumph!' : 'Enlightenment!', 0xfff3d6, 0.9); } }
           if (s) { s.glow.tint = 0xffe08a; tween(s.glow, { alpha: 1 }, 120).then(() => tween(s.glow, { alpha: 0 }, 400)); this.ring(s.x, s.y, 0xffe08a, 1.3); } await wait(200); break;
         case 'activate': if (s) { burst(this.fx, this.T.spark, s.x, s.y, 16, { colors: RAINBOW, v: 3, g: 0, unit: this.cw / 110 }); } break;
         case 'turn': await this.syncAll(200); sfx.turn(e.player === this.me); this.h.onPhase?.(); await this.banner(e.player === this.me ? 'Your turn' : "Opponent's turn", e.player === this.me ? 0x4fa8e6 : 0xf07aa5); break;

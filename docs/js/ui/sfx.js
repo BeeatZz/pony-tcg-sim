@@ -42,11 +42,16 @@ const twinkle = (t = 0, n = 5, vol = 0.05) => { const s = Math.floor(Math.random
 
 export const sfx = {
   click: () => tone(880, { dur: 0.06, type: 'triangle', vol: 0.12 }),
+  // card sounds: soft paper rustles, flicks and slaps
+  cardHover: () => noise({ dur: 0.045, vol: 0.05, freq: 4200 + Math.random() * 1800, q: 1.2 }),
+  cardTap: () => { noise({ dur: 0.03, vol: 0.13, freq: 2400, q: 0.9 }); tone(1300, { dur: 0.03, type: 'triangle', vol: 0.03 }); },
+  cardPick: () => { noise({ dur: 0.09, vol: 0.12, freq: 3200, q: 0.7 }); noise({ t: 0.03, dur: 0.07, vol: 0.06, freq: 5200, q: 1.5 }); },
+  preplan: () => { tone(98, { dur: 0.6, vol: 0.4, slide: 0.5 }); noise({ dur: 0.4, vol: 0.25, freq: 800, q: 0.5, type: 'lowpass' }); [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, { t: 0.1 + i * 0.07, dur: 0.8, vol: 0.11, type: 'triangle' })); twinkle(0.55, 8, 0.05); twinkle(0.85, 8, 0.04); },
   // menus: a soft blip on hover (rising a step per item) and a bouncier pop on click
   hover: (i = 0) => tone([1046.5, 1174.7, 1318.5, 1568, 1760][i % 5], { dur: 0.07, type: 'sine', vol: 0.045 }),
   pop: () => { tone(620, { dur: 0.12, type: 'triangle', vol: 0.13, slide: 2 }); tone(1568, { t: 0.05, dur: 0.18, vol: 0.05 }); tone(2093, { t: 0.09, dur: 0.22, vol: 0.04 }); },
-  draw: () => { noise({ dur: 0.1, vol: 0.14, freq: 3500, q: 0.8 }); tone(PENTA[Math.floor(Math.random() * 5)], { t: 0.02, dur: 0.12, vol: 0.03 }); },
-  place: (p = 0.3) => { tone(140, { dur: 0.16, type: 'sine', vol: 0.2 + p * 0.25, slide: 0.55 }); noise({ dur: 0.06, vol: 0.1 + p * 0.08, freq: 700, q: 0.7, type: 'lowpass' }); twinkle(0.03, 2 + Math.round(p * 5), 0.035 + p * 0.025); },
+  draw: () => { noise({ dur: 0.08, vol: 0.12, freq: 2600, q: 0.8 }); noise({ t: 0.04, dur: 0.1, vol: 0.08, freq: 4800, q: 1 }); tone(PENTA[Math.floor(Math.random() * 5)], { t: 0.02, dur: 0.12, vol: 0.03 }); },
+  place: (p = 0.3) => { noise({ dur: 0.05, vol: 0.22, freq: 1700, q: 0.6 }); tone(140, { dur: 0.16, type: 'sine', vol: 0.2 + p * 0.25, slide: 0.55 }); noise({ dur: 0.06, vol: 0.1 + p * 0.08, freq: 700, q: 0.7, type: 'lowpass' }); twinkle(0.03, 2 + Math.round(p * 5), 0.035 + p * 0.025); },
   flip: () => noise({ dur: 0.07, vol: 0.14, freq: 5000, q: 1.5 }),
   event: (p = 0.3) => { CHIME.slice(0, 2 + Math.round(p * 2)).forEach((f, i) => tone(f, { t: i * 0.05, dur: 0.5, vol: 0.07 + p * 0.04, type: 'sine' })); if (p > 0.3) twinkle(0.22, 3 + Math.round(p * 4), 0.035); },
   buff: up => { tone(up ? 990 : 330, { dur: 0.18, type: 'triangle', vol: 0.1, slide: up ? 1.5 : 0.6 }); if (up) twinkle(0.06, 3, 0.04); },
