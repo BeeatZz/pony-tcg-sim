@@ -12,7 +12,7 @@ const N = +(process.argv[2] || 200), rules = process.argv[3] || 'v1.3', SET = pr
 // Random legal deck built from one booster set (plus that set's scenes, story and a main character)
 function randomDeck(set, seed) {
   let a = seed >>> 0; const rnd = () => ((a = (a * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  const pool = cards.filter(c => c.set === set && c.status === 'released');
+  let pool = cards.filter(c => c.set === set && c.status === 'released'); if (!pool.some(c => c.type === 'character')) pool = cards.filter(c => c.set === set);
   const main = pool.filter(c => ['character', 'event', 'item'].includes(c.type));
   const scenes = pool.filter(c => c.type === 'scene').length ? pool.filter(c => c.type === 'scene') : cards.filter(c => c.type === 'scene' && c.set === 'SD01');
   const titles = {}; for (const c of cards.filter(c => c.type === 'story')) (titles[c.title] = titles[c.title] || []).push(c);

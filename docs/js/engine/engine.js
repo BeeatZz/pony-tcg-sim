@@ -5,13 +5,16 @@
 
 import { makeRng, shuffle } from './rng.js';
 import { RULESETS, CONSTANTS } from './rules.js';
-import { compileEffect, compileStatic, compileItem, normalize, parseCond, retarget } from './compile.js';
+import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, retarget } from './compile.js';
+import { fixCard } from './overrides.js';
 
 export class GameOver extends Error {
   constructor(winner, reason) { super(reason); this.winner = winner; this.reason = reason; }
 }
 
 const STAGE = ['I', 'II', 'III', 'IV'];
+const _filterCache = new Map();
+const compileFilterCached = t => { if (!_filterCache.has(t)) _filterCache.set(t, parseFilter(t)); return _filterCache.get(t); };
 
 // What each Present does when it's unwrapped (official rules 207.2.2c)
 const PRESENTS = {
@@ -58,8 +61,9 @@ export class Game {
 
   make(id, owner) {
     if (!this.db.has(id)) throw new Error('Unknown card ' + id);
+    fixCard(this.db.get(id));
     const iid = 'c' + this.nextId++;
-    this.s.cards[iid] = { iid, id, owner, tapped: false, faceUp: true, mods: [], item: null, holder: null, zone: 'none', treat: false, presents: [], tempActs: [] };
+    this.s.cards[iid] = { iid, id, owner, tapped: false, faceUp: true, mods: [], item: null, holder: null, zone: 'none', treat: false, presents: [], tempActs: [], tempTrig: [], tempKw: [] };
     return iid;
   }
 
@@ -92,8 +96,9 @@ export class Game {
     else if (zone === 'scenes') { p.scenes.push(iid); c.faceUp = opts.faceUp ?? true; c.tapped = false; }
     else if (zone === 'plan') { p.plans[opts.slot] = iid; c.faceUp = false; }
     else p[zone].push(iid);
-    if (zone !== 'adventure') { c.mods = []; c.tapped = false; }
+    if (zone !== 'adventure') { c.mods = []; c.tapped = false; c.tempTrig = []; c.tempKw = []; c.noPromote = null; }
     this.emit('move', { iid, from, to: c.zone, owner: c.owner, slot: opts.slot, cause: opts.cause });
+    if (zone === 'adventure' && from !== 'adventure') this.fire('entered', { iid });
     if (from === 'item' && c.zone === 'retired') this.fire('itemRetired', { iid, player: c.owner });
     return leavingPlay;
   }
@@ -129,6 +134,10 @@ export class Game {
           const base = holder || src, P = this.P(owner), k = P.slots.indexOf(base), j = P.slots.indexOf(iid);
           if (k >= 0 && j >= 0 && Math.abs(k - j) === 1) v += amt;
         }
+        else if (st.who === 'opposing') {
+          const base = holder || src, P = this.P(owner), k = P.slots.indexOf(base);
+          if (k >= 0 && this.P(this.rival(owner)).slots[k] === iid) v += amt;
+        }
         else if (st.who === 'filter') {
           const side = st.side === 'rival' ? this.rival(owner) : owner;
           if (c.owner === side && this.match(iid, st.filter, { src: holder || src, raw: true })) v += amt;
@@ -143,7 +152,10 @@ export class Game {
     let v = (d.cost || 0) + this.C(iid).mods.filter(m => m.cost).reduce((a, m) => a + m.cost, 0);
     const owner = this.C(iid).owner;
     if (d.type === 'item') { const ic = this.itemProg(iid); for (const st of (ic && ic.statics) || []) if (st.kind === 'cost' && st.per && !this._inStatic) v += st.n * this.guarded(() => this.find(st.per.filter, st.per.side, st.per.zone, { p: owner, src: iid, raw: true }).length); }
-    for (const ab of this.abilities(iid)) if (ab.trigger === 'passive' && ab.static && ab.static.kind === 'cost' && this.staticLive(ab.static, owner, iid))
+    if (d.type === 'event' && !this._inStatic) { const em = normalize(d.text || '').match(/this event gets ([+-]\d+) cost of force of harmony for each (.+?) in (your|rival's) (adventure|retirement|hand) area/i); if (em) { const f = compileFilterCached(em[2]); if (f) v += +em[1] * this.guarded(() => this.find(f, /rival/i.test(em[3]) ? 'rival' : 'self', em[4].toLowerCase() === 'retirement' ? 'retired' : em[4].toLowerCase(), { p: owner, src: iid, raw: true }).length); } }
+    for (const ab of this.abilities(iid)) if (ab.trigger === 'passive' && ab.static && ab.static.kind === 'cost' && ab.static.perRetired && this.staticLive(ab.static, owner, iid))
+      v += ab.static.n * Object.values(this.s.retiredThisTurn || {}).reduce((a, b) => a + b, 0);
+    for (const ab of this.abilities(iid)) if (ab.trigger === 'passive' && ab.static && ab.static.kind === 'cost' && !ab.static.perRetired && this.staticLive(ab.static, owner, iid))
       v += ab.static.per ? (this._inStatic ? 0 : ab.static.n * this.guarded(() => this.find(ab.static.per.filter, ab.static.per.side, ab.static.per.zone, { p: owner, src: iid, raw: true }).length)) : ab.static.n;
     if (this.zoneOf(iid) === 'hand') for (const nc of this.s.nextCost || []) if (nc.p === owner && this.match(iid, nc.filter, { p: owner, raw: true })) v += nc.n;
     return Math.max(0, v);
@@ -161,19 +173,22 @@ export class Game {
   guarded(fn) { this._inStatic = true; try { return fn(); } finally { this._inStatic = false; } }
 
   addMod(iid, n, until, source) {
-    this.C(iid).mods.push({ n, until, source }); this.emit('buff', { iid, n, until });
+    const c = this.C(iid);
+    if (n < 0 && source && this.s.cards[source] && this.C(source).owner !== c.owner && c.mods.some(m => m.shield)) { this.emit('protected', { iid }); this.say(`${this.name(iid)}'s Inspiration can't be lowered.`); return; }
+    c.mods.push({ n, until, source, exp: until === 'next' ? this.s.turn + 1 : undefined }); this.emit('buff', { iid, n, until });
     if (n < 0 && this.zoneOf(iid) === 'adventure') this.fire('reduced', { iid });
   }
 
   /* ---------- reacting abilities ("When a Treat is put on this Character, ...") ---------- */
   fire(ev, data) {
+    if (ev === 'moved' && data.iid) this.C(data.iid).movedTurn = this.s.turn;
     const subjOwner = data.iid && this.C(data.iid) ? this.C(data.iid).owner : data.player;
     for (const p of this.s.players) for (const src of p.slots) {
       if (!src) continue;
       this.abilities(src).forEach((ab, k) => {
         if (ab.trigger !== 'on' || ab.on.ev !== ev) return;
         const w = ab.on.who;
-        const ok = w === 'self' ? data.iid === src : w === 'own' ? subjOwner === p.i : w === 'any' ? true : w === 'player' ? data.player === p.i : w === 'rivalPlayer' ? data.player != null && data.player !== p.i : w === 'rival' ? subjOwner !== p.i : false;
+        const ok = w === 'byPlayer' ? data.player === p.i && data.by === p.i : w === 'self' ? data.iid === src : w === 'own' ? subjOwner === p.i : w === 'any' ? true : w === 'player' ? data.player === p.i : w === 'rivalPlayer' ? data.player != null && data.player !== p.i : w === 'rival' ? subjOwner !== p.i : false;
         if (!ok) return;
         if (ab.on.filter && !(data.iid && this.match(data.iid, ab.on.filter, { p: p.i }))) return;
         const c = this.C(src);
@@ -265,25 +280,48 @@ export class Game {
     if (f.type === 'item' && zone === 'item' && !f.kw) return true;
     if (f.type && d.type !== f.type) return false;
     if (f.typeAny && !f.typeAny.includes(d.type)) return false;
-    if (f.kw && !f.kw.every(k => (d.kw || []).some(x => x.toLowerCase() === k.toLowerCase()) || d.name.toLowerCase() === k.toLowerCase())) return false;
+    const kws = c.tempKw && c.tempKw.length ? [...(d.kw || []), ...c.tempKw] : (d.kw || []);
+    if (f.kw && !f.kw.every(k => kws.some(x => x.toLowerCase() === k.toLowerCase()) || d.name.toLowerCase() === k.toLowerCase())) return false;
+    if (f.samePeek && !(ctx.peeked && this.D(ctx.peeked).type === d.type)) return false;
+    if (f.hasBoost && !d.boost) return false;
+    if (f.everyday === true && !d.everyday) return false;
     if (f.kwNot && (d.kw || []).some(x => x.toLowerCase() === f.kwNot.toLowerCase())) return false;
-    if (f.kwAny && !f.kwAny.some(k => (d.kw || []).some(x => x.toLowerCase() === k.toLowerCase()) || d.name.toLowerCase() === k.toLowerCase())) return false;
+    if (f.kwAny && !f.kwAny.some(k => kws.some(x => x.toLowerCase() === k.toLowerCase()) || d.name.toLowerCase() === k.toLowerCase())) return false;
     if (f.other && iid === ctx.src) return false;
     if (f.tapped != null && c.tapped !== f.tapped) return false;
     if (f.faceUp != null && c.faceUp !== f.faceUp) return false;
     if (f.adorned != null && !!c.item !== f.adorned) return false;
-    if (f.trigger && !(d.abilities || []).some(a => a.trigger === f.trigger)) return false;
+    if (f.trigger && !this.hasTrigger(iid, f.trigger)) return false;
+    if (f.triggerAny && !f.triggerAny.some(t => this.hasTrigger(iid, t))) return false;
+    if (f.movedThisTurn && c.movedTurn !== this.s.turn) return false;
     const cost = (zone === 'adventure' || zone === 'hand') && !ctx.raw && !this._inStatic ? this.cost(iid) : d.cost || 0;
     if (f.costLE != null && cost > f.costLE) return false;
     if (f.costGE != null && cost < f.costGE) return false;
     const insp = zone === 'adventure' ? this.insp(iid, ctx.raw) : d.insp || 0;
     if (f.inspLE != null && insp > f.inspLE) return false;
     if (f.inspGE != null && insp < f.inspGE) return false;
+    if (f.inspLEDiscard && !(this.s.lastDiscard && insp <= (this.D(this.s.lastDiscard).insp || 0))) return false;
+    if (f.odd != null && (Math.abs(insp) % 2 === 1) !== f.odd) return false;
     if (f.everyday === false && d.everyday) return false;
     if (f.treat === true && !c.treat) return false;
     if (f.treat === false && c.treat) return false;
     if (f.present != null && (c.presents.length > 0) !== f.present) return false;
     return true;
+  }
+
+  // "{Leap}" may also be granted by an ongoing effect (BP05)
+  hasTrigger(iid, t) {
+    t = t === 'preplan' || t === 'pre-plan' ? 'preplan' : t === 'revelation' ? 'enlightenment' : t;
+    if ((this.D(iid).abilities || []).some(a => a.trigger === t || (t === 'enlightenment' && /\{(?:revelation|enlightenment)\}/i.test(a.text || '')))) return true;
+    if (t === 'triumph' && (this.C(iid).tempTrig || []).some(x => x.trigger === 'triumph')) return true;
+    return t === 'leap' && this.zoneOf(iid) === 'hand' && !this._inStatic && this.grantedLeap(iid);
+  }
+
+  grantedLeap(iid) {
+    const owner = this.C(iid).owner;
+    for (const ab of this.abilities(iid)) if (ab.trigger === 'passive' && ab.static && ab.static.kind === 'leap' && this.staticLive(ab.static, owner, iid)) return true;
+    for (const { src, owner: o, st } of this.statics()) if (st.kind === 'grantLeap' && o === owner && this.staticLive(st, o, src) && this.match(iid, st.filter, { p: o, raw: true })) return true;
+    return false;
   }
 
   find(filter, side, zone, ctx) {
@@ -297,6 +335,14 @@ export class Game {
       for (const iid of list) if (this.match(iid, filter, ctx)) out.push(iid);
     }
     return out;
+  }
+
+  // how many cards match, with "different names" / "the same name" handled
+  countOf(cnt, ctx) {
+    const list = this.find(cnt.filter, cnt.side, cnt.zone, ctx);
+    if (cnt.filter && cnt.filter.agg === 'distinct') return new Set(list.map(x => this.D(x).name)).size;
+    if (cnt.filter && cnt.filter.agg === 'same') { const m = {}; for (const x of list) m[this.D(x).name] = (m[this.D(x).name] || 0) + 1; return Math.max(0, ...Object.values(m)); }
+    return list.length;
   }
 
   cond(c, ctx) {
@@ -313,8 +359,17 @@ export class Game {
     if (c.lastInsp) { const x = ctx.last; if (!x || this.zoneOf(x) !== 'adventure') return false; const v = this.insp(x); return c.lastInsp.op === '>=' ? v >= c.lastInsp.n : v <= c.lastInsp.n; }
     if (c.allKw) return c.allKw.every(k => this.find({ kw: [k], type: 'character' }, 'self', 'adventure', ctx).length > 0);
     if (c.lastDiscard) return !!this.s.lastDiscard && this.match(this.s.lastDiscard, c.lastDiscard, ctx);
+    if (c.all) return c.all.every(x => this.cond(x, ctx));
+    if (c.replaced) return !!ctx.replaced && this.match(ctx.replaced, c.replaced, { ...ctx, raw: true });
+    if (c.lastMoved) return !!ctx.last && this.C(ctx.last).movedTurn === this.s.turn;
+    if (c.compare) { const [a, op, b] = c.compare, x = this.countOf(a, ctx), y = this.countOf(b, ctx); return op === '<=' ? x <= y : op === '>=' ? x >= y : op === '<' ? x < y : op === '>' ? x > y : x === y; }
+    if (c.retiredThisTurn) return (this.s.retiredThisTurn || {})[ctx.p] >= c.n;
+    if (c.lastExists) return !!ctx.last;
+    if (c.movedThisTurn) { const who = this.C(ctx.src).holder || ctx.src; return this.C(who).movedTurn === this.s.turn; }
+    if (c.sceneTurnedUp) return (this.s.scenesUp || {})[ctx.p] === this.s.turn;
+    if (c.preplanIs) return !!ctx.preplan && this.D(ctx.preplan).name.toLowerCase() === c.preplanIs.toLowerCase();
     if (c.count) {
-      const n = this.find(c.count.filter, c.count.side, c.count.zone, ctx).length;
+      const n = this.countOf(c.count, ctx);
       return c.op === '>=' ? n >= c.n : c.op === '<=' ? n <= c.n : n === c.n;
     }
     return true;
@@ -436,7 +491,7 @@ export class Game {
     this.emit('turn', { player: a, turn: s.turn });
     this.say(`Turn ${s.turn}: ${P.name}.`);
     for (const x of [...P.slots, ...P.scenes]) if (x && this.C(x).tapped) { this.C(x).tapped = false; this.emit('untap', { iid: x }); }
-    P.mcTapped = false;
+    P.mcTapped = false; s.retiredThisTurn = {};
     if (s.turn !== 1) this.draw(a);
     if (P.sceneDeck.length) this.move(P.sceneDeck.pop(), 'scenes', { faceUp: true, cause: 'addScene' });
     yield* this.openPresents([a, this.rival(a)]);
@@ -459,11 +514,18 @@ export class Game {
     s.phase = 'end'; this.emit('phase', { phase: 'end' });
     for (const x of P.slots) if (x) this.queueTrigger(x, 'endturn');
     yield* this.resolveTriggers();
-    for (const c of Object.values(s.cards)) c.mods = c.mods.filter(m => m.until !== 'turn');
+    for (const c of Object.values(s.cards)) {
+      c.mods = c.mods.filter(m => m.until !== 'turn' && !(m.until === 'next' && m.exp <= s.turn));
+      if (c.tempTrig && c.tempTrig.length) c.tempTrig = c.tempTrig.filter(t => t.until !== 'turn');
+      if (c.tempKw && c.tempKw.length) c.tempKw = [];
+      if (c.noPromote === s.turn) c.noPromote = null;
+      if (c.noBoostTurn === s.turn) c.noBoostTurn = null;
+    }
     s.delayed = (s.delayed || []).filter(d => d.until !== 'turn');
     s.nextCost = []; s.flags = {};
     for (const c of Object.values(s.cards)) c.tempActs = (c.tempActs || []).filter(t => t.until !== 'turn');
-    if (P.hand.length > CONSTANTS.handLimit) {
+    const noLimit = this.statics().some(x => x.owner === a && x.st.kind === 'noHandLimit' && this.staticLive(x.st, a, x.holder || x.src));
+    if (!noLimit && P.hand.length > CONSTANTS.handLimit) {
       const n = P.hand.length - CONSTANTS.handLimit;
       const pick = yield* this.ask(a, 'discard', `Discard ${n} card${n > 1 ? 's' : ''} (hand limit ${CONSTANTS.handLimit})`, P.hand.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: n, max: n });
       for (const o of pick) this.move(o.iid, 'retired', { cause: 'discard' });
@@ -533,8 +595,9 @@ export class Game {
       this.move(x, 'adventure', { slot: o.slot, cause: 'play' });
       this.emit('play', { iid: x, player: a, slot: o.slot });
       this.say(`${P.name} plays ${this.name(x)}.`);
-      this.queueTrigger(x, replaced ? 'replace' : 'appear');
+      this.queueTrigger(x, replaced ? 'replace' : 'appear', replaced ? { replaced } : {});
       this.fire('enterHand', { iid: x });
+      if (replaced) this.fire('replaced', { player: a, iid: x });
     } else if (o.type === 'event') {
       this.pay(a, payFor(x));
       this.detach(x); this.C(x).zone = 'resolving';
@@ -577,17 +640,19 @@ export class Game {
 
   queueTrigger(iid, trigger, extra = {}) {
     for (const ab of this.abilities(iid)) if (ab.trigger === trigger) this.queue.push({ player: this.C(iid).owner, iid, ab, ...extra });
+    for (const t of this.C(iid).tempTrig || []) if (t.trigger === trigger) this.queue.push({ player: this.C(iid).owner, iid, ab: t, ...extra });
     const it = this.C(iid).item;
     if (it) { const ip = this.itemProg(it); if (ip && ip.grantsTrig && ip.grantsTrig.trigger === trigger) this.queue.push({ player: this.C(iid).owner, iid, ab: ip.grantsTrig }); }
   }
 
   *resolveTriggers() {
     while (this.queue.length) {
-      const a = this.rival(this.s.active);           // the non-active player's abilities resolve first (501.1.1b)
+      // v1.3: the non-active player's abilities resolve first (501.1.1b); v2.0: the Active Player's do
+      const a = this.rules.activeFirst ? this.s.active : this.rival(this.s.active);
       const k = this.queue.findIndex(t => t.player === a);
       const t = this.queue.splice(k >= 0 ? k : 0, 1)[0];
       this.emit('trigger', { iid: t.iid, trigger: t.ab.trigger });
-      yield* this.run(t.ab.prog, { p: t.player, src: t.iid, text: t.ab.text, target: t.target });
+      yield* this.run(t.ab.prog, { p: t.player, src: t.iid, text: t.ab.text, target: t.target, replaced: t.replaced });
     }
   }
 
@@ -596,7 +661,7 @@ export class Game {
     const stProtect = this.abilities(iid).some(ab => ab.trigger === 'passive' && ab.static && ab.static.kind === 'protect' && this.staticLive(ab.static, c.owner, iid));
     if (c.mods.some(m => m.protect) || stProtect) { this.emit('protected', { iid }); this.say(`${this.name(iid)} is protected and stays.`); return; }
     const ip = c.item ? this.itemProg(c.item) : null;
-    if (ip && ip.saveHolder) { const it = c.item; this.move(it, 'retired', { cause: 'saved' }); this.emit('protected', { iid }); this.say(`${this.name(it)} retires instead of ${this.name(iid)}.`); return; }
+    if (ip && ip.saveHolder) { const it = c.item; this.move(it, 'retired', { cause: 'saved' }); this.emit('protected', { iid }); this.say(`${this.name(it)} retires instead of ${this.name(iid)}.`); if (ip.saveProg) this.queue.push({ player: c.owner, iid, ab: { trigger: 'item', text: this.D(it).text, prog: ip.saveProg } }); return; }
     const owner = c.owner;
     const bouncer = this.P(owner).slots.find(x => x && x !== iid && this.abilities(x).some(ab => ab.trigger === 'passive' && ab.static && ab.static.kind === 'bounceOthers' && this.staticLive(ab.static, owner, x)));
     if (bouncer) { this.move(iid, 'hand', { cause: 'bounced' }); this.queueTrigger(iid, 'farewell'); this.say(`${this.name(bouncer)} sends ${this.name(iid)} back to hand instead.`); return; }
@@ -617,7 +682,10 @@ export class Game {
     if (this.zoneOf(iid) !== 'adventure') return;
     const it = this.C(iid).item, ip = it ? this.itemProg(it) : null;
     if (ip && ip.grantsTrig && ip.grantsTrig.trigger === 'farewell') this.queue.push({ player: this.C(iid).owner, iid, ab: ip.grantsTrig });
+    const own = this.C(iid).owner;
     this.move(iid, 'retired', { cause });
+    (this.s.retiredThisTurn = this.s.retiredThisTurn || {})[own] = (this.s.retiredThisTurn[own] || 0) + 1;
+    this.fire('retired', { iid, player: own });
     this.emit('retire', { iid, cause });
     this.say(`${this.name(iid)} retires.`);
     this.queueTrigger(iid, 'farewell');
@@ -626,7 +694,7 @@ export class Game {
   /* ---------- Contact Phase ---------- */
   *leapWindow(r) {
     while (true) {
-      const opts = this.P(r).hand.filter(x => this.abilities(x).some(ab => ab.trigger === 'leap') && this.cost(x) <= this.harmony(r))
+      const opts = this.P(r).hand.filter(x => this.D(x).type === 'character' && this.hasTrigger(x, 'leap') && this.cost(x) <= this.harmony(r))
         .flatMap(x => this.P(r).slots.map((occ, slot) => (!occ ? { key: `play:${x}:${slot}`, type: 'play', iid: x, slot, label: `Leap ${this.name(x)} into lane ${slot + 1}` } : null)).filter(Boolean));
       if (!opts.length) return;
       opts.push({ key: 'done', type: 'end', label: 'Done' });
@@ -639,7 +707,7 @@ export class Game {
 
   *boostStep(i, mine) {
     while (true) {
-      const opts = this.P(i).scenes.filter(x => this.C(x).faceUp && this.D(x).boost).map(x => ({ key: `boost:${x}`, iid: x, label: `Flip ${this.name(x)}`, text: this.D(x).boost }));
+      const opts = this.P(i).scenes.filter(x => this.C(x).faceUp && this.D(x).boost && this.C(x).noBoostTurn !== this.s.turn).map(x => ({ key: `boost:${x}`, iid: x, label: `Flip ${this.name(x)}`, text: this.D(x).boost }));
       if (!opts.length) return;
       opts.push({ key: 'done', label: 'No more boosts' });
       const o = yield* this.ask(i, 'boost', 'Inspiration Boost', opts, { contactChar: mine });
@@ -674,7 +742,7 @@ export class Game {
     const me = this.P(a), them = this.P(r), next = me.stage + 1;
     const blocked = them.plans[next] != null, anyPlan = them.plans.some(Boolean);
     const opts = [];
-    if (!blocked && next <= 3) opts.push({ key: 'promote', label: `Promote your story to stage ${STAGE[next]}` });
+    if (!blocked && next <= 3 && this.C(A).noPromote !== this.s.turn) opts.push({ key: 'promote', label: `Promote your story to stage ${STAGE[next]}` });
     if (anyPlan) opts.push({ key: 'intervene', label: blocked ? `Intervene the Plan (stage ${STAGE[next]} is blocked)` : 'Intervene the Plan' });
     if (!opts.length) return;
     const o = opts.length === 1 ? opts[0] : yield* this.ask(a, 'action', `Lane ${L + 1} is open`, opts, { lane: L });
@@ -708,12 +776,14 @@ export class Game {
     const blocked = Object.values(this.s.flags || {}).some(f => f.noPreplan && f.p !== r);
     const pre = blocked ? null : this.abilities(x).find(ab => ab.trigger === 'preplan');
     if (pre) {
-      const ctx = { p: r, src: x, text: pre.text };
+      const RP = this.P(r);
+      const ctx = { p: r, src: x, text: pre.text, preplan: x, enlight: !!this.rules.enlightenment && !RP.plans.some(Boolean) && !RP.preplanUsed };
       if (this.rules.preplanMustResolve || this.canDo(pre.prog, ctx)) {
         this.emit('trigger', { iid: x, trigger: 'preplan' });
         this.C(x).zone = 'resolving';
         this.fire('preplan', { player: r, iid: x });
         yield* this.run(pre.prog, ctx);
+        RP.preplanUsed = true;
         if (this.C(x).zone === 'resolving') { this.C(x).zone = 'retired'; this.P(r).retired.push(x); this.emit('move', { iid: x, from: 'plan', to: 'retired', owner: r }); }
         yield* this.resolveTriggers();
         return;
@@ -721,6 +791,8 @@ export class Game {
     }
     this.C(x).zone = 'hand'; this.P(r).hand.push(x); this.emit('move', { iid: x, from: 'plan', to: 'hand', owner: r });
   }
+
+  pinned(iid) { return this.C(iid).mods.some(m => m.pin); }
 
   /* ---------- running card programs ---------- */
   canDo(prog, ctx) {
@@ -731,6 +803,8 @@ export class Game {
       if (st.op === 'selfToAdventure') return this.P(ctx.p).slots.includes(null);
       if (st.op === 'require') return this.cond(st.cond, ctx) && this.canDo(st.then, ctx);
       if (st.op === 'if') return this.cond(st.cond, ctx) && this.canDo(st.then, ctx);
+      if (st.op === 'enlighten') return !!ctx.enlight && this.canDo(st.then, ctx);
+      if (st.op === 'clearLast') return false;
       return true;
     });
   }
@@ -749,8 +823,9 @@ export class Game {
     switch (st.op) {
       case 'draw': { const n = st.per ? st.n * this.find(st.per.filter, st.per.side, st.per.zone, ctx).length : st.n; for (let k = 0; k < n; k++) this.draw(st.who === 'rival' ? this.rival(p) : p); break; }
       case 'discard': {
-        const n = Math.min(st.n, P.hand.length);
-        const pick = yield* this.ask(p, 'discard', `Discard ${n} card${n > 1 ? 's' : ''}`, P.hand.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: n, max: n, src: ctx.src });
+        const pool = st.filter ? P.hand.filter(x => this.match(x, st.filter, ctx)) : P.hand;
+        const n = Math.min(st.n, pool.length);
+        const pick = yield* this.ask(p, 'discard', `Discard ${n} card${n > 1 ? 's' : ''}`, pool.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: n, max: n, src: ctx.src });
         for (const o of pick) this.discardCard(o.iid);
         break;
       }
@@ -815,9 +890,11 @@ export class Game {
       case 'drawCostOfLast': { const x = ctx.last; const n = x ? (this.D(x).cost || 0) : 0; for (let k = 0; k < n; k++) this.draw(p); break; }
       case 'massProtect': for (const x of this.find({ type: 'character' }, st.side, 'adventure', ctx)) yield* this.apply(x, { act: 'protect', until: 'turn' }, ctx); break;
       case 'swapPair': {
-        const Q = this.P(st.side === 'rival' ? this.rival(p) : p), cs = Q.slots.filter(Boolean);
+        const Q = this.P(st.side === 'rival' ? this.rival(p) : p), cs = Q.slots.filter(x => x && !this.pinned(x) && (!st.filter || this.match(x, st.filter, ctx)));
         if (cs.length < 2) break;
-        const pick = yield* this.ask(p, 'target', 'Choose 2 Characters to switch', cs.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 2, max: 2, src: ctx.src });
+        const pick = yield* this.ask(p, 'target', 'Choose 2 Characters to switch', cs.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: st.optional || st.upTo ? 0 : 2, max: 2, src: ctx.src, auto: !(st.optional || st.upTo) });
+        if (pick.length !== 2) break;
+        ctx.last = pick[0].iid;
         const [a1, b1] = pick.map(o => Q.slots.indexOf(o.iid)); [Q.slots[a1], Q.slots[b1]] = [Q.slots[b1], Q.slots[a1]];
         for (const o of pick) { this.emit('move', { iid: o.iid, from: 'adventure', to: 'adventure', owner: Q.i }); this.fire('moved', { iid: o.iid }); }
         break;
@@ -899,15 +976,131 @@ export class Game {
         const top = P.main.splice(Math.max(0, P.main.length - st.n)).reverse();
         top.forEach(x => (this.C(x).zone = 'revealed'));
         this.emit('revealTop', { player: p, iids: top });
-        const ok = top.filter(x => this.match(x, st.filter, ctx));
-        const pick = ok.length ? yield* this.ask(p, 'target', `Choose up to ${st.pick} to add to your hand`, ok.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 0, max: Math.min(st.pick, ok.length), src: ctx.src, revealed: top, auto: false }) : [];
+        let pick = [];
+        if (st.picks) {
+          for (const pk of st.picks) {
+            const ok = top.filter(x => this.match(x, pk.filter, ctx) && !pick.some(o => o.iid === x));
+            if (ok.length) pick = pick.concat(yield* this.ask(p, 'target', `Choose up to ${pk.n} to add to your hand`, ok.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 0, max: Math.min(pk.n, ok.length), src: ctx.src, revealed: top, auto: false }));
+          }
+        } else {
+          const ok = top.filter(x => this.match(x, st.filter, ctx));
+          const verb = st.dest === 'adventure' ? 'to put into play' : st.dest === 'plan' ? 'to make a Plan' : 'to add to your hand';
+          pick = ok.length ? yield* this.ask(p, 'target', `Choose ${st.upTo === false ? '' : 'up to '}${st.pick} ${verb}`, ok.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: st.upTo === false ? Math.min(st.pick, ok.length) : 0, max: Math.min(st.pick, ok.length), src: ctx.src, revealed: top, auto: false }) : [];
+        }
         const chosen = new Set(pick.map(o => o.iid));
+        if (st.rest === 'top') { for (const x of top.filter(y => !chosen.has(y)).reverse()) { this.C(x).zone = 'main'; P.main.push(x); this.emit('move', { iid: x, from: 'revealed', to: 'main', owner: p }); } }
         for (const x of top) {
-          if (chosen.has(x) && st.dest === 'adventure') { this.C(x).zone = 'none'; yield* this.apply(x, { act: 'toAdventure' }, ctx); if (this.C(x).zone === 'none') { this.C(x).zone = 'retired'; P.retired.push(x); } }
+          if (st.rest === 'top' && !chosen.has(x)) continue;
+          if (chosen.has(x) && st.dest === 'plan') { this.C(x).zone = 'none'; if (!this.placePlan(x, p)) { this.C(x).zone = 'main'; P.main.unshift(x); } }
+          else if (chosen.has(x) && st.dest === 'adventure') { this.C(x).zone = 'none'; yield* this.apply(x, { act: 'toAdventure' }, ctx); if (this.C(x).zone === 'none') { this.C(x).zone = 'retired'; P.retired.push(x); } }
           else if (chosen.has(x)) { this.C(x).zone = 'hand'; P.hand.push(x); this.emit('move', { iid: x, from: 'revealed', to: 'hand', owner: p }); }
           else if (st.rest === 'retired') { this.C(x).zone = 'retired'; P.retired.push(x); this.emit('move', { iid: x, from: 'revealed', to: 'retired', owner: p }); }
           else { this.C(x).zone = 'main'; P.main.unshift(x); this.emit('move', { iid: x, from: 'revealed', to: 'main', owner: p }); }
         }
+        break;
+      }
+      case 'clearLast': ctx.last = null; break;
+      case 'enlighten': if (ctx.enlight) { this.emit('trigger', { iid: ctx.src, trigger: 'enlightenment' }); this.say(`Enlightenment: ${this.name(ctx.src)} was ${P.name}'s only Plan and first Pre-plan.`); for (const s2 of st.then) yield* this.step(s2, ctx); } break;
+      case 'lastAct': if (ctx.last) yield* this.apply(ctx.last, st.act, ctx); break;
+      case 'selfAct': yield* this.apply(ctx.src, st.act, ctx); break;
+      case 'swapPlans': {
+        const ks = P.plans.map((x, k) => (x ? k : -1)).filter(k => k >= 0); if (ks.length < 2) break;
+        const pick = yield* this.ask(p, 'target', `Look at ${st.n} of your Plans`, ks.map(k => ({ key: 'plan' + k, iid: P.plans[k], k, label: `Stage ${STAGE[k]}` })), { multi: true, min: Math.min(st.n, ks.length), max: Math.min(st.n, ks.length), src: ctx.src, private: true });
+        const o = yield* this.ask(p, 'choice', 'Switch these Plans?', [{ key: 'swap', label: 'Switch them' }, { key: 'keep', label: 'Leave them' }], { show: pick.map(x => x.iid), src: ctx.src, private: true });
+        if (o.key === 'swap' && pick.length === 2) { const [a1, b1] = pick.map(x => x.k); [P.plans[a1], P.plans[b1]] = [P.plans[b1], P.plans[a1]]; this.emit('planSwap', { player: p }); this.say(`${P.name} rearranges two Plans.`); }
+        break;
+      }
+      case 'peekPlan': {
+        const ks = P.plans.map((x, k) => (x ? k : -1)).filter(k => k >= 0); if (!ks.length) break;
+        const o = yield* this.ask(p, 'target', 'Choose 1 of your Plans to reveal', ks.map(k => ({ key: 'plan' + k, iid: P.plans[k], k, label: `Stage ${STAGE[k]}` })), { multi: true, min: 1, max: 1, src: ctx.src });
+        const x = P.plans[o[0].k];
+        this.emit('revealTop', { player: p, iids: [x], peek: true }); this.say(`${P.name} reveals the Plan ${this.name(x)}, then puts it back.`);
+        if (st.n && this.abilities(x).some(ab => ab.trigger === 'preplan') && this.zoneOf(ctx.src) === 'adventure') this.addMod(ctx.src, st.n, 'turn', ctx.src);
+        break;
+      }
+      case 'sameNameRetire': {
+        const mine = P.slots.filter(Boolean), theirs = this.P(this.rival(p)).slots.filter(Boolean);
+        if (!mine.length || !theirs.length) break;
+        const a1 = yield* this.ask(p, 'target', 'Choose 1 of your Characters', mine.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 1, max: 1, src: ctx.src });
+        const b1 = yield* this.ask(p, 'target', "Choose 1 of Rival's Characters", theirs.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 1, max: 1, src: ctx.src, effect: { acts: [{ act: 'retire' }] } });
+        if (this.D(a1[0].iid).name === this.D(b1[0].iid).name) this.retire(b1[0].iid); else this.say('They have different names: nothing happens.');
+        break;
+      }
+      case 'chooseSameInsp': {
+        const cs = P.slots.filter(Boolean), by = {};
+        for (const x of cs) (by[this.insp(x)] = by[this.insp(x)] || []).push(x);
+        const ok = cs.filter(x => by[this.insp(x)].length >= 2); if (!ok.length) { this.say('No two Characters share an Inspiration.'); break; }
+        const a1 = yield* this.ask(p, 'target', 'Choose the first Character', ok.map(x => ({ key: x, iid: x, label: `${this.name(x)} (${this.insp(x)})` })), { multi: true, min: 1, max: 1, src: ctx.src });
+        const v = this.insp(a1[0].iid), rest = ok.filter(x => x !== a1[0].iid && this.insp(x) === v);
+        const b1 = yield* this.ask(p, 'target', 'Choose the second Character', rest.map(x => ({ key: x, iid: x, label: `${this.name(x)} (${this.insp(x)})` })), { multi: true, min: 1, max: 1, src: ctx.src });
+        for (const x of [a1[0].iid, b1[0].iid]) this.addMod(x, st.n, 'turn', ctx.src);
+        break;
+      }
+      case 'moveItem': {
+        const Q = this.P(st.side === 'rival' ? this.rival(p) : p);
+        const items = Q.slots.filter(x => x && this.C(x).item).map(x => this.C(x).item); if (!items.length) break;
+        const o = yield* this.ask(p, 'target', 'Choose an Item to move', items.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 1, max: 1, src: ctx.src });
+        const it = o[0].iid, from = this.C(it).holder, ip = this.itemProg(it);
+        const dest = Q.slots.filter(x => x && x !== from && !this.C(x).item && (!ip || !ip.req || this.match(x, ip.req)));
+        if (!dest.length) { this.say('No other Character can take it.'); break; }
+        const d1 = yield* this.ask(p, 'target', `Move ${this.name(it)} to…`, dest.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 1, max: 1, src: ctx.src });
+        this.C(from).item = null; this.C(it).holder = d1[0].iid; this.C(d1[0].iid).item = it;
+        this.emit('adorn', { iid: it, holder: d1[0].iid, player: Q.i }); this.say(`${this.name(it)} moves to ${this.name(d1[0].iid)}.`);
+        break;
+      }
+      case 'revealHand': {
+        if (!P.hand.length) break;
+        const max = Math.min(st.n, P.hand.length);
+        const pick = yield* this.ask(p, 'target', `Reveal up to ${max} cards from your hand`, P.hand.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 0, max, src: ctx.src, auto: false });
+        const shown = pick.map(o => o.iid); if (!shown.length) break;
+        this.emit('revealTop', { player: p, iids: shown, peek: true }); this.say(`${P.name} reveals ${shown.map(x => this.name(x)).join(', ')}.`);
+        if (st.count) { const k = shown.filter(x => this.match(x, st.count, ctx)).length; for (const s2 of st.then) if (s2.perRevealed) { for (const x of this.find(s2.filter, s2.side, 'adventure', ctx)) this.addMod(x, s2.n * k, s2.until, ctx.src); } else yield* this.step(s2, ctx); }
+        else if (st.distinct) { const chars = shown.filter(x => this.D(x).type === 'character'); if (chars.length >= st.need && new Set(chars.map(x => this.D(x).name)).size >= st.need) for (const s2 of st.then) yield* this.step(s2, ctx); }
+        break;
+      }
+      case 'revealHandSameName': {
+        const chars = P.hand.filter(x => this.D(x).type === 'character' && P.retired.some(y => this.D(y).name === this.D(x).name)); if (!chars.length) break;
+        const o = yield* this.ask(p, 'target', 'You may reveal 1 Character from your hand', chars.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 0, max: 1, src: ctx.src, auto: false });
+        if (!o.length) break;
+        const nm = this.D(o[0].iid).name; this.emit('revealTop', { player: p, iids: [o[0].iid], peek: true });
+        const cands = P.retired.filter(y => this.D(y).type === 'character' && this.D(y).name === nm);
+        const g = yield* this.ask(p, 'target', `Add a ${nm} from your Retirement Area to hand`, cands.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 1, max: 1, src: ctx.src });
+        yield* this.apply(g[0].iid, { act: 'toHand' }, ctx);
+        break;
+      }
+      case 'peekRandom': {
+        const Q = this.P(this.rival(p)); if (!Q.hand.length) break;
+        const x = Q.hand[this.rng.int(Q.hand.length)]; ctx.peeked = x;
+        yield* this.ask(p, 'look', `A random card from ${Q.name}'s hand`, [{ key: 'ok', label: 'Done' }], { show: x, src: ctx.src, private: true });
+        break;
+      }
+      case 'rivalReveal': {
+        const r2 = this.rival(p), Q = this.P(r2); if (!Q.hand.length) break;
+        const o = yield* this.ask(r2, 'target', 'Reveal 1 card from your hand', Q.hand.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 1, max: 1, src: ctx.src });
+        ctx.peeked = o[0].iid; this.emit('revealTop', { player: r2, iids: [ctx.peeked], peek: true }); this.say(`${Q.name} reveals ${this.name(ctx.peeked)}.`);
+        break;
+      }
+      case 'eachHandToBottom': for (const i of [p, this.rival(p)]) {
+        const Q = this.P(i); if (!Q.hand.length) continue;
+        const o = yield* this.ask(i, 'target', `Put ${st.n} card on the bottom of your deck`, Q.hand.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: Math.min(st.n, Q.hand.length), max: Math.min(st.n, Q.hand.length), src: ctx.src });
+        for (const x of o) this.move(x.iid, 'bottom', { cause: 'effect' });
+      } break;
+      case 'adornFromPlan': {
+        const x = ctx.src, cs = P.slots.filter(y => y && (!this.itemProg(x) || !this.itemProg(x).req || this.match(y, this.itemProg(x).req)));
+        if (!cs.length || this.D(x).type !== 'item') break;
+        const o = yield* this.ask(p, 'target', `Adorn which Character with ${this.name(x)}?`, cs.map(y => ({ key: y, iid: y, label: this.name(y) })), { multi: true, min: 1, max: 1, src: ctx.src });
+        const h = o[0].iid; if (this.C(h).item) this.move(this.C(h).item, 'retired', { cause: 'replacedItem' });
+        this.C(x).zone = 'item'; this.C(x).holder = h; this.C(h).item = x; this.emit('adorn', { iid: x, holder: h, player: p });
+        break;
+      }
+      case 'revealSplit': {
+        const top = P.main.splice(Math.max(0, P.main.length - st.n)).reverse(); if (!top.length) break;
+        top.forEach(x => (this.C(x).zone = 'revealed')); this.emit('revealTop', { player: p, iids: top });
+        let left = top.slice();
+        const h = yield* this.ask(p, 'target', 'Choose 1 to add to your hand', left.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 1, max: 1, src: ctx.src, revealed: top, auto: false });
+        left = left.filter(x => x !== h[0].iid); this.C(h[0].iid).zone = 'hand'; P.hand.push(h[0].iid); this.emit('move', { iid: h[0].iid, from: 'revealed', to: 'hand', owner: p });
+        if (left.length) { const rr = yield* this.ask(p, 'target', 'Choose 1 to put in your Retirement Area', left.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 1, max: 1, src: ctx.src, revealed: left, auto: false }); left = left.filter(x => x !== rr[0].iid); this.C(rr[0].iid).zone = 'retired'; P.retired.push(rr[0].iid); this.emit('move', { iid: rr[0].iid, from: 'revealed', to: 'retired', owner: p }); }
+        for (const x of left) { this.C(x).zone = 'main'; P.main.unshift(x); this.emit('move', { iid: x, from: 'revealed', to: 'main', owner: p }); }
         break;
       }
       default: this.emit('unscripted', { iid: ctx.src, text: ctx.text });
@@ -945,7 +1138,7 @@ export class Game {
       case 'toPlan': this.placePlan(iid, c.owner); break;
       case 'swapSelf': {
         const P2 = this.P(c.owner), a1 = P2.slots.indexOf(ctx.src), b1 = P2.slots.indexOf(iid);
-        if (a1 < 0 || b1 < 0) break;
+        if (a1 < 0 || b1 < 0 || this.pinned(iid) || this.pinned(ctx.src)) break;
         P2.slots[a1] = iid; P2.slots[b1] = ctx.src;
         this.emit('move', { iid, from: 'adventure', to: 'adventure', owner: c.owner }); this.emit('move', { iid: ctx.src, from: 'adventure', to: 'adventure', owner: c.owner });
         this.fire('moved', { iid }); this.fire('moved', { iid: ctx.src }); break;
@@ -971,7 +1164,7 @@ export class Game {
       case 'protect': if (this.zoneOf(iid) === 'adventure') { c.mods.push({ n: 0, until: act.until, protect: true }); this.emit('buff', { iid, n: 0, protect: true }); } break;
       case 'moveSlot': {
         const P = this.P(c.owner), free = P.slots.map((o, k) => (o ? null : k)).filter(k => k != null);
-        if (!free.length || this.zoneOf(iid) !== 'adventure') break;
+        if (!free.length || this.zoneOf(iid) !== 'adventure' || this.pinned(iid)) break;
         let slot = free[0];
         if (free.length > 1) { const o = yield* this.ask(c.owner, 'lane', `Move ${this.name(iid)} to which lane?`, free.map(k => ({ key: 'lane' + k, slot: k, label: `Lane ${k + 1}` }))); slot = o.slot; }
         P.slots[P.slots.indexOf(iid)] = null; P.slots[slot] = iid; this.emit('move', { iid, from: 'adventure', to: 'adventure', owner: c.owner, slot });
@@ -983,17 +1176,37 @@ export class Game {
       case 'toDeckBottom': { const left = this.move(iid, 'bottom', { cause: 'effect' }); if (left) this.queueTrigger(iid, 'farewell'); break; }
       case 'toDeckTop': { const left = this.move(iid, 'top', { cause: 'effect' }); if (left) this.queueTrigger(iid, 'farewell'); break; }
       case 'faceDown': c.faceUp = false; this.emit('flip', { iid, faceUp: false }); break;
-      case 'faceUp': c.faceUp = true; this.emit('flip', { iid, faceUp: true }); break;
+      case 'buffIf': if (this.zoneOf(iid) === 'adventure') this.addMod(iid, this.cond(act.cond, { ...ctx, last: iid }) ? act.n2 : act.n, act.until, ctx.src); break;
+      case 'adornSelf': {
+        const h = ctx.src; if (this.zoneOf(h) !== 'adventure' || this.D(iid).type !== 'item') break;
+        const ip = this.itemProg(iid); if (ip && ip.req && !this.match(h, ip.req)) { this.say(`${this.name(iid)} can't adorn ${this.name(h)}.`); break; }
+        if (this.C(h).item) this.move(this.C(h).item, 'retired', { cause: 'replacedItem' });
+        this.detach(iid); c.zone = 'item'; c.holder = h; this.C(h).item = iid; this.emit('adorn', { iid, holder: h, player: c.owner });
+        break;
+      }
+      case 'gainKw': {
+        const x = this.s.lastDiscard; if (!x || this.D(x).type !== 'character' || this.zoneOf(iid) !== 'adventure') break;
+        c.tempKw = [...new Set([...(c.tempKw || []), ...(this.D(x).kw || [])])]; this.say(`${this.name(iid)} gains ${this.name(x)}'s keywords this turn.`); break;
+      }
+      case 'noBoost': c.noBoostTurn = this.s.turn; this.say(`${this.name(iid)}'s Inspiration Boost can't be used this turn.`); break;
+      case 'shield': if (this.zoneOf(iid) === 'adventure') { c.mods.push({ n: 0, until: 'next', exp: this.s.turn + 1, shield: true }); this.emit('buff', { iid, n: 0, protect: true }); } break;
+      case 'pin': if (this.zoneOf(iid) === 'adventure') c.mods.push({ n: 0, until: 'next', exp: this.s.turn + 1, pin: true }); break;
+      case 'tempTrigger': if (this.zoneOf(iid) === 'adventure') c.tempTrig.push({ trigger: act.trigger, text: act.text, prog: act.prog, until: 'turn' }); break;
+      case 'noPromote': c.noPromote = this.s.turn; break;
+      case 'discard': if (this.zoneOf(iid) === 'hand') this.discardCard(iid); break;
+      case 'faceUp': if (!c.faceUp) { c.faceUp = true; this.emit('flip', { iid, faceUp: true }); if (this.zoneOf(iid) === 'scenes') { (this.s.scenesUp = this.s.scenesUp || {})[c.owner] = this.s.turn; this.fire('sceneUp', { iid, player: c.owner, by: ctx.p }); } } break;
     }
   }
 }
 
 // Which cards have every ability scripted (used by the deck builder and the coverage report)
 export function scriptStatus(def) {
+  fixCard(def);
   const parts = [];
   for (const a0 of def.abilities || []) {
     const rt = retarget(a0.trigger, a0.text), a = rt ? { ...a0, ...rt } : a0;
     if (a.trigger === 'passive') parts.push(!!(compileStatic(a.text) || compileEffect(a.text)));
+    else if (a.trigger === 'item' && def.type === 'item') continue;   // counted with the item text below
     else parts.push(!!compileEffect(a.text));
   }
   if (def.type === 'event' && def.text) parts.push(!!compileEffect(def.text));

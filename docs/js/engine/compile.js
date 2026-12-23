@@ -26,6 +26,45 @@ export function normalize(t) {
     .replace(/\badorning items?\b/gi, 'Item')
     .replace(/ without "?everyday"? mark/gi, ' non-everyday')
     .replace(/\bInspo\b/gi, 'Inspiration')
+    // v2.0 (SD02/BP05) English uses different words for the same things
+    .replace(/\s*This effect cannot stack\.?/gi, '')
+    .replace(/\bwith a Harmony cost of (\d+) or (less|more)/gi, 'with Cost of Force of Harmony $1 or $2')
+    .replace(/\bHarmony cost\b/gi, 'Cost of Force of Harmony')
+    .replace(/\bcosts? (\d+) less Harmony(?: to play)?(?: from (?:your )?Hand)?/gi, 'gets -$1 Cost of Force of Harmony')
+    .replace(/\bcosts? 1 less Harmony to play from your Hand for each\b/gi, 'gets -1 Cost of Force of Harmony for each')
+    .replace(/\bExchanges?\b/g, 'Contact')
+    .replace(/\bwill not retire from (?:an? )?Contact( this turn)?/gi, (m, t) => 'will not retire in Contact' + (t ? ' until the end of turn' : ''))
+    .replace(/\bput (it|them) into (?:your|the) (Adventure|Retirement) Area\b/gi, 'move $1 to $2 Area')
+    .replace(/\bput (it|them) into (?:your|the) Story Area as (?:a|the) Plans?\b/gi, 'move $1 to Story Area, $1 becomes the Plan')
+    .replace(/\bput the top card of your Deck into your Story Area as a Plan\b/gi, 'put the top card of your deck into your story area, it becomes the Plan')
+    .replace(/\bput the top (\d+) cards? of your Deck into your Retirement Area\b/gi, 'move the top $1 cards of your deck to retirement area')
+    .replace(/\b(?:flip|turn) (it|them) back face-up\b/gi, 'turn $1 up')
+    .replace(/\bswap (?:their )?positions\b/gi, 'switch positions')
+    .replace(/\bSwitches Positions\b/g, 'switches positions')
+    .replace(/\b(?:can only be used|only usable) while\b/gi, 'only use when')
+    .replace(/\bcan only be played if\b/gi, 'can only be played if')
+    .replace(/\badorned\b/g, 'Adorned').replace(/\bAdorned with\b/g, 'adorned with')
+    .replace(/\bput it on the bottom of the Deck\b/gi, 'put it on the bottom of the deck')
+    .replace(/\bin random order\b/gi, '')
+    .replace(/\s*\((?:At the start of the Rival's Contact Phase|Triggers? when)[^)]*\)\s*/gi, ' ')
+    .replace(/\.\s+If you do(?: so)?,\s*/gi, ', if you do, ')
+    .replace(/\.\s+If ([^.]+?), ([^.]+?) instead\./gi, ', if $1, $2 instead.')
+    .replace(/\.\s+Unwrap it\./gi, ', unwrap it.')
+    .replace(/\badditionally,? /gi, '')
+    .replace(/\bswapped positions\b/gi, 'switched positions')
+    .replace(/\bduring this Contact\b/gi, 'until the end of this Contact')
+    .replace(/ from them and (add|move|put) /gi, ' from them, $1 ')
+    .replace(/,? (?:move|put) the rest (?:on|to) the bottom of (?:the|your) Deck(?: in any order)?/gi, ', move the rest to the bottom of the deck')
+    .replace(/,? put the rest into your Retirement Area/gi, ', move the rest to retirement area')
+    .replace(/ in any order\b/gi, '')
+    .replace(/(story area),? (?:and )?(?:it|they) becomes? (?:the|a) plans?/gi, '$1 as a Plan')
+    .replace(/\bgets ([+-]\d+) Inspiration until the end of turn for each ([^.]+?)(?=\.|$)/gi, 'gets $1 Inspiration for each $2 until the end of turn')
+    .replace(/\bThe next (.+?) you play from your Hand this turn gets\b/gi, 'The next $1 gets')
+    .replace(/\bchoose (\d+) of your ((?:face-up |face-down )?(?:Everyday )?)Scenes,/gi, 'choose $1 $2Scene in your Scene Area,')
+    .replace(/\bOnly an? (.+?) can be adorned with this Item\./gi, 'Only adorn $1.')
+    .replace(/\bput them back on top of your Deck\b/gi, 'put them on the top of your deck')
+    .replace(/\bmove it to 1 empty Slot\b/gi, 'move it to an empty slot')
+    .replace(/\s+,/g, ',').replace(/\s+\./g, '.')
     .trim();
 }
 
@@ -52,11 +91,20 @@ export function parseFilter(src) {
   take(/ adorned with (?:an? )?items? /i, () => (f.adorned = true));
   take(/ (events?|items?|characters?) or (events?|items?|characters?) /i, m => (f.typeAny = [m[1], m[2]].map(x => x.toLowerCase().replace(/s$/, ''))));
   take(/ not adorned with an item /i, () => (f.adorned = false));
+  take(/ with (?:a|an) \{(\w+)\} or \{(\w+)\} (?:effect|ability) /i, m => (f.triggerAny = [m[1].toLowerCase(), m[2].toLowerCase()]));
   take(/ with (?:a|an) \{(\w+)\} (?:effect|ability) /i, m => (f.trigger = m[1].toLowerCase()));
+  take(/ with different names /i, () => (f.agg = 'distinct'));
+  take(/ with the same name /i, () => (f.agg = 'same'));
+  take(/ with odd inspiration /i, () => (f.odd = true));
+  take(/ with even inspiration /i, () => (f.odd = false));
+  take(/ that has (?:moved|been moved) or switched positions this turn /i, () => (f.movedThisTurn = true));
+  take(/ of yours /i, () => {});
   take(/ (?:with a|that has an?) treat /i, () => (f.treat = true));
   take(/ (?:that has |with )?no treat /i, () => (f.treat = false));
   take(/ (?:with a|that has an?) present /i, () => (f.present = true));
   take(/ (?:that has |with )?no present /i, () => (f.present = false));
+  take(/ with \{inspiration boost\} /i, () => (f.hasBoost = true));
+  take(/ everyday /i, () => (f.everyday = true));
   take(/ plans? /i, () => (f.type = 'plan'));
   take(/ empty slots? /i, () => (f.type = 'empty'));
   take(/ (characters?|items?|events?|scenes?|cards?|presents?) /i, m => (f.type = m[1].toLowerCase().replace(/s$/, '')));
@@ -74,8 +122,44 @@ function parseWhere(side, zone) {
   };
 }
 
+// "the number of [Pegasus] Characters in your Retirement Area" -> { filter, side, zone }
+function parseCount(src) {
+  const m = src.trim().match(/^(?:the number of )?(.+?) in (your and your rival's|your|rival's|either player's) (adventure|retirement|scene|story|hand)(?: areas?)?$/i);
+  if (!m) return null;
+  const filter = parseFilter(m[1]); if (!filter) return null;
+  return { filter, ...parseWhere(m[2], m[3]) };
+}
+const CMP = { 'is less than or equal to': '<=', 'is greater than or equal to': '>=', 'is less than': '<', 'is greater than': '>', 'equals': '==', 'is equal to': '==', 'is fewer than': '<', 'is more than': '>' };
+const CMP_RE = '(is less than or equal to|is greater than or equal to|is less than|is greater than|equals|is equal to|is fewer than|is more than)';
+
 // "there is any other [Earth Pony] in your Adventure Area"
 export function parseCond(src) {
+  const c2 = parseCond2(src); if (c2) return c2;
+  return parseCond1(src);
+}
+function parseCond2(src) {
+  const s = src.trim().replace(/^(?:if|while|only use when|can only be played if|when)\s+/i, '').replace(/\.$/, '');
+  let m;
+  // "the number of X in Y is N or more" / "is 3 or more"
+  if ((m = s.match(/^the number of (.+?) is (\d+) or (more|less)$/i))) { const c = parseCount(m[1]); return c ? { count: c, op: /more/i.test(m[3]) ? '>=' : '<=', n: +m[2] } : null; }
+  // "the number of A ... <cmp> the number of B ..."
+  if ((m = s.match(new RegExp('^the number of (.+?) ' + CMP_RE + ' the number of (.+)$', 'i')))) { const a = parseCount(m[1]), b = parseCount(m[3]); return a && b ? { compare: [a, CMP[m[2].toLowerCase()], b] } : null; }
+  // "you have a [Twilight Sparkle] Character in your Adventure Area"
+  if ((m = s.match(/^you have (?:an?|any) (.+?) in your (adventure|retirement|scene|hand|story)(?: area)?$/i))) { const c = parseCount(`${m[1]} in your ${m[2]}`); return c ? { count: c, op: '>=', n: 1 } : null; }
+  if ((m = s.match(/^you have an? (.+?) character in your adventure area$/i))) { const f = parseFilter(`[${m[1]}] character`); return f ? { count: { filter: f, side: 'self', zone: 'adventure' }, op: '>=', n: 1 } : null; }
+  if ((m = s.match(/^there is an? (.+?) in your (adventure|retirement|scene|hand|story)(?: area)?$/i))) { const c = parseCount(`${m[1]} in your ${m[2]}`); return c ? { count: c, op: '>=', n: 1 } : null; }
+  if (/^(?:a|any) characters? of yours retired this turn$/i.test(s)) return { retiredThisTurn: 'self', n: 1 };
+  if (/^a character retired this way$/i.test(s)) return { lastExists: true };
+  if (/^you have a character with a \{(\w+)\} or \{(\w+)\} effect in your adventure area$/i.test(s)) { const mm = s.match(/\{(\w+)\} or \{(\w+)\}/); return { count: { filter: { type: 'character', triggerAny: [mm[1].toLowerCase(), mm[2].toLowerCase()] }, side: 'self', zone: 'adventure' }, op: '>=', n: 1 }; }
+  if ((m = s.match(/^this character has (?:moved|been moved) or switched positions (?:in your adventure area )?this turn$/i)) || (m = s.match(/^it has moved or switched positions in this turn$/i)) || (m = s.match(/^the adorned character has moved or switched positions in your adventure area this turn$/i))) return { movedThisTurn: true };
+  if (/^any face-down scene in your scene area is turned up in this turn$/i.test(s)) return { sceneTurnedUp: true };
+  if (/^there is an untapped scene in your scene area$/i.test(s) || /^you have an untapped scene card$/i.test(s)) return { count: { filter: { type: 'scene', tapped: false }, side: 'self', zone: 'scenes' }, op: '>=', n: 1 };
+  if (/^the (?:pre-plan|plan) is \[([^\]]+)\]$/i.test(s)) return { preplanIs: s.match(/\[([^\]]+)\]/)[1] };
+  if (/^there is any character in rival's adventure area and no character in your adventure area$/i.test(s)) return { rivalOnly: true };
+  if (/^this item adorns one of your characters$/i.test(s)) return null;
+  return null;
+}
+function parseCond1(src) {
   const s = src.trim().replace(/^(?:if|while|only use when|can only be played if|when)\s+/i, '');
   let m;
   if ((m = s.match(/^it is (?:your|rival's) turn$/i))) return { turn: /your/i.test(s) ? 'self' : 'rival' };
@@ -130,7 +214,15 @@ function parseAct(src) {
   if (/^remove (?:it|them)$/i.test(s)) return { act: 'remove' };
   if (/^remove (?:the|its) treat(?: on (?:it|them))?$/i.test(s)) return { act: 'removeTreat' };
   if (/^look at (?:it|them)$/i.test(s)) return { act: 'look' };
-  if (/^(?:move|put) (?:it|them) to (?:your )?story area,? (?:and )?(?:it|they) becomes? (?:the|a) plans?$/i.test(s)) return { act: 'toPlan' };
+  if (/^(?:move|put) (?:it|them) to (?:your )?story area as (?:the|a) plans?$/i.test(s)) return { act: 'toPlan' };
+  if (/^remove (?:the|its) treat on this character$/i.test(s)) return { act: 'removeTreat' };
+  if ((m = s.match(/^put 1 present:(.+?) on each of them$/i))) return { act: 'present', kind: m[1] };
+  if (/^adorn this character with it$/i.test(s)) return { act: 'adornSelf' };
+  if (/^move (?:it|them) to (?:an|1) empty slot in your adventure area$/i.test(s)) return { act: 'moveSlot' };
+  if ((m = s.match(/^(?:it|they) gets? ([+-]\d+) inspiration until the end of turn,? if it has moved or switched positions in this turn,? it gets ([+-]\d+) inspiration instead$/i))) return { act: 'buffIf', n: +m[1], n2: +m[2], cond: { lastMoved: true }, until: 'turn' };
+  if ((m = s.match(/^(?:it|they) gains? all of the discarded card's keywords until the end of turn$/i))) return { act: 'gainKw' };
+  if (/^(?:it|they) will not retire in contact until the end of turn$/i.test(s)) return { act: 'protect', until: 'turn' };
+  if (/^rival can ?not use its \{inspiration boost\} until the end of turn$/i.test(s)) return { act: 'noBoost' };
   if (/^(?:switch|switches) positions? with this character$/i.test(s)) return { act: 'swapSelf' };
   if (/^move (?:it|them) to the bottom of (?:its owner's |rival's |your )?scene deck$/i.test(s)) return { act: 'toSceneBottom' };
   if (/^(?:flip|turn) (?:it|them) (?:face-?)?down$/i.test(s)) return { act: 'faceDown' };
@@ -147,10 +239,51 @@ function parseActs(src) {
   return acts.every(Boolean) ? acts : null;
 }
 
+// Newer and rarer sentence shapes
+function parseSentenceV2(s) {
+  let m;
+  if ((m = s.match(/^if (.+?), (.+?),? otherwise,? (.+)$/i))) { const cond = parseCond(m[1]), a = parseSentence(m[2]), b = parseSentence(m[3]); if (cond && a && b) return [{ op: 'instead', cond, then: a, else: b }]; }
+  if ((m = s.match(/^(?:you may|you can) (.+?),? if you do(?: so)?,? (.+)$/i)) && !/^discard/i.test(m[1])) {
+    const first = parseSentence(m[1]), then = parseSentence(m[2]);
+    if (first && then && first.length === 1 && ['choose', 'swapPair'].includes(first[0].op)) return [{ op: 'clearLast' }, { ...first[0], upTo: true }, { op: 'if', cond: { lastExists: true }, then }];
+  }
+  if ((m = s.match(/^(?:you may )?choose 2 (.+?) in your adventure area and switch positions$/i))) { const f = parseFilter(m[1]); return f ? [{ op: 'swapPair', side: 'self', filter: f, optional: /^you may/i.test(s) }] : null; }
+  if ((m = s.match(/^retire (\d+) (.+?) in (your|rival's) adventure area$/i))) { const f = parseFilter(m[2]); return f ? [{ op: 'choose', n: +m[1], filter: f, side: /rival/i.test(m[3]) ? 'rival' : 'self', zone: 'adventure', acts: [{ act: 'retire' }] }] : null; }
+  if ((m = s.match(/^each player draws (\d+) cards?$/i))) return [{ op: 'draw', n: +m[1] }, { op: 'draw', n: +m[1], who: 'rival' }];
+  if ((m = s.match(/^this event gets ([+-]\d+) cost of force of harmony for each (.+)$/i))) return [];          // handled when paying
+  if ((m = s.match(/^until the end phase of rival's next turn, all (.+?) in your adventure area get ([+-]\d+) inspiration$/i))) { const f = parseFilter(m[1]); return f ? [{ op: 'massBuff', filter: f, side: 'self', n: +m[2], until: 'next' }] : null; }
+  if (/^until the end phase of rival's next turn, that character's inspiration cannot be lowered by rival's effects$/i.test(s)) return [{ op: 'lastAct', act: { act: 'shield' } }];
+  if (/^until the end phase of rival's next turn, that character cannot move or switch positions$/i.test(s)) return [{ op: 'lastAct', act: { act: 'pin' } }];
+  if (/^if that character's inspiration was reduced to 0(?: or less)? by this effect, retire it$/i.test(s)) return [{ op: 'if', cond: { lastInsp: { op: '<=', n: 0 } }, then: [{ op: 'lastAct', act: { act: 'retire' } }] }];
+  if (/^this character (?:won't|will not|can't) retire in contact(?: until the end of turn)?$/i.test(s)) return [{ op: 'selfAct', act: { act: 'protect', until: 'turn' } }];
+  if ((m = s.match(/^look at (\d+) of your plans,? then you may switch positions or return them to their original positions$/i))) return [{ op: 'swapPlans', n: +m[1] }];
+  if (/^choose 1 of your plans,? reveal it,? then return it face-down,? if that plan has a \{pre-?plan\} effect,? this character gets ([+-]\d+) inspiration until the end of turn$/i.test(s)) return [{ op: 'peekPlan', n: +s.match(/([+-]\d+) inspiration/i)[1] }];
+  if (/^choose 1 of your plans,? reveal it,? then return it face-down$/i.test(s)) return [{ op: 'peekPlan', n: 0 }];
+  if ((m = s.match(/^if that plan has a \{pre-?plan\} effect,? this character gets ([+-]\d+) inspiration until the end of turn$/i))) return [{ op: 'peekPlanBuff', n: +m[1] }];
+  if (/^if the discarded card is a character,? this character gains all of the discarded card's keywords until the end of turn$/i.test(s)) return [{ op: 'selfAct', act: { act: 'gainKw' } }];
+  if ((m = s.match(/^discard 1 character card,? then choose 1 character in rival's adventure area with inspiration less than or equal to the discarded character's inspiration and retire it$/i))) return [{ op: 'discard', n: 1, filter: { type: 'character' } }, { op: 'choose', n: 1, filter: { type: 'character', inspLEDiscard: true }, side: 'rival', zone: 'adventure', acts: [{ act: 'retire' }] }];
+  if ((m = s.match(/^discard 1 character card,? then (.+)$/i))) { const rest = parseSentence(m[1]); return rest ? [{ op: 'discard', n: 1, filter: { type: 'character' } }, ...rest] : null; }
+  if (/^choose 1 character in each adventure area,? if the two chosen characters have the same name, retire the chosen character in rival's adventure area$/i.test(s)) return [{ op: 'sameNameRetire' }];
+  if ((m = s.match(/^choose 2 characters that have the same inspiration in your adventure area,? they get ([+-]\d+) inspiration until the end of turn$/i))) return [{ op: 'chooseSameInsp', n: +m[1] }];
+  if ((m = s.match(/^choose 1 item in rival's adventure area and move it to another character in rival's adventure area that can be adorned with it$/i))) return [{ op: 'moveItem', side: 'rival' }];
+  if ((m = s.match(/^reveal up to (\d+) cards in your hand,? for each (.+?) revealed this way,? all (.+?) in your adventure area get ([+-]\d+) inspiration until the end of turn$/i))) { const f = parseFilter(m[2]), g = parseFilter(m[3]); return f && g ? [{ op: 'revealHand', n: +m[1], count: f, then: [{ op: 'massBuff', filter: g, side: 'self', n: +m[4], until: 'turn', perRevealed: true }] }] : null; }
+  if ((m = s.match(/^you may reveal up to (\d+) cards in your hand,? if you revealed (\d+) characters with different names,? (.+)$/i))) { const then = parseSentence(m[3]); return then ? [{ op: 'revealHand', n: +m[1], need: +m[2], distinct: true, then }] : null; }
+  if ((m = s.match(/^you may reveal 1 character in your hand,? then choose 1 character with the same name in your retirement area and add it to hand$/i))) return [{ op: 'revealHandSameName' }];
+  if ((m = s.match(/^look at 1 random card in rival's hand,? you may discard 1 card of the same type as the card you looked at,? if you do,? (.+)$/i))) { const then = parseSentence(m[1]); return then ? [{ op: 'peekRandom' }, { op: 'optDiscard', n: 1, filter: { samePeek: true }, then }] : null; }
+  if (/^look at 1 random card in rival's hand$/i.test(s)) return [{ op: 'peekRandom' }];
+  if ((m = s.match(/^rival reveals 1 card from hand,? you can discard 1 card that shares the same type with that card,? if you do(?: so)?,? (.+)$/i))) { const then = parseSentence(m[1]); return then ? [{ op: 'rivalReveal' }, { op: 'optDiscard', n: 1, filter: { samePeek: true }, then }] : null; }
+  if ((m = s.match(/^each player chooses (\d+) cards? in their hand and puts? (?:it|them) on the bottom of their deck,? then each player draws (\d+) cards?$/i))) return [{ op: 'eachHandToBottom', n: +m[1] }, { op: 'draw', n: +m[2] }, { op: 'draw', n: +m[2], who: 'rival' }];
+  if (/^adorn 1 character in your adventure area with this item$/i.test(s)) return [{ op: 'adornFromPlan' }];
+  if ((m = s.match(/^choose 1 character adorned with an item in your adventure area,? this turn, that character cannot advance the story, and it gains "\{triumph\} (.+?)\.?"$/i))) { const prog = compileEffect(m[1]); return prog ? [{ op: 'choose', n: 1, filter: { type: 'character', adorned: true }, side: 'self', zone: 'adventure', acts: [{ act: 'tempTrigger', trigger: 'triumph', text: m[1], prog }, { act: 'noPromote' }] }] : null; }
+  if ((m = s.match(/^if this character replaced an? (.+?), (.+)$/i))) { const f = parseFilter(m[1]), then = parseSentence(m[2]); return f && then ? [{ op: 'if', cond: { replaced: f }, then }] : null; }
+  return null;
+}
+
 // One sentence -> list of steps
 function parseSentence(src) {
   let s = src.trim().replace(/\.$/, '');
   let m;
+  const v2 = parseSentenceV2(s); if (v2) return v2;
   // conditional prefix
   if ((m = s.match(/^if (.+?), (.+)$/i))) {
     const cond = parseCond(m[1]);
@@ -181,7 +314,7 @@ function parseSentence(src) {
     const act = { act: 'buff', n: +m[5], until: UNTIL(m[6]) };
     return [{ op: 'choose', n: +m[1], filter: a, side: 'self', zone: 'adventure', acts: [act] }, { op: 'choose', n: +m[3], filter: b, side: 'self', zone: 'adventure', acts: [act] }];
   }
-  if ((m = s.match(/^until the end of turn, (?:each time|whenever|when) (rival's|your) characters? retires? in contact, (.+)$/i))) {
+  if ((m = s.match(/^until the end of turn, (?:each time|whenever|when) a characters? in (rival's|your) adventure area retires? in contact, (.+)$/i)) || (m = s.match(/^until the end of turn, (?:each time|whenever|when) (rival's|your) characters? retires? in contact, (.+)$/i))) {
     const prog = parseSentence(m[2]);
     return prog ? [{ op: 'delayed', until: 'turn', on: 'retireContact', side: /rival/i.test(m[1]) ? 'rival' : 'self', prog }] : null;
   }
@@ -213,7 +346,7 @@ function parseSentence(src) {
     const filter = parseFilter(m[4]); if (!filter) return null;
     return [{ op: 'reveal', n: +m[1], pick: m[3] ? num(m[3].toLowerCase()) : 1, upTo: true, filter, rest: 'bottom' }];
   }
-  if ((m = s.match(/^reveal the top card of (?:your|the) deck,? if it is (?:an? )?(.+?),? (.+)$/i))) {
+  if ((m = s.match(/^reveal the top card of (?:your|the) deck,? if it is (?:an? )?(.+?), (.+)$/i))) {
     const filter = parseFilter(m[1]); const then = parseSentence(m[2]);
     return filter && then ? [{ op: 'revealIf', filter, then }] : null;
   }
@@ -223,19 +356,26 @@ function parseSentence(src) {
     return [{ op: 'massRetire', filter, side: /rival/i.test(m[2]) ? 'rival' : /your/i.test(m[2]) ? 'self' : 'any' }];
   }
   const per = (f, sd, z) => { const filter = parseFilter(f); return filter ? { filter, side: /and/i.test(sd) ? 'any' : /rival/i.test(sd) ? 'rival' : 'self', zone: ZONES[z.toLowerCase()] } : null; };
-  if (/^then /i.test(s)) return parseSentence(s.replace(/^then,? /i, ''));
+  if (/^then,? /i.test(s)) return parseSentence(s.replace(/^then,? /i, ''));
   if ((m = s.match(/^draw (\d+|a|one) cards? for each (.+?) in (your and your rival's|your|rival's) (adventure|retirement|scene|hand|story)(?: areas?)?$/i))) { const pp = per(m[2], m[3], m[4]); return pp ? [{ op: 'draw', n: num(m[1].toLowerCase()), per: pp }] : null; }
   if ((m = s.match(/^draw (\d+|a|one) cards?,? (?:and )?draw (\d+|a|one) more cards? for each (.+?) in (your and your rival's|your|rival's) (adventure|retirement|scene|hand|story)(?: areas?)?$/i))) { const pp = per(m[3], m[4], m[5]); return pp ? [{ op: 'draw', n: num(m[1].toLowerCase()) }, { op: 'draw', n: num(m[2].toLowerCase()), per: pp }] : null; }
-  if ((m = s.match(/^(.+?),? if (.+?), (.+?) instead$/i))) { const base = parseSentence(m[1]), cond = parseCond(m[2]), alt = parseSentence(m[3]); return base && cond && alt ? [{ op: 'instead', cond, then: alt, else: base }] : null; }
+  if ((m = s.match(/^(.+?),? if (.+?), (.+?) instead$/i))) {
+    const base = parseSentence(m[1]), cond = parseCond(m[2]), alt = parseSentence(m[3]);
+    if (!(base && cond && alt)) return null;
+    const last = base[base.length - 1];
+    if (alt.length === 1 && alt[0].op === 'targetBuff' && last.op === 'choose' && last.acts.length === 1 && last.acts[0].act === 'buff')
+      return [...base.slice(0, -1), { ...last, acts: [{ act: 'buffIf', n: last.acts[0].n, n2: alt[0].n, cond, until: last.acts[0].until }] }];
+    return [{ op: 'instead', cond, then: alt, else: base }];
+  }
   if ((m = s.match(/^this character gets ([+-]\d+) inspiration for each (.+?) in (your and your rival's|your|rival's) (adventure|retirement|scene|hand|story)(?: areas?)?(?: until the end of (turn|this contact))?$/i))) { const pp = per(m[2], m[3], m[4]); return pp ? [{ op: 'selfBuff', n: +m[1], until: UNTIL(m[5] || 'turn'), per: pp }] : null; }
   if (/^(?:move|put) this character to (?:your )?adventure area$/i.test(s)) return [{ op: 'selfToAdventure' }];
-  if (/^(?:move|put) this character to (?:your )?story area,? (?:and )?it becomes (?:the|a) plan$/i.test(s)) return [{ op: 'selfToPlan' }];
-  if (/^(?:move|put) the top card of your deck (?:to|into) (?:your )?story area,? (?:and )?it becomes (?:the|a) plan$/i.test(s)) return [{ op: 'deckToPlan' }];
-  if ((m = s.match(/^(?:move|put) (\d+) (?:cards? from (?:your )?)?hand to (?:your )?story area,? (?:and )?(?:it|they) becomes? (?:the|a) plans?$/i))) return [{ op: 'handToPlan', n: +m[1] }];
-  if ((m = s.match(/^look at (?:each|all) plans? in (your|rival's) story area,?(?: then return them in (?:any|original|the original) order)?$/i))) return [{ op: 'lookPlans', side: /rival/i.test(m[1]) ? 'rival' : 'self' }];
+  if (/^(?:move|put) this character to (?:your )?story area as (?:the|a) plan$/i.test(s)) return [{ op: 'selfToPlan' }];
+  if (/^(?:move|put) the top card of your deck (?:to|into) (?:your )?story area as (?:the|a) plan$/i.test(s)) return [{ op: 'deckToPlan' }];
+  if ((m = s.match(/^(?:move|put) (\d+) (?:cards? from (?:your )?)?hand to (?:your )?story area as (?:the|a) plans?$/i))) return [{ op: 'handToPlan', n: +m[1] }];
+  if ((m = s.match(/^look at (?:each|all) plans? in (your|rival's) story area(?:,? then return them(?: in (?:any|original|the original) order)?)?$/i))) return [{ op: 'lookPlans', side: /rival/i.test(m[1]) ? 'rival' : 'self' }];
   if ((m = s.match(/^(rival )?adds? (\d+|a|one) (face-up |face-down )?scenes?(?:,? (?:and )?tap (?:it|them))?$/i))) return [{ op: 'addScene', n: num(m[2].toLowerCase()), who: m[1] ? 'rival' : 'self', faceUp: !/face-down/i.test(m[3] || ''), tapped: /tap/i.test(s) }];
   if ((m = s.match(/^choose (\d+) rival's hands? randomly,? (?:and )?(?:move|put) (?:it|them) to (?:the |rival's )?retirement area$/i))) return [{ op: 'randomDiscard', n: +m[1] }];
-  if ((m = s.match(/^this character switches positions with (\d+) other (.+?) in your adventure area$/i))) { const f = parseFilter(m[2]); return f ? [{ op: 'choose', n: 1, filter: { ...f, other: true }, side: 'self', zone: 'adventure', acts: [{ act: 'swapSelf' }] }] : null; }
+  if ((m = s.match(/^this character switches positions with (\d+) (?:other )?(.+?) in your adventure area(?:,? these 2 characters get ([+-]\d+) inspiration until the end of turn)?$/i))) { const f = parseFilter(m[2]); const acts = [{ act: 'swapSelf' }]; if (m[3]) acts.push({ act: 'buff', n: +m[3], until: 'turn' }, { act: 'selfBuff', n: +m[3], until: 'turn' }); return f ? [{ op: 'choose', n: 1, filter: { ...f, other: true }, side: 'self', zone: 'adventure', acts }] : null; }
   if (/^move this character to an empty slot in your adventure area$/i.test(s)) return [{ op: 'moveSelf' }];
   if ((m = s.match(/^(?:you can|you may) discard (\d+|a|one) (.+?),? if you do(?: so)?,? (.+)$/i))) { const f = parseFilter(m[2]), then = parseSentence(m[3]); return f && then ? [{ op: 'optDiscard', n: num(m[1].toLowerCase()), filter: f, then }] : null; }
   if ((m = s.match(/^(?:the|your) next (.+?) gets? ([+-]\d+) cost of force of harmony(?: when played from (?:your )?hand)?(?: until the end of turn)?$/i)) || (m = s.match(/^until the end of turn, (?:the|your) next (.+?) gets? ([+-]\d+) cost of force of harmony(?: when played from (?:your )?hand)?$/i))) { const f = parseFilter(m[1]); return f ? [{ op: 'nextCost', filter: f, n: +m[2] }] : null; }
@@ -251,6 +391,10 @@ function parseSentence(src) {
   if ((m = s.match(/^reveal the top (\d+) cards? of your scene deck,? choose (\d+|a|one) (.+?) from them,? add (?:it|them) to (?:your )?scene area(?: face-up)?,?( tap (?:it|them),?)? move the rest to the bottom of (?:the|your) scene deck$/i))) { const f = parseFilter(m[3]); return f ? [{ op: 'revealScene', n: +m[1], pick: num(m[2].toLowerCase()), filter: f, tapped: !!m[4] }] : null; }
   if ((m = s.match(/^reveal the top (\d+) cards? of (?:your|the) deck,? choose (?:(up to )?(\d+|a|one|two) )?(.+?) from (?:them|among them),? (?:move|put) (?:it|them) to (?:your )?adventure area,? (?:and )?(?:move|put) the rest (?:to (?:the |your )?retirement area|to the bottom of the deck)$/i))) { const f = parseFilter(m[4]); return f ? [{ op: 'reveal', n: +m[1], pick: m[3] ? num(m[3].toLowerCase()) : 1, upTo: true, filter: f, rest: /retirement/i.test(s) ? 'retired' : 'bottom', dest: 'adventure' }] : null; }
   if ((m = s.match(/^reveal the top (\d+) cards? of (?:your|the) deck,? choose (?:(up to )?(\d+|a|one|two) )?(.+?) from (?:them|among them),? add (?:it|them) to (?:your )?hand,? (?:and )?(?:move|put) the rest (?:to (?:the |your )?retirement area|to the bottom of the deck)$/i))) { const f = parseFilter(m[4]); return f ? [{ op: 'reveal', n: +m[1], pick: m[3] ? num(m[3].toLowerCase()) : 1, upTo: true, filter: f, rest: /retirement/i.test(s) ? 'retired' : 'bottom' }] : null; }
+  if ((m = s.match(/^reveal the top (\d+) cards? of (?:your|the) deck,? choose (\d+) (.+?) and (\d+) (.+?) from them,? add them to (?:your )?hand,? (?:and )?move the rest to the (top|bottom) of the deck$/i))) { const a = parseFilter(m[3]), b = parseFilter(m[5]); return a && b ? [{ op: 'reveal', n: +m[1], picks: [{ filter: a, n: +m[2] }, { filter: b, n: +m[4] }], rest: m[6].toLowerCase() }] : null; }
+  if ((m = s.match(/^reveal the top (\d+) cards? of (?:your|the) deck,? choose (\d+) to add to (?:your )?hand,? (?:and )?move the rest to (?:the bottom of the deck|retirement area)$/i))) return [{ op: 'reveal', n: +m[1], pick: +m[2], upTo: false, filter: null, rest: /retirement/i.test(s) ? 'retired' : 'bottom' }];
+  if ((m = s.match(/^reveal the top (\d+) cards? of (?:your|the) deck,? choose 1 to add to hand,? choose 1 to put into your retirement area,? and choose 1 to put on the bottom of the deck$/i))) return [{ op: 'revealSplit', n: +m[1] }];
+  if ((m = s.match(/^reveal the top (\d+) cards? of (?:your|the) deck,? choose (?:(up to )?(\d+|a|one) )?(.+?) from them,? move it to story area as a plan,? move the rest to the bottom of the deck$/i))) { const f = parseFilter(m[4]); return f ? [{ op: 'reveal', n: +m[1], pick: m[3] ? num(m[3].toLowerCase()) : 1, upTo: true, filter: f, rest: 'bottom', dest: 'plan' }] : null; }
   // Choose 1 A and 1 B in your <zone>, <acts>
   if ((m = s.match(/^choose (\d+) (.+?) and (\d+) (.+?) in (your|rival's) (adventure|retirement|scene|hand)(?: area)?,? (.+)$/i))) {
     const a = parseFilter(m[2]), b = parseFilter(m[4]), acts = parseActs(m[7]); const where = parseWhere(m[5], m[6]);
@@ -274,7 +418,7 @@ function parseSentence(src) {
   if (/^rival (?:can|may) draw 1 card,? if rival does(?: so)?,? you draw 1 more card$/i.test(s)) return [{ op: 'rivalMayDraw' }];
   if ((m = s.match(/^move the (\[[^\]]+\]|item) adorned (?:with|on) this character to (?:the |your )?retirement area$/i))) return [{ op: 'retireOwnItem' }];
   // Two clauses joined by a comma ("..., choose 1 Character ...")
-  for (const cut of s.matchAll(/,\s*(?=(?:choose|draw|discard|this character|put|move|add|reveal|untap|retire|rival|then)\b)/gi)) {
+  for (const cut of s.matchAll(/,\s*(?=(?:choose|draw|discard|this character|put|move|add|reveal|untap|retire|rival|then|each|all|look|you may)\b)/gi)) {
     const left = parseSentence(s.slice(0, cut.index)), right = parseSentence(s.slice(cut.index + cut[0].length));
     if (left && right) return [...left, ...right];
   }
@@ -285,6 +429,18 @@ function parseSentence(src) {
     return [{ op: 'contactBuff', filter, n: +m[2], until: UNTIL(m[3] || 'contact') }];
   }
   return null;
+}
+
+// Split text into sentences, but never inside "quoted granted abilities"
+export function splitSentences(t) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i]; cur += ch;
+    if (ch === '"') q = !q;
+    if (!q && (ch === '.' || (ch === '"' && t[i - 1] === '.')) && /\s/.test(t[i + 1] || '') && /[A-Z{]/.test(t[i + 2] || '')) { out.push(cur.trim()); cur = ''; }
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
 }
 
 // Full effect text -> program (array of steps) or null
@@ -299,7 +455,12 @@ export function compileEffect(text) {
     const body = compileEffect(t);
     return body ? [{ op: 'require', cond: req, then: body }] : null;
   }
-  const sentences = t.split(/(?<=\.)\s+(?=[A-Z])/);
+  // Enlightenment (printed "{Revelation}"): the part after it only happens for a lone first Pre-plan
+  const rv = t.match(/^((?:.*?\.)?)\s*\{(?:revelation|enlightenment)\}\s*(.+)$/i);
+  if (rv) { const base = rv[1] ? compileEffect(rv[1]) : [], more = compileEffect(rv[2]); return base && more ? [...base, { op: 'enlighten', then: more }] : null; }
+  if (/^choose 1: /i.test(t)) { const one = parseSentence(t); if (one) return one; }
+  { const w = parseSentenceV2(t.replace(/\.\s*$/, '').replace(/\.\s+(?=[A-Z])/g, ', ')); if (w) return w; }
+  const sentences = splitSentences(t);
   const out = [];
   for (const s of sentences) {
     const steps = parseSentence(s);
@@ -327,7 +488,12 @@ export function retarget(trigger, text) {
     [/^each time a character retires in contact, (.+)$/i, { ev: 'retireContact', who: 'any' }],
     [/^each time you discard a card, (.+)$/i, { ev: 'discard', who: 'player' }],
     [/^when your plan is removed, (.+)$/i, { ev: 'planRemoved', who: 'player' }],
-    [/^when this character moves or switches positions in (?:the )?adventure area(?: the first time in each turn)?, (.+)$/i, { ev: 'moved', who: 'self', once: true }],
+    [/^when this character moves or switches positions in (?:the |your )?adventure area(?: the first time in each turn)?, (.+)$/i, { ev: 'moved', who: 'self', once: true }],
+    [/^when you trigger (?:a )?\{pre-?plan\} effect, (.+)$/i, { ev: 'preplan', who: 'player' }],
+    [/^whenever one of your scenes is (?:flipped|turned) (?:back )?face-up by your effects?, (.+)$/i, { ev: 'sceneUp', who: 'byPlayer' }],
+    [/^whenever you \{replace\}, (.+)$/i, { ev: 'replaced', who: 'player' }],
+    [/^whenever an item of yours leaves your adventure area, (.+)$/i, { ev: 'itemRetired', who: 'player' }],
+    [/^whenever a character of yours retires, (.+)$/i, { ev: 'retired', who: 'player' }],
     [/^when a character played from your hand enters (?:the )?adventure area, (.+)$/i, { ev: 'enterHand', who: 'own' }],
     [/^when you untap (?:a )?scenes? in your scene area by your effects?, (.+)$/i, { ev: 'untapScene', who: 'player' }],
     [/^when (?:a )?character in rival's adventure area has its inspiration reduced, (.+)$/i, { ev: 'reduced', who: 'rival' }],
@@ -340,6 +506,8 @@ export function retarget(trigger, text) {
   ];
   for (const [re, on] of ON) { const mm = t.match(re); if (mm) return { trigger: 'on', on, text: mm[1] }; }
   if ((m = t.match(/^(?:when|each time) (?:a|an) (.+?) in your adventure area retires in contact, (.+)$/i))) { const f = parseFilter(m[1]); if (f) return { trigger: 'on', on: { ev: 'retireContact', who: 'own', filter: f }, text: m[2] }; }
+  if ((m = t.match(/^when the present on your (.+?) is unwrapped, (.+)$/i))) { const f = parseFilter(m[1]); if (f) return { trigger: 'on', on: { ev: 'unwrap', who: 'own', filter: f }, text: m[2] }; }
+  if ((m = t.match(/^when an? (.+?) of yours enters your adventure area, (.+)$/i))) { const f = parseFilter(m[1]); if (f) return { trigger: 'on', on: { ev: 'entered', who: 'own', filter: f }, text: m[2] }; }
   return null;
 }
 
@@ -348,7 +516,14 @@ export function compileStatic(text) {
   let t = normalize(text).replace(/\.$/, '');
   let m, cond = null, yourTurn = false;
   if ((m = t.match(/^(?:while |during )?(?:it is )?(?:in )?(your|rival's) turn, (?:the )?(.+)$/i))) { yourTurn = /your/i.test(m[1]) ? true : 'rival'; t = m[2]; }
-  else if ((m = t.match(/^(?:while|as long as) (.+?), (.+)$/i))) { cond = parseCond(m[1]); if (!cond) return null; t = m[2]; }
+  else if ((m = t.match(/^(?:while|as long as|if) (.+?), (this character .+|that character .+|the adorned character .+|adorned character .+|your hand .+)$/i)) || (m = t.match(/^(?:while|as long as) (.+?), (.+)$/i))) { cond = parseCond(m[1]); if (!cond) return null; t = m[2]; }
+  if ((m = t.match(/^(.+?) while adorned with an item$/i))) { cond = cond ? { all: [cond, { selfAdorned: true }] } : { selfAdorned: true }; t = m[1]; }
+  if ((m = t.match(/^for each character that retired this turn, this character gets ([+-]\d+) cost of force of harmony(?: when played from (?:your )?hand)?$/i))) return { kind: 'cost', who: 'self', n: +m[1], perRetired: true, cond, yourTurn };
+  if (/^this character gains \{leap\}(?: while it is in your hand)?$/i.test(t)) return { kind: 'leap', who: 'self', cond, yourTurn };
+  if ((m = t.match(/^(.+?) in your hand gains? \{leap\}$/i))) { const f = parseFilter(m[1]); return f ? { kind: 'grantLeap', filter: f, cond, yourTurn } : null; }
+  if ((m = t.match(/^(?:that|the adorned) character gets ([+-]\d+) inspiration(?: until the end of turn)?$/i))) return { kind: 'insp', who: 'holder', n: +m[1], cond, yourTurn };
+  if ((m = t.match(/^the character in the opposing slot(?: to the adorned character)? gets ([+-]\d+) inspiration$/i))) return { kind: 'insp', who: 'opposing', n: +m[1], cond, yourTurn };
+  if (/^your hand has no maximum size$/i.test(t)) return { kind: 'noHandLimit', cond, yourTurn };
   if (/ (?:in|during) your turn$/i.test(t)) { yourTurn = true; t = t.replace(/ (?:in|during) your turn$/i, ''); }
   if (/ (?:in|during) rival's turn$/i.test(t)) { yourTurn = 'rival'; t = t.replace(/ (?:in|during) rival's turn$/i, ''); }
   if ((m = t.match(/^this character gets ([+-]\d+) inspiration$/i))) return { kind: 'insp', who: 'self', n: +m[1], cond, yourTurn };
@@ -389,7 +564,7 @@ export function compileStatic(text) {
 export function compileItem(text) {
   let t = normalize(text).replace(/\s*pre-?plan:?\s.*$/i, '');
   const out = { req: null, statics: [] };
-  let m = t.match(/^only adorn (.+?)\.\s*/i);
+  let m = t.match(/^only adorn (.+?)(?:\.\s*|,\s*(?=if ))/i);
   if (m) { out.req = parseFilter(m[1]); if (!out.req) return null; t = t.slice(m[0].length); }
   if (!t) return out;
   const grant = g0 => {
@@ -405,9 +580,18 @@ export function compileItem(text) {
     if (st) { out.statics.push({ ...st, who: st.who === 'self' ? 'holder' : st.who }); return true; }
     return false;
   };
-  for (const sent of t.split(/(?<=\.)\s+(?=[A-Z])/)) {
+  for (const sent of splitSentences(t)) {
     let x = sent.replace(/\.$/, '');
     if (/^when adorned character retires in contact, move this item to (?:the )?retirement area instead$/i.test(x)) { out.saveHolder = true; continue; }
+    const sv = x.match(/^if adorned character would retire, move this item to (?:your |the )?retirement area,? (.+?) instead$/i);
+    if (sv) { const prog = compileEffect(sv[1]); if (!prog) return null; out.saveHolder = true; out.saveProg = prog; continue; }
+    const hr = x.match(/^when adorned character retires(?: in contact)?, move this item to (?:the )?retirement area and (.+?) instead$/i);
+    if (hr) { const prog = compileEffect(hr[1]); if (!prog) return null; out.onHolderRetire = prog; continue; }
+    if (/^while this item adorns one of your characters, your hand has no maximum size$/i.test(x)) { out.statics.push({ kind: 'noHandLimit' }); continue; }
+    const two = x.match(/^adorned character gets ([+-]\d+) inspiration,? and gets (\d+) more inspiration if it has a \{(\w+)\} effect$/i);
+    if (two) { out.statics.push({ kind: 'insp', who: 'holder', n: +two[1] }, { kind: 'insp', who: 'holder', holderFilter: { type: 'character', trigger: two[3].toLowerCase() }, n: +two[2] }); continue; }
+    const opp = x.match(/^adorned character gets ([+-]\d+) inspiration,? and the character in the opposing slot gets ([+-]\d+) inspiration$/i);
+    if (opp) { out.statics.push({ kind: 'insp', who: 'holder', n: +opp[1] }, { kind: 'insp', who: 'opposing', n: +opp[2] }); continue; }
     const rr2 = x.match(/^when adorned character retires in contact, (.+)$/i);
     if (rr2) { const prog = compileEffect(rr2[1]); if (!prog) return null; out.onHolderRetire = prog; continue; }
     const g = x.match(/^adorned character gains:? "(.+)"$/i);

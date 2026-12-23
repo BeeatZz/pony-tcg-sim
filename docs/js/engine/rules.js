@@ -12,6 +12,7 @@ export const RULESETS = {
     enlightenment: false,
     mainCharacterHarmony: false,    // second player may tap their Main Character for 1 harmony early on
     preplanMustResolve: true,       // revealed Pre-plan always resolves, then retires
+    activeFirst: false,             // when both players' abilities trigger together, Rival's resolve first
   },
   'v2.0': {
     id: 'v2.0',
@@ -24,6 +25,7 @@ export const RULESETS = {
     enlightenment: true,
     mainCharacterHarmony: true,
     preplanMustResolve: false,      // goes to hand instead if no part of it can be done
+    activeFirst: true,              // v2.0: the Active Player's abilities resolve first
   },
 };
 
