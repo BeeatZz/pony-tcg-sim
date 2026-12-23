@@ -1,28 +1,28 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0d3qx1';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0d3qx1';
-import { menuBackdrop } from './ui/glass.js?v=my0d3qx1';
-import * as Journey from './journey.js?v=my0d3qx1';
-import * as Challenge from './challenge.js?v=my0d3qx1';
-import { Sparkles } from './ui/sparkles.js?v=my0d3qx1';
-import { HomeScene } from './ui/scene.js?v=my0d3qx1';
-import { Matchmaker } from './matchmaking.js?v=my0d3qx1';
-import { Game } from './engine/engine.js?v=my0d3qx1';
-import { RULESETS } from './engine/rules.js?v=my0d3qx1';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0d3qx1';
-import { chooseActionExpert } from './engine/search.js?v=my0d3qx1';
-import { randomSeed } from './engine/rng.js?v=my0d3qx1';
-import { Board } from './ui/board.js?v=my0d3qx1';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0d3qx1';
-import { PackScreen } from './ui/packopen.js?v=my0d3qx1';
-import { wait, anim } from './ui/fx.js?v=my0d3qx1';
-import * as Decks from './decks.js?v=my0d3qx1';
-import * as Net from './net.js?v=my0d3qx1';
-import * as Store from './store.js?v=my0d3qx1';
-import * as Account from './account.js?v=my0d3qx1';
-import { CollectionScreen } from './ui/collection.js?v=my0d3qx1';
-import { ARENA_LIST, pickArena } from './ui/arenas.js?v=my0d3qx1';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0d3qx1';
+import { CONFIG } from './config.js?v=my0jddd5';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0jddd5';
+import { menuBackdrop } from './ui/glass.js?v=my0jddd5';
+import * as Journey from './journey.js?v=my0jddd5';
+import * as Challenge from './challenge.js?v=my0jddd5';
+import { Sparkles } from './ui/sparkles.js?v=my0jddd5';
+import { HomeScene } from './ui/scene.js?v=my0jddd5';
+import { Matchmaker } from './matchmaking.js?v=my0jddd5';
+import { Game } from './engine/engine.js?v=my0jddd5';
+import { RULESETS } from './engine/rules.js?v=my0jddd5';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0jddd5';
+import { chooseActionExpert } from './engine/search.js?v=my0jddd5';
+import { randomSeed } from './engine/rng.js?v=my0jddd5';
+import { Board } from './ui/board.js?v=my0jddd5';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0jddd5';
+import { PackScreen } from './ui/packopen.js?v=my0jddd5';
+import { wait, anim } from './ui/fx.js?v=my0jddd5';
+import * as Decks from './decks.js?v=my0jddd5';
+import * as Net from './net.js?v=my0jddd5';
+import * as Store from './store.js?v=my0jddd5';
+import * as Account from './account.js?v=my0jddd5';
+import { CollectionScreen } from './ui/collection.js?v=my0jddd5';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat } from './ui/mats.js?v=my0jddd5';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0jddd5';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -249,6 +249,7 @@ $('hPlay').onclick = e => showPlay(e.detail === 0);
 $('pBack').onclick = () => { hidePlay(); $('hPlay').focus({ preventScroll: true }); };
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || $('home').hidden) return;
+  if (!$('mPicker').hidden) return closeMatPicker();
   if (!$('dPicker').hidden) return closeDeckPicker();
   if ($('home').classList.contains('duel')) return $('dBack').click();
   if ($('home').classList.contains('lobby')) return $('oBack').click();
@@ -282,10 +283,40 @@ function fillMenu(pickId) {
 function showMenu(pickId) { fillMenu(pickId); $('over').hidden = true; showDuel(); }
 
 /* ---------- duel setup (vs computer) ---------- */
-// Arena: where duels are played. 'random' picks a new one each game.
-function arenaPref() { try { return localStorage.getItem('ponytcg.arena') || 'random'; } catch (e) { return 'random'; } }
-function setArenaPref(v) { try { localStorage.setItem('ponytcg.arena', v); } catch (e) { /* private mode */ } }
-const arenaItems = () => [{ id: 'random', name: 'Random' }, ...ARENA_LIST.map(a => ({ id: a.id, name: a.name.replace(' arena', '') }))].map(x => ({ ...x, color: '#4bb6a6' }));
+// Playmat: the picture under your side of the board (see ui/mats.js)
+function renderMatBtn(btn) {
+  const id = matPref(), m = MATS.find(x => x.id === id);
+  const th = btn.querySelector('.mthumb');
+  th.style.backgroundImage = id === 'custom' && customMat() ? `url("${customMat()}")` : m && m.src ? `url("${m.src}")` : '';
+  th.classList.toggle('picnic', !!(m && m.draw));
+  btn.querySelector('.mname').textContent = matName(id);
+}
+function openMatPicker(from) {
+  matFrom = from;
+  const cur = matPref(), tiles = MATS.map(m => `<button class="dptile mtile" data-id="${m.id}" aria-current="${m.id === cur}"><span class="art${m.draw ? ' picnic' : ''}"${m.src ? ` style="background-image:url('${m.src}')"` : ''}></span><span class="n">${esc(m.name)}</span></button>`);
+  const cm = customMat();
+  if (cm) tiles.push(`<button class="dptile mtile" data-id="custom" aria-current="${cur === 'custom'}"><span class="art" style="background-image:url('${cm}')"></span><span class="n">Your picture</span></button>`);
+  tiles.push(`<button class="dptile mtile" data-id="__upload"><span class="art upload" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>${cm ? 'Upload another' : 'Upload your own'}</span><span class="n">A picture of your choice</span></button>`);
+  $('mPickGrid').innerHTML = tiles.join('');
+  $('mPicker').hidden = false;
+  ($('mPickGrid').querySelector('[aria-current=true]') || $('mPickGrid').querySelector('.mtile')).focus({ preventScroll: true });
+}
+let matFrom = null;
+function closeMatPicker() { if ($('mPicker').hidden) return; $('mPicker').hidden = true; matFrom && matFrom.focus({ preventScroll: true }); }
+$('mPickGrid').onclick = e => {
+  const b = e.target.closest('.mtile'); if (!b) return;
+  if (b.dataset.id === '__upload') { $('mFile').value = ''; $('mFile').click(); return; }
+  setMatPref(b.dataset.id); renderMatBtn($('dMat')); renderMatBtn($('oMat')); closeMatPicker();
+};
+$('mFile').onchange = async () => {
+  const f = $('mFile').files[0]; if (!f) return;
+  try { saveCustomMat(await readMatFile(f)); setMatPref('custom'); renderMatBtn($('dMat')); renderMatBtn($('oMat')); closeMatPicker(); toast('Your picture is now your playmat.'); }
+  catch (err) { toast(err.message && /quota/i.test(err.name + err.message) ? 'That picture is too big to save here. Try a smaller one.' : err.message); }
+};
+$('mPickClose').onclick = closeMatPicker;
+$('mPicker').onclick = e => { if (e.target === $('mPicker')) closeMatPicker(); };
+$('dMat').onclick = () => openMatPicker($('dMat'));
+$('oMat').onclick = () => openMatPicker($('oMat'));
 const LEVEL_COLORS = { easy: '#4fb874', normal: '#3f9fdc', hard: '#ef8433', expert: '#9b59d6' };
 function duelPrefs() { try { return JSON.parse(localStorage.getItem('ponytcg.duel') || '{}'); } catch (e) { return {}; } }
 function saveDuelPrefs() {
@@ -323,7 +354,7 @@ function renderDuel(swapped) {
   const rules = document.querySelector('input[name=rules]:checked')?.value || 'v1.3';
   seg($('dRules'), Object.values(RULESETS).map(r => ({ id: r.id, name: r.name.replace(/^Rules\s*/, '').replace(/\.0$/, ''), color: '#e0679b' })), rules, id => { const r = document.querySelector(`input[name=rules][value="${id}"]`); if (r) r.checked = true; saveDuelPrefs(); renderDuel(); });
   $('dRulesBlurb').textContent = RULESETS[rules]?.blurb || '';
-  seg($('dArena'), arenaItems(), arenaPref(), id => { setArenaPref(id); renderDuel(); });
+  renderMatBtn($('dMat'));
   seg($('dFirst'), [{ id: 'random', name: 'Random' }, { id: 'me', name: 'You' }, { id: 'opp', name: 'Computer' }].map(x => ({ ...x, color: '#e0a325' })), $('first').value, id => { $('first').value = id; saveDuelPrefs(); renderDuel(); });
 }
 function cycleDeck(side, step) {
@@ -401,7 +432,10 @@ function begin({ decks: dk, names, rules, seed, first, replay = null }) {
   });
   $('log').innerHTML = ''; $('menu').hidden = true; document.body.dataset.screen = 'game';
   $('rulesTag').textContent = RULESETS[rules].name + (names[1] === 'Computer' ? ` · ${(LEVELS.find(l => l.id === level) || {}).name || ''} computer` : '');
-  board.setArena(pickArena(arenaPref())); board.attach(game, ME);
+  const mine = matSpec(), theirs = net ? (net.oppMat || { id: 'canterlot' }) : { id: randomMatId(mine.id) };
+  board.setMats(mine, theirs); board.attach(game, ME);
+  addLog($('rulesTag').textContent);
+  if (net) { try { net.ch.send({ t: 'mat', mat: mine }); } catch (e) { /* the picture stays local */ } }
   window.__dbg = { game, board, get pending() { return pending; }, get net() { return net; } };
   game.start();
   if (replay) { for (const { player, action } of replay) game.submit(player, action); game.events.splice(0); board.syncAll(0); }
@@ -694,6 +728,7 @@ function nextRemote() {
 }
 function onNetMessage(m) {
   if (!net) return;
+  if (m.t === 'mat') { net.oppMat = m.mat && typeof m.mat.id === 'string' ? { id: m.mat.id, data: typeof m.mat.data === 'string' && m.mat.data.startsWith('data:image/') ? m.mat.data : undefined } : null; if (game && net.oppMat) board.setMats(matSpec(), net.oppMat); return; }
   if (m.t === 'act') { if (net.waiters.length) net.waiters.shift()(m); else net.queue.push(m); }
   else if (m.t === 'concede' && game && game.s.winner == null) { net.waiters = []; net.queue = []; game.concede(AI, `${game.P(AI).name} conceded`); if (pending) { const p = pending; pending = null; setBar(''); p.resolve = null; } run(); }
   else if (m.t === 'hello' && net.host && net.setup) {          // opponent reconnected: send them the game so far
@@ -763,7 +798,7 @@ function renderLobby(swapped) {
   const rules = document.querySelector('input[name=onrules]:checked')?.value || 'v1.3';
   seg($('oRules'), Object.values(RULESETS).map(r => ({ id: r.id, name: r.name.replace(/^Rules\s*/, '').replace(/\.0$/, ''), color: '#e0679b' })), rules, id => { const r = document.querySelector(`input[name=onrules][value="${id}"]`); if (r) r.checked = true; renderLobby(); });
   $('oLocal').checked = transport() === 'local';
-  seg($('oArena'), arenaItems(), arenaPref(), id => { setArenaPref(id); renderLobby(); });
+  renderMatBtn($('oMat'));
 }
 function cycleOnDeck(step) {
   const list = allDecks(), i = Math.max(0, list.findIndex(d => d.id === $('onDeck').value));

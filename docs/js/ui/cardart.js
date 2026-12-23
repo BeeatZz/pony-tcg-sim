@@ -1,7 +1,7 @@
 // Draws readable card faces from the card data, so the game works even where the real card
 // images can't load. When images are available (see config.js) they replace these faces.
-import { CONFIG } from '../config.js?v=my0d3qx1';
-import { roseWindow, PAL } from './glass.js?v=my0d3qx1';
+import { CONFIG } from '../config.js?v=my0jddd5';
+import { roseWindow, PAL } from './glass.js?v=my0jddd5';
 
 export const W = 300, H = 420;
 const cache = new Map();
@@ -128,9 +128,14 @@ export function backCanvas() {
 }
 
 // The real card picture, with rounded corners and a thin gold rim, ready to become a texture
+// Wide pictures (story cards) are drawn turned a quarter-turn anticlockwise, so the board can
+// show them sideways by turning the sprite back (see Board.place).
 export function artCanvas(img) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  x.save(); rr(x, 0, 0, W, H, 16); x.clip(); x.drawImage(img, 0, 0, W, H); x.restore();
+  x.save(); rr(x, 0, 0, W, H, 16); x.clip();
+  if (img.width > img.height) { x.translate(0, H); x.rotate(-Math.PI / 2); x.drawImage(img, 0, 0, H, W); }
+  else x.drawImage(img, 0, 0, W, H);
+  x.restore();
   rr(x, 1.5, 1.5, W - 3, H - 3, 15); x.lineWidth = 3; x.strokeStyle = 'rgba(255,231,163,.85)'; x.stroke();
   return c;
 }

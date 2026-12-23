@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
-// banners). The look of the table comes from the chosen arena (arenas.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0d3qx1';
-import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0d3qx1';
-import { ARENAS } from './arenas.js?v=my0d3qx1';
-import { sfx } from './sfx.js?v=my0d3qx1';
+// banners). Each side is drawn on its player's playmat (mats.js).
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0jddd5';
+import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0jddd5';
+import { loadMat } from './mats.js?v=my0jddd5';
+import { sfx } from './sfx.js?v=my0jddd5';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -20,7 +20,7 @@ export class Board {
     this.labels = new PIXI.Container(); this.stage.addChild(this.labels);
     this.root = new PIXI.Container(); this.root.sortableChildren = true; this.stage.addChild(this.root);
     this.fx = new PIXI.Container(); this.stage.addChild(this.fx);
-    this.sprites = new Map(); this.faceTex = new Map(); this.artTex = new Map();
+    this.sprites = new Map(); this.faceTex = new Map(); this.artTex = new Map(); this.wide = new Set();
     this.highlight = new Map(); this.selected = new Set();
     this.T = {
       back: PIXI.Texture.from(backCanvas()),
@@ -33,47 +33,31 @@ export class Board {
       shadow: PIXI.Texture.from(shadowCanvas()),
       star: canvasTex(96, 96, x => { const g = x.createRadialGradient(48, 44, 6, 48, 48, 44); g.addColorStop(0, '#fff4c2'); g.addColorStop(1, '#e89a1c'); x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? 24 : 44; x.lineTo(48 + Math.cos(a) * rr, 50 + Math.sin(a) * rr); } x.closePath(); x.fillStyle = g; x.fill(); x.lineWidth = 5; x.strokeStyle = '#3a2c7a'; x.stroke(); }),
     };
-    // drifting particles: petals, sparkles or little clouds, depending on the arena
-    this.motes = new PIXI.Container(); this.stage.addChildAt(this.motes, 2);
-    this.T.petal = canvasTex(48, 48, x => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(24, 24, 20, 11, 0.5, 0, 7); x.fill(); });
-    for (let i = 0; i < 28; i++) { const m = new PIXI.Sprite(this.T.dot); m.anchor.set(0.5); m.alpha = 0; m.seed = Math.random() * 1000; this.motes.addChild(m); }
-    this.arena = ARENAS.picnic;
+    this.mats = { me: { id: 'ponyville' }, opp: { id: 'canterlot' } }; this.matImg = {};
+    this.trayC = new PIXI.Container(); this.trayC.zIndex = 880; this.trayC.visible = false; this.trayG = new PIXI.Graphics(); this.trayC.addChild(this.trayG); this.root.addChild(this.trayC); this.tray = null;
     this.piles = {};
     this.slotHits = [];
     this.time = 0;
     app.ticker.add(t => {
       const raw = Math.min(t.deltaMS, 50); this.time += raw / 1000;
       stepAnim(raw, this.root, this.cw / 110 || 1);
-      if (!anim.reduced && this.W) this.moveMotes();
-      else this.motes.visible = false;
       for (const [iid, col] of this.highlight) { const s = this.sprites.get(iid); if (s) { s.glow.tint = col; s.glow.alpha = this.selected.has(iid) ? 1 : 0.35 + 0.3 * Math.sin(this.time * 5); } }
     });
     this.stage.eventMode = 'static'; this.stage.hitArea = app.screen;
     this.stage.on('pointertap', e => { if (e.target === this.stage) this.h.onBackground?.(); });
-    this.stage.on('globalpointermove', e => this.dragMove(e));
+    this.stage.on('globalpointermove', e => { this.dragMove(e); this.trayCheck(e.global); });
     this.stage.on('pointerup', e => this.dragEnd(e)); this.stage.on('pointerupoutside', e => this.dragEnd(e));
     this.stage.on('pointerdown', () => { if (this.animating) anim.speed = 5; });
   }
 
-  setArena(a) {
-    this.arena = a || ARENAS.picnic;
-    const M = this.arena.motes;
-    this.motes.children.forEach((m, i) => { m.texture = M.mode === 'fall' ? this.T.petal : this.T.dot; m.tint = M.tints[i % M.tints.length]; m.blendMode = M.mode === 'rise' ? 'add' : 'normal'; });
-    if (this.g && this.W) this.drawZones();
-  }
-  moveMotes() {
-    const M = this.arena.motes, W = this.W, H = this.H;
-    this.motes.children.forEach((m, i) => {
-      const t = this.time * 0.03 + m.seed, sp = 0.5 + (i % 5) / 5, ph = (t * 40 * sp) % 1;
-      const baseX = (Math.sin(m.seed) * 0.5 + 0.5) * W;
-      if (M.mode === 'fall') { m.x = (baseX + Math.sin(t * 3 + i) * 40 + W) % W; m.y = ph * H; m.rotation = Math.sin(t * 4 + i) * 1.2; m.scale.set((0.14 + (i % 4) * 0.04) * M.size); m.alpha = 0.55 + 0.25 * Math.sin(t * 5 + i); }
-      else if (M.mode === 'drift') { m.x = ((baseX + t * 30 * sp * 60) % (W + 200)) - 100; m.y = ((Math.cos(m.seed) * 0.5 + 0.5) * H + Math.sin(t * 2 + i) * 12); m.scale.set((0.5 + (i % 4) * 0.25) * M.size); m.alpha = 0.35; }
-      else { m.x = (baseX + Math.sin(t * 3 + i) * 30) % W; m.y = H - ph * H; m.scale.set((0.12 + (i % 4) * 0.05) * M.size); m.alpha = 0.3 + 0.25 * Math.sin(t * 7 + i); }
-    });
+  // Each player's playmat: { id } or { id: 'custom', data } (a picture's data URL)
+  setMats(me, opp) {
+    this.mats = { me: me || { id: 'ponyville' }, opp: opp || { id: 'canterlot' } }; this.matImg = {};
+    for (const sd of ['me', 'opp']) loadMat(this.mats[sd]).then(img => { this.matImg[sd] = img; if (this.g && this.W) this.drawZones(); });
   }
 
   attach(game, me) {
-    this.g = game; this.me = me;
+    this.g = game; this.me = me; this.tray = null; if (this.trayC) this.trayC.visible = false;
     for (const s of this.sprites.values()) s.destroy({ children: true });
     this.sprites.clear(); this.highlight.clear(); this.selected.clear();
     this.fx.removeChildren();
@@ -86,94 +70,136 @@ export class Board {
     this.W = W; this.H = H; this.portrait = H > W * 1.05;
     const insetBottom = this.h.bottomInset ? this.h.bottomInset() : 0;
     const UH = H - insetBottom; this.UH = UH;
-    const cw = this.portrait ? Math.min(W / 5.4, UH / 10.5) : Math.min(W / 13, UH / 7.4);
-    this.cw = cw; this.ch = cw * 1.4; this.k = cw / CW;
-    const ch = this.ch, cx = W / 2, gap = cw * 1.3;
     const L = this.L = {};
     if (this.portrait) {
+      const cw = Math.min(W / 5.4, UH / 10.5);
+      this.cw = cw; this.ch = cw * 1.4; this.k = cw / CW;
+      const ch = this.ch, gap = cw * 1.3;
       L.slotY = { me: UH * 0.565, opp: UH * 0.335 };
       L.storyY = { me: UH * 0.715, opp: UH * 0.2 };
       L.handY = { me: UH - ch * 0.42, opp: 46 + ch * 0.12 };
       L.pileY = { me: UH * 0.715, opp: UH * 0.2 };
       L.sceneY = { me: UH * 0.79, opp: UH * 0.13 };
-      L.storyX0 = cw * 0.38; L.small = 0.42;
+      L.storyX0 = cw * 0.38; L.small = 0.42; L.pileS = 0.42; L.sceneS = 0.42; L.laneS = 0.94;
       L.pileX = { main: W - cw * 0.45, scene: W - cw * 1.2, retired: W - cw * 1.95 };
       L.sceneX = [cw * 0.35, W - cw * 0.35];
+      L.slotX = col => W / 2 + (col - 1) * gap;
     } else {
-      L.slotY = { me: UH * 0.6, opp: UH * 0.31 };
-      L.storyY = { me: UH * 0.6, opp: UH * 0.31 };
-      L.handY = { me: UH - ch * 0.36, opp: ch * 0.02 };
-      L.pileY = { me: UH * 0.83, opp: UH * 0.09 };
-      L.sceneY = { me: UH * 0.6, opp: UH * 0.31 };
-      L.storyX0 = cw * 0.45; L.small = 0.52;
-      const right = cx + gap * 1.6;
-      L.pileX = { main: W - cw * 0.65, scene: W - cw * 1.75, retired: W - cw * 2.85 };
-      L.sceneX = [right, W - cw * 0.4];
+      // Layout D: big equal lanes in the middle, each player's row along their edge, your hand
+      // rising from the bottom edge between your story track and your piles.
+      const cw = Math.min(UH * 0.178, W / 9);
+      this.cw = cw; this.ch = cw * 1.4; this.k = cw / CW;
+      const gap = cw * 1.45;
+      L.slotY = { me: UH * 0.603, opp: UH * 0.305 };
+      L.mid = UH * 0.454;
+      L.storyY = { me: UH * 0.87, opp: UH * 0.115 };
+      L.pileY = { me: UH * 0.87, opp: UH * 0.115 };
+      L.sceneY = { me: UH * 0.875, opp: UH * 0.11 };
+      L.handY = { me: UH + cw * 0.35 - this.ch * 0.47, opp: UH * 0.09 };
+      L.storyX0 = Math.max(16, cw * 0.12); L.small = 0.42; L.pileS = 0.36; L.sceneS = { me: 0.52, opp: 0.41 }; L.laneS = 1;
+      L.pileX = { main: W - cw * 1.0, scene: W - cw * 0.6, retired: W - cw * 0.21 };
+      L.sceneStack = { right: W - cw * 1.36, width: cw * 1.03 };
+      L.slotX = col => W / 2 + (col - 1) * gap;
     }
-    L.slotX = col => cx + (col - 1) * gap;
+    this.closeTray(true);
     this.drawZones();
     for (const [iid] of this.sprites) this.place(iid, 0);
     this.updatePiles();
   }
 
+  /* ---------- scene tray: every scene at a readable size while you point at a stack ---------- */
+  trayRect(sd) {
+    const P = this.g.P(sd === 'me' ? this.me : 1 - this.me), n = Math.max(1, P.scenes.length), cw = this.cw, ch = this.ch, L = this.L;
+    const s = 0.6, tw = cw * s, th = ch * s, gap = cw * 0.07, pad = cw * 0.12, head = cw * 0.26;
+    const cols = Math.min(6, n), rows = Math.ceil(n / cols), w = cols * tw + (cols - 1) * gap + pad * 2, h = head + rows * th + (rows - 1) * gap + pad * 2;
+    const r = Math.min(this.W - 14, L.sceneStack.right + cw * 0.3), l = r - w, ss = L.sceneS[sd];
+    const t = sd === 'me' ? L.sceneY.me - ch * ss / 2 - 16 - h : L.sceneY.opp + ch * ss / 2 + 16;
+    return { l, t, w, h, s, head, pos: i => ({ x: l + pad + tw / 2 + (i % cols) * (tw + gap), y: t + head + pad + th / 2 + Math.floor(i / cols) * (th + gap) }) };
+  }
+  openTray(sd) {
+    if (this.tray === sd) return;
+    this.closeTray(true); this.tray = sd;
+    const R = this.trayRect(sd), P = this.g.P(sd === 'me' ? this.me : 1 - this.me);
+    this.trayG.clear().roundRect(R.l, R.t, R.w, R.h, this.cw * 0.14).fill({ color: 0xfffaf2, alpha: 0.98 }).stroke({ width: 4, color: 0xffffff });
+    this.trayC.children.slice(1).forEach(c => c.destroy());
+    const t = this.text(`${sd === 'me' ? 'Your' : "Rival's"} scenes · ${P.scenes.length}`, this.cw * 0.12, 0x3b2a55, '800', 0xfffaf2); t.anchor.set(0, 0.5); t.x = R.l + this.cw * 0.12; t.y = R.t + R.head * 0.62; this.trayC.addChild(t);
+    this.trayC.visible = true;
+    for (const iid of P.scenes) this.place(iid, 160);
+  }
+  closeTray(instant) {
+    if (!this.tray) return; const sd = this.tray; this.tray = null; this.trayC.visible = false;
+    if (this.g) for (const iid of this.g.P(sd === 'me' ? this.me : 1 - this.me).scenes) this.place(iid, instant ? 0 : 160);
+  }
+  trayCheck(p) {
+    if (!this.tray || !this.g) return;
+    const R = this.trayRect(this.tray), S = this.L.sceneStack, ss = this.L.sceneS[this.tray], y = this.L.sceneY[this.tray];
+    const inTray = p.x >= R.l - 10 && p.x <= R.l + R.w + 10 && p.y >= R.t - 10 && p.y <= R.t + R.h + 10;
+    const inStack = p.x >= S.right - S.width - 10 && p.x <= S.right + 10 && Math.abs(p.y - y) <= this.ch * ss / 2 + 20;
+    const between = p.x >= Math.min(R.l, S.right - S.width) && p.x <= Math.max(R.l + R.w, S.right) && (this.tray === 'me' ? p.y >= R.t + R.h - 10 && p.y <= y : p.y <= R.t + 10 && p.y >= y);
+    if (!inTray && !inStack && !between) this.closeTray();
+  }
+
   side(owner) { return owner === this.me ? 'me' : 'opp'; }
   col(L) { return this.g.s.first === this.me ? L : 2 - L; }
 
+  // The table: two playmats on wood, with the zones printed on them as frosted panels
   drawZones() {
-    const g = this.zoneG, L = this.L, cw = this.cw, ch = this.ch, A = this.arena, sm = L.small;
+    const g = this.zoneG, L = this.L, cw = this.cw, ch = this.ch, sm = L.small;
     g.clear(); this.labels.removeChildren();
-    const W = this.W, H = this.H;
-    // the rectangles each side's spots take up, for the arena's scenery
-    const rows = {}, piles = [];
-    for (const sd of ['me', 'opp']) {
-      const p0 = this.storyPos(sd, -1), p3 = this.storyPos(sd, 3), sw = cw * sm * 0.62;
-      const boxes = [
-        [L.slotX(0) - cw * 0.5, L.slotY[sd] - ch * 0.5, L.slotX(2) + cw * 0.5, L.slotY[sd] + ch * 0.5],
-        [p0.x - cw * sm * 0.55, p0.y - ch * sm * 0.56, p3.x + cw * sm * 0.55, p0.y + ch * sm * 0.56],
-        [L.sceneX[0], L.sceneY[sd] - ch * sm * 0.4, L.sceneX[1] + sw * 0.3, L.sceneY[sd] + ch * sm * 0.4],
-      ];
-      rows[sd] = { l: Math.min(...boxes.map(b => b[0])), t: Math.min(...boxes.map(b => b[1])), r: Math.max(...boxes.map(b => b[2])), b: Math.max(...boxes.map(b => b[3])) };
-      for (const kind of ['main', 'scene', 'retired']) piles.push({ x: L.pileX[kind], y: L.pileY[sd], w: cw * sm, h: ch * sm });
+    const W = this.W, H = this.H, UH = this.UH, mid = L.mid ?? (L.slotY.me + L.slotY.opp) / 2;
+    const rect = { opp: { l: 12, t: 6, r: W - 12, b: mid - 9 }, me: { l: 12, t: mid + 9, r: W - 12, b: UH - 6 } };
+    // backdrop: the table and the two mats
+    const c = document.createElement('canvas'); c.width = Math.round(W); c.height = Math.round(H); const x = c.getContext('2d');
+    const plank = Math.max(70, H / 8);
+    for (let i = 0; i * plank < H; i++) { const gr = x.createLinearGradient(0, i * plank, 0, (i + 1) * plank); gr.addColorStop(0, i % 2 ? '#cf9663' : '#c98f5c'); gr.addColorStop(1, '#bd8250'); x.fillStyle = gr; x.fillRect(0, i * plank, W, plank); x.fillStyle = 'rgba(80,45,20,.25)'; x.fillRect(0, i * plank, W, 2); }
+    for (const sd of ['opp', 'me']) {
+      const r = rect[sd], w = r.r - r.l, h = r.b - r.t, rad = Math.min(26, cw * 0.16), img = this.matImg[sd];
+      x.save(); x.shadowColor = 'rgba(60,35,15,.45)'; x.shadowBlur = 24; x.shadowOffsetY = 8; x.beginPath(); x.roundRect(r.l, r.t, w, h, rad); x.fillStyle = '#fffaf2'; x.fill(); x.restore();
+      x.save(); x.beginPath(); x.roundRect(r.l, r.t, w, h, rad); x.clip();
+      if (img) {
+        const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, sc = Math.max(w / iw, h / ih);
+        x.translate(r.l + w / 2, r.t + h / 2); if (sd === 'opp') x.rotate(Math.PI);
+        x.drawImage(img, -iw * sc / 2, -ih * sc / 2, iw * sc, ih * sc); x.setTransform(1, 0, 0, 1, 0, 0);
+        x.fillStyle = 'rgba(255,250,242,.18)'; x.fillRect(r.l, r.t, w, h);   // soften so cards stand out
+      }
+      x.restore();
+      x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.roundRect(r.l + 2.5, r.t + 2.5, w - 5, h - 5, rad); x.stroke();
     }
-    const field = { l: Math.min(rows.me.l, rows.opp.l), t: Math.min(rows.me.t, rows.opp.t), r: Math.max(rows.me.r, rows.opp.r), b: Math.max(rows.me.b, rows.opp.b) };
-    const geo = { W, H, cw, ch, field, rows, piles, mid: (L.slotY.me + L.slotY.opp) / 2, portrait: this.portrait };
-    const c = document.createElement('canvas'); c.width = Math.round(W); c.height = Math.round(H); A.draw(c.getContext('2d'), geo);
     const old = this.bg.texture; this.bg.texture = PIXI.Texture.from(c); if (old && old !== PIXI.Texture.EMPTY) old.destroy(true);
-    this.slotHits.forEach(s => s.destroy()); this.slotHits = [];
-    const lab = (str, size) => this.text(str, size, A.label.fill, '800', A.label.stroke);
+    // printed zones
+    const zone = (cx, cy, w, h, rr = 8) => g.roundRect(cx - w / 2, cy - h / 2, w, h, rr).fill({ color: 0xffffff, alpha: 0.26 }).stroke({ width: 2, color: 0xffffff, alpha: 0.9 });
+    const lab = (str, size, xx, yy, al = 0.95) => { const t = this.text(str, size, 0xffffff, '800', 0x3b2a55); t.x = xx; t.y = yy; t.alpha = al; this.labels.addChild(t); return t; };
+    this.slotHits.forEach(h => h.destroy()); this.slotHits = [];
     for (const sd of ['me', 'opp']) {
-      const y = L.slotY[sd], st = A.slot[sd];
+      const y = L.slotY[sd], dir = this.portrait && sd === 'opp' ? -1 : 1;   // labels sit below their cards (above the top bar's reach)
       for (let k = 0; k < 3; k++) {
-        const sx = L.slotX(k), fill = A.laneTints ? A.laneTints[this.laneOfCol(k)] : st.fill;
-        g.roundRect(sx - cw * 0.5, y - ch * 0.5, cw, ch, cw * 0.09).fill({ color: fill, alpha: st.alpha }).stroke({ width: Math.max(2, cw * 0.025), color: st.stroke, alpha: 0.75 });
+        const sx = L.slotX(k); zone(sx, y, cw * L.laneS, ch * L.laneS, cw * 0.08);
         const hit = new PIXI.Container(); hit.hitArea = new PIXI.Rectangle(sx - cw * 0.55, y - ch * 0.55, cw * 1.1, ch * 1.1); hit.eventMode = 'static';
         const s2 = sd, kk = k; hit.on('pointertap', () => this.h.onSlot?.(s2 === 'me' ? this.me : 1 - this.me, this.laneOfCol(kk)));
         this.root.addChild(hit); hit.zIndex = 1; this.slotHits.push(hit);
-        if (sd === 'me') { const t = lab(`Lane ${this.laneOfCol(k) + 1}`, cw * 0.15); t.alpha = 0.8; t.x = sx; t.y = geo.mid; this.labels.addChild(t); }
       }
-      // story track: a strip with a spot for each stage
-      const p0 = this.storyPos(sd, -1), p3 = this.storyPos(sd, 3), T = A.track;
-      g.roundRect(p0.x - cw * sm * 0.55, p0.y - ch * sm * 0.56, p3.x - p0.x + cw * sm * 1.1, ch * sm * 1.12, cw * 0.1).fill({ color: T.fill, alpha: T.alpha }).stroke({ width: 2, color: T.stroke, alpha: 0.8 });
-      for (let k = 0; k < 4; k++) {
-        const p = this.storyPos(sd, k);
-        g.roundRect(p.x - cw * sm * 0.5, p.y - ch * sm * 0.5, cw * sm, ch * sm, 6).stroke({ width: 1.5, color: T.stroke, alpha: 0.45 });
-        const t = lab(['I', 'II', 'III', 'IV'][k], cw * 0.13); t.x = p.x; t.y = p.y + (sd === 'me' ? ch * sm * 0.5 + cw * 0.1 : -ch * sm * 0.5 - cw * 0.1); this.labels.addChild(t);
-      }
+      // story track: the main character's spot, then stages I to IV (sideways cards)
+      const p0 = this.storyPos(sd, -1); zone(p0.x, p0.y, cw * sm, ch * sm, 6);
+      for (let k = 0; k < 4; k++) { const p = this.storyPos(sd, k); zone(p.x, p.y, cw * sm * 1.4, ch * sm / 1.4, 6); lab(['I', 'II', 'III', 'IV'][k], cw * 0.12, p.x, p.y + dir * (ch * sm / 2.8 + cw * 0.1), 0.85); }
       // piles
       for (const [kind, label] of [['main', 'Deck'], ['scene', 'Scenes'], ['retired', 'Retired']]) {
-        const px = L.pileX[kind], py = L.pileY[sd], P = A.pile;
-        g.roundRect(px - cw * sm * 0.56, py - ch * sm * 0.54, cw * sm * 1.12, ch * sm * 1.08, 8).fill({ color: P.fill, alpha: P.alpha }).stroke({ width: 2, color: P.stroke, alpha: 0.6 });
-        const t = lab(label, cw * 0.12); t.alpha = 0.9; t.x = px; t.y = py + (sd === 'me' || !this.portrait ? 1 : -1) * (ch * sm * 0.5 + cw * 0.11); this.labels.addChild(t);
+        const px = L.pileX[kind], py = L.pileY[sd]; zone(px, py, cw * L.pileS + 6, ch * L.pileS + 6, 7);
+        if (!this.portrait) lab(label, cw * 0.085, px, py + dir * (ch * L.pileS / 2 + cw * 0.1), 0.85);
       }
+      if (!this.portrait) { const S = L.sceneStack, ss = L.sceneS[sd]; zone(S.right - S.width / 2, L.sceneY[sd], S.width + 8, ch * ss + 8, 8); this.sceneLabel = this.sceneLabel || {}; this.sceneLabel[sd] = lab('Scenes', cw * 0.11, S.right - S.width / 2, L.sceneY[sd] + dir * (ch * ss / 2 + cw * 0.12), 0.85); }
     }
+    // lane names along the line between the mats
+    for (let k = 0; k < 3; k++) lab(`Lane ${this.laneOfCol(k) + 1}`, cw * 0.12, L.slotX(k), mid, 1);
+    this.updateSceneLabels?.();
   }
 
   laneOfCol(k) { return this.g.s.first === this.me ? k : 2 - k; }
 
   storyPos(sd, k) {
-    const L = this.L, cw = this.cw, sm = L.small, step = cw * sm * 1.08;
-    const x0 = L.storyX0 + cw * sm * 0.5;
-    return { x: x0 + (k + 1) * step, y: L.storyY[sd] };
+    const L = this.L, cw = this.cw, sm = L.small;
+    const mcW = cw * sm, stW = cw * sm * 1.4, gap = cw * 0.07;
+    if (k < 0) return { x: L.storyX0 + mcW / 2, y: L.storyY[sd] };
+    return { x: L.storyX0 + mcW + gap + stW / 2 + k * (stW + gap), y: L.storyY[sd] };
   }
 
   text(s, size, color = 0xffffff, weight = '700', stroke = 0x3b2a55) {
@@ -190,11 +216,12 @@ export class Board {
         const key = sd + kind;
         let p = this.piles[key];
         if (!p) { p = new PIXI.Container(); for (let i = 0; i < 3; i++) { const s = new PIXI.Sprite(this.T.back); s.anchor.set(0.5); p.addChild(s); } p.count = this.text('', 14); p.addChild(p.count); this.root.addChild(p); this.piles[key] = p; }
-        const k = this.k * this.L.small;
+        const k = this.k * this.L.pileS;
         p.x = this.L.pileX[kind]; p.y = this.L.pileY[sd]; p.zIndex = 5;
         p.children.forEach((s, i) => { if (s === p.count) return; s.scale.set(k); s.x = -i * 1.2; s.y = -i * 1.6; s.visible = arr.length > i * 10; });
         p.count.text = String(arr.length); p.count.style.fontSize = Math.round(this.cw * 0.2); p.count.y = 0;
       }
+      if (this.sceneLabel && this.sceneLabel[sd]) this.sceneLabel[sd].text = P.scenes.length ? `Scenes · ${P.scenes.length}` : 'Scenes';
     }
   }
 
@@ -206,7 +233,8 @@ export class Board {
       this.faceTex.set(d.id, PIXI.Texture.from(faceCanvas(d)));
       loadArt(d, img => {
         let t; try { t = PIXI.Texture.from(artCanvas(img)); } catch (e) { return; } this.artTex.set(d.id, t);
-        for (const [x, s] of this.sprites) if (this.g.C(x) && this.g.C(x).id === d.id) { s.front.texture = t; s.front.width = CW; s.front.height = CH; }
+        if (img.width > img.height) this.wide.add(d.id);
+        for (const [x, s] of this.sprites) if (this.g.C(x) && this.g.C(x).id === d.id) { s.front.texture = t; s.front.width = CW; s.front.height = CH; if (this.wide.has(d.id)) this.place(x, 0); }
       });
     }
     return this.faceTex.get(d.id);
@@ -228,12 +256,13 @@ export class Board {
     s.faceUp = null; s.eventMode = 'static'; s.cursor = 'pointer';
     s.on('pointerdown', e => this.dragStart(s, e));
     s.on('pointertap', () => { if (!this.dragMoved) this.h.onCard?.(iid); });
-    s.on('pointerover', e => { if (e.pointerType !== 'mouse') return; this.h.onHover?.(iid); if (this.g.zoneOf(iid) === 'hand' && this.g.C(iid).owner === this.me && !this.drag) { this.handHover = iid; for (const x of this.g.P(this.me).hand) this.place(x, 140); } });
+    s.on('pointerover', e => { if (e.pointerType !== 'mouse') return; this.h.onHover?.(iid);
+      if (!this.portrait && this.g.zoneOf(iid) === 'scenes' && !this.drag) this.openTray(this.side(this.g.C(iid).owner)); if (this.g.zoneOf(iid) === 'hand' && this.g.C(iid).owner === this.me && !this.drag) { this.handHover = iid; for (const x of this.g.P(this.me).hand) this.place(x, 140); } });
     s.on('pointerout', e => { if (e.pointerType !== 'mouse') return; this.h.onHover?.(null); if (this.handHover === iid) { this.handHover = null; if (this.g.C(iid)) for (const x of this.g.P(this.me).hand) this.place(x, 160); } });
     this.root.addChild(s); this.sprites.set(iid, s);
     // start where the card came from
     const c = this.g.C(iid), sd = this.side(c.owner);
-    s.x = this.L.pileX.main; s.y = this.L.pileY[sd]; s.scale.set(this.k * this.L.small);
+    s.x = this.L.pileX.main; s.y = this.L.pileY[sd]; s.scale.set(this.k * this.L.pileS);
     this.setFace(s, false);
     return s;
   }
@@ -255,7 +284,19 @@ export class Board {
     const t = { x: 0, y: 0, s: k, r: 0, up: true, z: 10, show: true };
     if (zone === 'hand') {
       const n = P.hand.length, i = P.hand.indexOf(iid);
-      if (sd === 'me') {
+      if (sd === 'me' && !this.portrait) {
+        // a big fan rising from the bottom edge, between your story track and your scenes
+        const left = this.storyPos('me', 3).x + cw * L.small * 0.7 + cw * 0.15, right = L.sceneStack.right - L.sceneStack.width - cw * 0.15;
+        const cs = 0.94, cardW = cw * cs, span = Math.max(0, right - left - cardW);
+        const step = n > 1 ? Math.min(cw * 0.7, span / (n - 1)) : 0, off = i - (n - 1) / 2;
+        const sel = this.handSel === iid, hov = !sel && this.handHover === iid;
+        t.x = (left + right) / 2 + off * step; t.r = sel || hov ? 0 : Math.max(-0.2, Math.min(0.2, off * 0.06));
+        t.y = sel || hov ? this.UH - ch * cs * 0.56 - 8 : L.handY.me + Math.abs(off) * cw * 0.03;
+        t.s = k * cs * (sel ? 1.12 : hov ? 1.08 : 1); t.z = 200 + i + (sel ? 100 : hov ? 80 : 0); t.lift = sel || hov ? 1 : 0.4;
+      } else if (sd === 'opp' && !this.portrait) {
+        const step = n > 1 ? Math.min(cw * 0.2, cw * 1.6 / (n - 1)) : 0, off = i - (n - 1) / 2;
+        t.x = this.W / 2 + off * step; t.y = L.handY.opp + Math.abs(off) * cw * 0.02; t.r = Math.PI - Math.max(-0.25, Math.min(0.25, off * 0.07)); t.s = k * 0.36; t.up = false; t.z = 150 + i;
+      } else if (sd === 'me') {
         const maxW = this.portrait ? this.W * 0.82 : Math.min(this.W * 0.44, cw * 7.5);
         const step = n > 1 ? Math.min(cw * 0.78, maxW / (n - 1)) : 0, off = i - (n - 1) / 2;
         const sel = this.handSel === iid, hov = !sel && this.handHover === iid;
@@ -266,10 +307,18 @@ export class Board {
       }
     } else if (zone === 'adventure') {
       const lane = P.slots.indexOf(iid);
-      t.x = L.slotX(this.col(lane)); t.y = L.slotY[sd]; t.s = k * 0.94; t.r = c.tapped ? Math.PI / 2 : 0; t.z = 60;
+      t.x = L.slotX(this.col(lane)); t.y = L.slotY[sd]; t.s = k * L.laneS; t.r = c.tapped ? Math.PI / 2 : 0; t.z = 60;
     } else if (zone === 'item') {
       const h = c.holder, lane = P.slots.indexOf(h);
       t.x = L.slotX(this.col(lane)) + cw * 0.32; t.y = L.slotY[sd] + (sd === 'me' ? ch * 0.3 : -ch * 0.3); t.s = k * 0.5; t.z = 55; t.r = 0.12;
+    } else if (zone === 'scenes' && !this.portrait) {
+      const n = P.scenes.length, i = P.scenes.indexOf(iid);
+      t.up = c.faceUp; t.r = c.tapped ? Math.PI / 2 : 0;
+      if (this.tray === sd) { const R = this.trayRect(sd), p = R.pos(i); t.x = p.x; t.y = p.y; t.s = k * R.s; t.z = 890 + i; t.r = 0; t.lift = 1; }
+      else {
+        const S = L.sceneStack, ss = L.sceneS[sd], sw = cw * ss, step = n > 1 ? Math.min(cw * 0.25, (S.width - sw) / (n - 1)) : 0;
+        t.x = S.right - S.width + sw / 2 + i * step; t.y = L.sceneY[sd]; t.s = k * ss; t.z = 20 + i;
+      }
     } else if (zone === 'scenes') {
       const n = P.scenes.length, i = P.scenes.indexOf(iid);
       const [x0, x1] = L.sceneX, sw = cw * L.small * 0.62;
@@ -281,18 +330,19 @@ export class Board {
       if (!this.portrait) { t.y = L.sceneY[sd]; }
     } else if (zone === 'plan') {
       const kk = P.plans.indexOf(iid), p = this.storyPos(sd, kk);
-      t.x = p.x; t.y = p.y + (sd === 'me' ? -1 : 1) * ch * L.small * 0.22; t.s = k * L.small * 0.92; t.up = false; t.z = 30 + kk;
+      t.x = p.x; t.y = p.y + (sd === 'me' ? 1 : -1) * ch * L.small * 0.16; t.s = k * L.small * 0.92; t.up = false; t.z = 20 + kk; t.r = Math.PI / 2;   // tucked under the story card, peeking out toward the edge
     } else if (iid === P.mc) {
       const p = this.storyPos(sd, P.stage);
-      t.x = p.x; t.y = p.y + (P.stage < 0 ? 0 : (sd === 'me' ? ch * L.small * 0.28 : -ch * L.small * 0.28)); t.s = k * L.small * (P.stage < 0 ? 1 : 0.8); t.z = 45; t.r = P.mcTapped ? Math.PI / 2 : 0;
+      t.x = p.x; t.y = p.y + (P.stage < 0 ? 0 : (sd === 'me' ? -ch * L.small * 0.32 : ch * L.small * 0.32)); t.s = k * L.small * (P.stage < 0 ? 1 : 0.62); t.z = 45; t.r = P.mcTapped ? Math.PI / 2 : 0;
     } else if (P.story.includes(iid)) {
       const kk = P.story.indexOf(iid), p = this.storyPos(sd, kk);
-      t.x = p.x; t.y = p.y; t.s = k * L.small; t.z = 25 + kk;
+      t.x = p.x; t.y = p.y; t.z = 25 + kk;
+      t.s = k * L.small * (this.wide.has(this.g.D(iid).id) ? 1 : 0.72);   // drawn faces are upright: shrink them to fit the sideways spot
     } else if (zone === 'retired') {
       const i = P.retired.indexOf(iid);
-      t.x = L.pileX.retired; t.y = L.pileY[sd]; t.s = k * L.small; t.z = 6 + Math.min(i, 40) * 0.01; t.show = i >= P.retired.length - 2;
+      t.x = L.pileX.retired; t.y = L.pileY[sd]; t.s = k * L.pileS; t.z = 6 + Math.min(i, 40) * 0.01; t.show = i >= P.retired.length - 2;
     } else if (zone === 'main' || zone === 'sceneDeck') {
-      t.x = zone === 'main' ? L.pileX.main : L.pileX.scene; t.y = L.pileY[sd]; t.s = k * L.small; t.up = false; t.show = false; t.z = 7;
+      t.x = zone === 'main' ? L.pileX.main : L.pileX.scene; t.y = L.pileY[sd]; t.s = k * L.pileS; t.up = false; t.show = false; t.z = 7;
     } else if (zone === 'resolving' || zone === 'revealed') {
       t.x = this.W / 2; t.y = this.UH * 0.46; t.s = k * 1.5; t.z = 900;
     } else t.show = false;
@@ -302,6 +352,7 @@ export class Board {
   place(iid, d = 260) {
     const c = this.g.C(iid); if (!c) return Promise.resolve();
     const t = this.target(iid);
+    if (this.wide.has(this.g.D(iid).id) && !(this.g.zoneOf(iid) === 'plan')) t.r += Math.PI / 2;
     let s = this.sprites.get(iid);
     if (!s) { if (!t.show) return Promise.resolve(); s = this.sprite(iid); }
     s.zIndex = t.z;
