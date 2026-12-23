@@ -50,6 +50,7 @@ body:not([data-screen=game]) .plate{display:none}
 @media (orientation:portrait){#oppPlate{top:46px;left:6px}#mePlate{top:46px;right:6px;left:auto;bottom:auto}.plate{font-size:11px;padding:3px 8px;gap:6px}.plate .lab,.plate>span:nth-of-type(n+2){display:none}#turn{display:none}#phases span{padding:3px 7px;font-size:11px}}
 #fps{margin-left:auto}
 body:not([data-screen=game]) #top .ingame{display:none}
+body[data-screen=loading] #top{display:none}
 @media (orientation:portrait){#rulesTag,#speedBtn,#fps{display:none}#top{gap:6px;padding:6px}}
 #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:6;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:14px;padding:8px 10px 8px 16px;max-width:min(96vw,760px);box-shadow:0 8px 30px #0008}
 #bar b{font-size:16px}

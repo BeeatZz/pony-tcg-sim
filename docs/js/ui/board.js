@@ -128,7 +128,7 @@ export class Board {
       for (const [kind, label] of [['main', 'Deck'], ['scene', 'Scenes'], ['retired', 'Retired']]) {
         const px = L.pileX[kind], py = L.pileY[sd];
         g.roundRect(px - cw * sm * 0.5, py - ch * sm * 0.5, cw * sm, ch * sm, 6).fill({ color: 0x000000, alpha: 0.3 }).stroke({ width: 1, color: 0xf2c14e, alpha: 0.3 });
-        const t = this.text(label, cw * 0.11, 0xfff3d6); t.alpha = 0.6; t.x = px; t.y = py + (sd === 'me' ? 1 : -1) * (ch * sm * 0.5 + cw * 0.1); this.labels.addChild(t);
+        const t = this.text(label, cw * 0.11, 0xfff3d6); t.alpha = 0.6; t.x = px; t.y = py + (sd === 'me' || !this.portrait ? 1 : -1) * (ch * sm * 0.5 + cw * 0.1); this.labels.addChild(t);
       }
     }
   }

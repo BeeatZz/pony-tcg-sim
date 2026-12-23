@@ -470,4 +470,9 @@ $('onJoin').onclick = () => joinOnline();
 $('onFind').onclick = findMatch;
 $('onCancel').onclick = () => { leaveNet(); netStatus('Stopped looking.'); };
 
-boot().catch(err => { $('loadmsg').textContent = 'Could not start: ' + err.message; console.error(err); });
+boot().catch(err => {
+  const gl = /CanvasRenderer|WebGL|webgl/i.test(err.message);
+  $('loadmsg').textContent = gl ? "This browser can't draw the game board: it needs WebGL, which is turned off or not supported here. Try another browser, or turn on hardware acceleration." : 'Could not start: ' + err.message;
+  console.error(err);
+});
+addEventListener('pagehide', () => { if (matcher) matcher.leaveQueue(); });
