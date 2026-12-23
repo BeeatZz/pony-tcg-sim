@@ -1,6 +1,7 @@
 // Draws readable card faces from the card data, so the game works even where the real card
 // images can't load. When images are available (see config.js) they replace these faces.
 import { CONFIG } from '../config.js';
+import { roseWindow, PAL } from './glass.js';
 
 export const W = 300, H = 420;
 const cache = new Map();
@@ -37,11 +38,11 @@ function wrapLines(x, text, maxW) {
 }
 function fitText(x, text, bx, by, bw, bh, max = 16, min = 9, weight = 500, color = '#2a1250') {
   let fs = max, lines;
-  while (true) { x.font = `${weight} ${fs}px Fredoka, system-ui, sans-serif`; lines = wrapLines(x, text, bw); if (lines.length * fs * 1.2 <= bh || fs <= min) break; fs--; }
+  while (true) { x.font = `${weight} ${fs}px Nunito, system-ui, sans-serif`; lines = wrapLines(x, text, bw); if (lines.length * fs * 1.2 <= bh || fs <= min) break; fs--; }
   x.fillStyle = color; x.textBaseline = 'top'; x.textAlign = 'left';
   lines.forEach((l, i) => { if ((i + 1) * fs * 1.2 <= bh + fs) x.fillText(l, bx, by + i * fs * 1.2); });
 }
-function fitName(x, text, max, maxW, weight = 700) { let fs = max; x.font = `${weight} ${fs}px Fredoka, system-ui, sans-serif`; while (x.measureText(text).width > maxW && fs > 11) { fs--; x.font = `${weight} ${fs}px Fredoka, system-ui, sans-serif`; } return fs; }
+function fitName(x, text, max, maxW, weight = 700) { let fs = max; x.font = `${weight} ${fs}px Nunito, system-ui, sans-serif`; while (x.measureText(text).width > maxW && fs > 11) { fs--; x.font = `${weight} ${fs}px Nunito, system-ui, sans-serif`; } return fs; }
 
 export function bodyText(d) {
   const parts = [];
@@ -66,7 +67,7 @@ export function faceCanvas(d) {
   // art window: a soft emblem in the card's colour (real art replaces the whole face when available)
   const ag = x.createLinearGradient(0, 48, 0, 200); ag.addColorStop(0, shade(col, 0.25)); ag.addColorStop(1, shade(col, -0.25));
   x.save(); rr(x, 18, 50, W - 36, 150, 10); x.clip(); x.fillStyle = ag; x.fillRect(18, 50, W - 36, 150);
-  x.globalAlpha = 0.22; x.fillStyle = '#fff'; x.font = '700 120px Fredoka, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.globalAlpha = 0.22; x.fillStyle = '#fff'; x.font = '700 120px Nunito, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText(d.type === 'story' ? (d.stage || '') : (d.name || '?').slice(0, 1), W / 2, 128); x.globalAlpha = 1; x.restore();
   // name
   const nameW = d.cost != null ? 200 : 250;
@@ -76,10 +77,10 @@ export function faceCanvas(d) {
   if (d.cost != null) {
     x.save(); x.translate(34, 29); x.rotate(Math.PI / 4); rr(x, -16, -16, 32, 32, 6);
     const cg = x.createLinearGradient(-16, -16, 16, 16); cg.addColorStop(0, '#ffd1f0'); cg.addColorStop(1, '#c43f92'); x.fillStyle = cg; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); x.restore();
-    x.font = '700 21px Fredoka, system-ui, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(d.cost, 34, 30);
+    x.font = '700 21px Nunito, system-ui, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(d.cost, 34, 30);
   }
   // type line
-  x.font = '600 13px Fredoka, system-ui, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#ffffffd8';
+  x.font = '600 13px Nunito, system-ui, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#ffffffd8';
   const tl = d.type === 'story' ? `${d.title || 'Story'} · ${d.stage || ''}` : [TYPE_LABEL[d.type], ...(d.kw || [])].join(' · ');
   x.fillText(tl.length > 44 ? tl.slice(0, 43) + '…' : tl, 20, 214);
   x.textAlign = 'right'; x.fillStyle = '#fff9'; x.fillText(d.id, W - 20, 214);
@@ -92,25 +93,43 @@ export function faceCanvas(d) {
     const ig = x.createRadialGradient(W - 40, H - 40, 4, W - 40, H - 40, 28); ig.addColorStop(0, '#fff2b0'); ig.addColorStop(1, '#f0a020');
     x.beginPath(); for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8 - Math.PI / 2, r = i % 2 ? 21 : 28; x.lineTo(W - 40 + Math.cos(a) * r, H - 40 + Math.sin(a) * r); } x.closePath();
     x.fillStyle = ig; x.fill(); x.lineWidth = 2.5; x.strokeStyle = '#fff'; x.stroke();
-    x.font = '700 22px Fredoka, system-ui, sans-serif'; x.fillStyle = '#5a2a00'; x.fillText(d.insp, W - 40, H - 39);
+    x.font = '700 22px Nunito, system-ui, sans-serif'; x.fillStyle = '#5a2a00'; x.fillText(d.insp, W - 40, H - 39);
   }
   cache.set(d.id, c);
   return c;
 }
 
 let backC = null;
+// Card back: a small rose window set in gold, like the battlefield's glass
 export function backCanvas() {
   if (backC) return backC;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const fr = x.createLinearGradient(0, 0, W, H); fr.addColorStop(0, '#ffe08a'); fr.addColorStop(0.5, '#c98a1c'); fr.addColorStop(1, '#ffe08a');
+  const fr = x.createLinearGradient(0, 0, W, H); fr.addColorStop(0, '#ffe7a3'); fr.addColorStop(0.5, '#c98a1c'); fr.addColorStop(1, '#ffe7a3');
   rr(x, 0, 0, W, H, 20); x.fillStyle = fr; x.fill();
-  const g = x.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, 230); g.addColorStop(0, '#6a35c0'); g.addColorStop(1, '#1a0838');
-  rr(x, 10, 10, W - 20, H - 20, 14); x.fillStyle = g; x.fill();
-  x.strokeStyle = '#ffd77a88'; x.lineWidth = 2; [60, 92, 124].forEach(r => { x.beginPath(); x.arc(W / 2, H / 2, r, 0, 7); x.stroke(); });
-  x.shadowColor = '#ffd77a'; x.shadowBlur = 26; x.fillStyle = '#ffe9a8'; x.beginPath();
-  for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8 - Math.PI / 2, r = i % 2 ? 20 : 52; x.lineTo(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r); }
-  x.closePath(); x.fill();
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1d1446'); g.addColorStop(1, '#2d2066');
+  rr(x, 9, 9, W - 18, H - 18, 14); x.fillStyle = g; x.fill();
+  x.save(); rr(x, 9, 9, W - 18, H - 18, 14); x.clip();
+  roseWindow(x, W / 2, H / 2, 112, { seed: 21, alpha: 1, glow: 1.5 });
+  x.restore();
+  rr(x, 20, 20, W - 40, H - 40, 10); x.lineWidth = 2; x.strokeStyle = PAL.lead + 'aa'; x.stroke();
   return (backC = c);
+}
+
+// The real card picture, with rounded corners and a thin gold rim, ready to become a texture
+export function artCanvas(img) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.save(); rr(x, 0, 0, W, H, 16); x.clip(); x.drawImage(img, 0, 0, W, H); x.restore();
+  rr(x, 1.5, 1.5, W - 3, H - 3, 15); x.lineWidth = 3; x.strokeStyle = 'rgba(255,231,163,.85)'; x.stroke();
+  return c;
+}
+
+// A soft shadow to sit under cards (one texture shared by all)
+let shadowC = null;
+export function shadowCanvas() {
+  if (shadowC) return shadowC;
+  const c = document.createElement('canvas'); c.width = W + 80; c.height = H + 80; const x = c.getContext('2d');
+  x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 28; x.fillStyle = 'rgba(0,0,0,.75)'; rr(x, 40, 40, W, H, 20); x.fill();
+  return (shadowC = c);
 }
 
 // Real card art: tried once per card; falls back to the drawn face if it can't load
@@ -125,5 +144,5 @@ export function loadArt(d, onReady) {
   const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
   im.onload = () => { imgState.set(d.id, im); onReady(im); (imgState.get(d.id + ':cb') || []).forEach(f => f(im)); };
   im.onerror = () => imgState.set(d.id, 'fail');
-  im.src = CONFIG.imageUrl(d);
+  im.src = (CONFIG.boardImageUrl || CONFIG.imageUrl)(d);
 }

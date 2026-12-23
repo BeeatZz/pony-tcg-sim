@@ -1,5 +1,7 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
 import { CONFIG } from './config.js';
+import { sfx, isMuted, setMuted } from './ui/sfx.js';
+import { menuBackdrop } from './ui/glass.js';
 import { Game } from './engine/engine.js';
 import { RULESETS } from './engine/rules.js';
 import { chooseAction } from './engine/ai.js';
@@ -41,7 +43,7 @@ async function loadJSON(url, label) {
 }
 
 async function boot() {
-  try { await Promise.race([Promise.all(['700 20px Fredoka', '500 15px Fredoka'].map(f => document.fonts.load(f))), wait(2500)]); } catch (e) { /* fonts are optional */ }
+  try { await Promise.race([Promise.all(['700 20px Grandstander', '800 20px Nunito', '600 15px Nunito'].map(f => document.fonts.load(f))), wait(2500)]); } catch (e) { /* fonts are optional */ }
   const cards = await loadJSON(CONFIG.cardsUrl, 'cards');
   dataHash = await Net.dataFingerprint(loadJSON.last);
   decks = await loadJSON(CONFIG.decksUrl, 'decks');
@@ -55,8 +57,10 @@ async function boot() {
     onHover: iid => (iid ? showInfo(iid, true) : hideInfo(true)), onBackground: () => { closePop(); if (board.handSel) board.selectHand(null); hideInfo(); },
     canDrag: iid => pending && pending.kind === 'main' && game.C(iid).owner === ME && game.zoneOf(iid) === 'hand',
     bottomInset: () => (innerHeight > innerWidth * 1.05 ? 72 : 0),
+    onPhase: () => game && refreshTop(),
   });
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => game && board.layout(), 120); });
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (game) board.layout(); drawMenuBg(); }, 120); });
+  drawMenuBg();
   setInterval(() => ($('fps').textContent = Math.round(app.ticker.FPS) + ' fps'), 600);
   packs = new PackScreen(app, { db, pools, backCanvas, toast,
     setBoardVisible: v => { for (const k of ['bg', 'zoneG', 'labels', 'root', 'fx']) board[k].visible = v; },
@@ -314,10 +318,21 @@ function hideInfo(hover = false) { if (hover && infoPinned) return; $('info').hi
 $('info').addEventListener('click', () => hideInfo());
 
 /* ---------- top bar, log, toasts, game over ---------- */
+function drawMenuBg() {
+  const c = $('menuBg'), k = Math.min(devicePixelRatio || 1, 2), src = menuBackdrop(innerWidth, innerHeight);
+  c.width = innerWidth * k; c.height = innerHeight * k; c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+}
+function plate(P, mine) {
+  const gems = [0, 1, 2, 3].map(k => `<i class="${P.stage >= k ? 'on' : ''}"></i>`).join('');
+  return `<b>${esc(P.name)}</b><span class="gems" title="Story stage">${gems}</span><span><span class="lab">Hand </span>${P.hand.length}</span><span><span class="lab">Deck </span>${P.main.length}</span>`;
+}
 function refreshTop() {
   const s = game.s;
+  document.querySelectorAll('#phases span').forEach(el => el.classList.toggle('on', el.dataset.p === s.phase));
+  $('phases').classList.toggle('opp', s.active !== ME);
+  $('mePlate').innerHTML = plate(game.P(ME), true); $('oppPlate').innerHTML = plate(game.P(AI), false);
   const phase = { start: 'Start', main: 'Main', contact: 'Contact', end: 'End', over: 'Game over', setup: 'Setup' }[s.phase] || s.phase;
-  $('turn').textContent = s.turn ? `T${s.turn} · ${s.active === ME ? 'You' : 'Them'} · ${phase}` : 'Setting up';
+  $('turn').textContent = s.turn ? `Turn ${s.turn}${s.active === ME ? ', yours' : ", theirs"}` : 'Setting up';
   const me = game.P(ME), op = game.P(AI);
   $('score').textContent = `Story ${me.stage + 1}–${op.stage + 1}`;
   if (net) $('rulesTag').textContent = `Online vs ${op.name}`;
@@ -327,6 +342,7 @@ let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3200); }
 function showOver() {
   const s = game.s, won = s.winner === ME;
+  (won ? sfx.win : sfx.lose)();
   $('over').innerHTML = `<div class="sheet"><h2>${won ? 'You win!' : 'You lose'}</h2><p>${esc(s.reason)}.</p><div class="row">${net ? '' : '<button class="go" id="again">Play again</button>'}<button class="${net ? 'go' : 'alt'}" id="tomenu">${net ? 'Back to menu' : 'New game'}</button></div></div>`;
   $('over').hidden = false;
   if (!net) $('again').onclick = () => { $('over').hidden = true; startGame(); };
@@ -340,6 +356,9 @@ $('menuBtn').onclick = () => { if (confirmLeave()) { if (net) net.ch.send({ t: '
 $('concedeBtn').onclick = () => { if (!net || !game || game.s.winner != null) return; net.ch.send({ t: 'concede' }); game.concede(ME, 'You conceded'); pending && pending.resolve && (pending = null); run(); };
 function confirmLeave() { return true; }
 $('logBtn').onclick = () => document.body.classList.toggle('showlog');
+$('soundBtn').textContent = isMuted() ? 'Muted' : 'Sound';
+$('soundBtn').onclick = e => { setMuted(!isMuted()); e.target.textContent = isMuted() ? 'Muted' : 'Sound'; if (!isMuted()) sfx.click(); };
+document.addEventListener('click', e => { if (e.target.closest('button')) sfx.click(); }, true);
 $('speedBtn').onclick = e => { anim.reduced = !anim.reduced; e.target.textContent = anim.reduced ? 'Animations off' : 'Animations on'; };
 $('credit').textContent = CONFIG.credit;
 

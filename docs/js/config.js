@@ -6,6 +6,10 @@ export const CONFIG = {
   // Card images are loaded from PonyRec's image host. Set to false to always use drawn faces.
   useCardImages: true,
   imageUrl: d => d.img,
+  // The battlefield draws cards on the GPU, which needs images served with CORS headers.
+  // PonyRec's host doesn't send them, so board pictures go through wsrv.nl, a free image cache
+  // that adds them (and shrinks the files, which also spares PonyRec's server).
+  boardImageUrl: d => `https://wsrv.nl/?url=${encodeURIComponent(d.img)}&w=420&output=webp`,
   // Firebase (accounts and collection sync). These values are public by design; the database rules protect the data.
   firebase: {
     apiKey: 'AIzaSyCTmTIUf9iXZmj1IZuGNVhomCKH5DL7kmk',

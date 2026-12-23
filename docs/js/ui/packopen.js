@@ -1,6 +1,6 @@
 // Pack opening: pick a set, open packs, flip cards, celebrate the rare ones. Pulls go to your collection.
 import { tween, wait, killTweens, burst, shake, anim } from './fx.js';
-import { faceCanvas, W as CW, H as CH } from './cardart.js';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js';
 import { CONFIG } from '../config.js';
 import { PRODUCTS, TIER, RARITY_NAME, openPack, loadCollection, addPulls, ownedById } from '../packs.js';
 
@@ -109,10 +109,10 @@ export class PackScreen {
       x.save(); x.beginPath(); x.roundRect(0, 14, 320, 432, 18); x.clip(); x.fillStyle = 'rgba(255,255,255,.2)';
       for (let i = -2; i < 6; i++) { x.beginPath(); x.moveTo(i * 80, 0); x.lineTo(i * 80 + 40, 0); x.lineTo(i * 80 + 200, 460); x.lineTo(i * 80 + 160, 460); x.fill(); } x.restore();
       x.fillStyle = '#e8e8f0'; x.fillRect(0, 0, 320, 18); x.fillRect(0, 442, 320, 18);
-      x.textAlign = 'center'; x.font = '700 34px Fredoka, system-ui, sans-serif'; x.lineWidth = 7; x.strokeStyle = '#2a1250';
+      x.textAlign = 'center'; x.font = '700 34px Grandstander, Nunito, system-ui, sans-serif'; x.lineWidth = 7; x.strokeStyle = '#2a1250';
       const words = p.name.split(' '); const lines = words.length > 2 ? [words.slice(0, 2).join(' '), words.slice(2).join(' ')] : [p.name];
       lines.forEach((l, i) => { x.strokeText(l, 160, 220 + i * 40); x.fillStyle = '#fff'; x.fillText(l, 160, 220 + i * 40); });
-      x.font = '600 22px Fredoka, system-ui, sans-serif'; x.fillText(`${p.set} · Booster pack`, 160, 330);
+      x.font = '600 22px Grandstander, Nunito, system-ui, sans-serif'; x.fillText(`${p.set} · Booster pack`, 160, 330);
     });
     this.tex.set(key, t); return t;
   }
@@ -124,8 +124,8 @@ export class PackScreen {
     this.tex.set(pull.num, t);
     if (CONFIG.useCardImages && pull.img) {
       const im = new Image(); im.crossOrigin = 'anonymous';
-      im.onload = () => { const rt = PIXI.Texture.from(im); this.tex.set(pull.num, rt); for (const c of this.cards) if (!c.destroyed && c.pull.num === pull.num) { c.front.texture = rt; c.front.width = CW; c.front.height = CH; } };
-      im.src = pull.img;
+      im.onload = () => { const rt = PIXI.Texture.from(artCanvas(im)); this.tex.set(pull.num, rt); for (const c of this.cards) if (!c.destroyed && c.pull.num === pull.num) { c.front.texture = rt; c.front.width = CW; c.front.height = CH; } };
+      im.src = (CONFIG.boardImageUrl || CONFIG.imageUrl)(pull);
     }
     return t;
   }
@@ -220,7 +220,7 @@ export class PackScreen {
     const { k } = this.layoutSize(), y = c.y + CH * k * 0.58, size = Math.max(12, CW * k * 0.11);
     const parts = [rarity, isNew ? 'New!' : ''].filter(Boolean).join(' · ');
     if (!parts) return;
-    const t = new PIXI.Text({ text: parts, style: { fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: '700', fontSize: Math.round(size), fill: isNew && !rarity ? 0x9dffb0 : 0xffe08a, stroke: { color: 0x14062e, width: 4 }, align: 'center', wordWrap: true, wordWrapWidth: CW * k * 1.1 } });
+    const t = new PIXI.Text({ text: parts, style: { fontFamily: 'Grandstander, Nunito, system-ui, sans-serif', fontWeight: '700', fontSize: Math.round(size), fill: isNew && !rarity ? 0x9dffb0 : 0xffe08a, stroke: { color: 0x14062e, width: 4 }, align: 'center', wordWrap: true, wordWrapWidth: CW * k * 1.1 } });
     t.anchor.set(0.5, 0); t.x = c.x; t.y = y; t.alpha = 0; this.fx.addChild(t); tween(t, { alpha: 1 }, 250); c.labelT = t;
   }
 

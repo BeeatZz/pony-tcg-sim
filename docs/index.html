@@ -6,15 +6,18 @@
 <title>Pony TCG simulator</title>
 <meta name="claude:search" content="A fan-made simulator for the Kayou My Little Pony trading card game. Pick a starter deck and a rule set, then duel a computer opponent on an animated board with lanes, story stages, plans, scenes and inspiration boosts. Works like digital card games such as Master Duel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#fff6e0;--gold:#ffcf5a;--panel:#1d0b40ee;--line:#ffffff22}
+:root{color-scheme:dark;--ink:#fff3d6;--gold:#f2c14e;--night:#191338;--pane:#3a2c7a;--sky:#5fd3e6;--rose:#f06aa8;--panel:rgba(25,19,56,.94);--line:rgba(242,193,78,.28);--display:Grandstander,Nunito,system-ui,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#12062a;color:var(--ink);font:15px/1.4 Fredoka,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-button{font:600 15px Fredoka,system-ui,sans-serif;color:#2a1250;background:#efe6ff;border:0;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
-button.go{background:linear-gradient(#ffe48a,#ffb938);box-shadow:0 3px 0 #b86f12}
-button.alt{background:#ffffff1f;color:var(--ink)}
+html,body{margin:0;height:100%;background:#191338;color:var(--ink);font:500 15px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:800 15px Nunito,system-ui,sans-serif;color:#231a52;background:#e9e2ff;border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;transition:transform .08s,filter .15s}
+button:active{transform:translateY(1px)}
+button:hover{filter:brightness(1.08)}
+button.go{background:linear-gradient(#ffe9a6,#f2c14e 55%,#d9962a);box-shadow:0 0 0 1px #8a5a12 inset,0 3px 0 #8a5a12,0 0 18px rgba(242,193,78,.35);color:#2a1a08}
+button.alt{background:rgba(58,44,122,.55);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
+h1,h2,h3,#bar b{font-family:var(--display);font-weight:700;letter-spacing:.01em}
 button.off,button:disabled{opacity:.45;cursor:default}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .muted{opacity:.72}
@@ -24,16 +27,31 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <body data-screen="loading">
 <style>
 #stage{position:fixed;inset:0}
-#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#12062a;font-size:18px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#191338;font:700 20px var(--display)}
+#menuBg{position:fixed;inset:0;z-index:8;width:100%;height:100%;display:block}
+body[data-screen=game] #menuBg,body[data-screen=packs] #menuBg{display:none}
 #top{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:8px 10px;z-index:5;pointer-events:none;font-size:13px}
 #top>*{pointer-events:auto}
-#top button{min-height:34px;font-size:13px;padding:0 10px;background:#0008;color:var(--ink)}
+#top button{min-height:34px;font-size:13px;padding:0 10px;background:rgba(25,19,56,.75);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
 #turn{font-weight:700}
-#score,#rulesTag,#fps{background:#0008;padding:3px 9px;border-radius:99px}
+#score,#rulesTag,#fps{background:rgba(25,19,56,.75);padding:3px 9px;border-radius:99px}
+#phases{display:flex;gap:2px;background:rgba(25,19,56,.8);border-radius:99px;padding:3px;box-shadow:0 0 0 1px var(--line) inset}
+#phases span{padding:3px 10px;border-radius:99px;font-weight:700;font-size:12px;opacity:.5}
+#phases span.on{opacity:1;background:var(--gold);color:#2a1a08}
+#phases.opp span.on{background:var(--rose);color:#2a0a1a}
+.plate{position:fixed;z-index:4;display:flex;gap:8px;align-items:center;background:rgba(25,19,56,.82);border-radius:12px;padding:5px 10px;font-size:12px;box-shadow:0 0 0 1px var(--line) inset;pointer-events:none}
+.plate b{font:700 14px var(--display)}
+.plate .gems{display:flex;gap:3px}
+.plate .gems i{width:10px;height:10px;transform:rotate(45deg);border:1.5px solid var(--gold);display:block;border-radius:2px}
+.plate .gems i.on{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+#mePlate{left:10px;bottom:10px;border-left:3px solid var(--sky)}
+#oppPlate{left:10px;top:50px;border-left:3px solid var(--rose)}
+body:not([data-screen=game]) .plate{display:none}
+@media (orientation:portrait){#oppPlate{top:46px;left:6px}#mePlate{top:46px;right:6px;left:auto;bottom:auto}.plate{font-size:11px;padding:3px 8px;gap:6px}.plate .lab,.plate>span:nth-of-type(n+2){display:none}#turn{display:none}#phases span{padding:3px 7px;font-size:11px}}
 #fps{margin-left:auto}
 body:not([data-screen=game]) #top .ingame{display:none}
 @media (orientation:portrait){#rulesTag,#speedBtn,#fps{display:none}#top{gap:6px;padding:6px}}
-#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:6;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 10px 8px 16px;max-width:min(96vw,760px);box-shadow:0 8px 30px #0008}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:6;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:14px;padding:8px 10px 8px 16px;max-width:min(96vw,760px);box-shadow:0 8px 30px #0008}
 #bar b{font-size:16px}
 #bar .muted{font-size:13px}
 @media (orientation:landscape){#bar{bottom:auto;top:calc(50% - 24px);right:12px;left:auto;transform:none;max-width:260px;flex-direction:column;align-items:stretch;text-align:center;padding:12px}}
@@ -49,7 +67,7 @@ body:not([data-screen=game]) #top .ingame{display:none}
 #info p{margin:6px 0}
 @media (orientation:landscape){#info{left:10px;right:auto;top:48px}}
 #picker,#menu,#over,#choice{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#0a0318cc;padding:12px;touch-action:pan-y}
-.sheet{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;max-width:min(960px,96vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px #000c}
+.sheet{background:linear-gradient(rgba(58,44,122,.35),rgba(25,19,56,0) 120px),var(--panel);border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:18px;padding:18px;max-width:min(960px,96vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px #000c}
 .sheet h2{margin:0 0 12px;font-size:22px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
 .pc{padding:0;background:none;border-radius:12px;min-height:0;border:3px solid transparent}
@@ -58,10 +76,14 @@ body:not([data-screen=game]) #top .ingame{display:none}
 .pc.dim{opacity:.4}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 #menu .sheet{width:min(560px,96vw)}
-#menu h1{margin:0;font-size:30px;line-height:1.1}
+#menu{background:transparent}
+#menu h1{margin:0;font:800 clamp(34px,6vw,52px)/1 var(--display);color:var(--ink);text-shadow:0 0 0 #000,2px 2px 0 #8a5a12,-1px -1px 0 #8a5a12,1px -1px 0 #8a5a12,-1px 1px 0 #8a5a12,0 0 24px rgba(242,193,78,.45)}
+#menu .sub{margin:6px 0 4px;font:700 18px var(--display);color:var(--gold)}
 #menu label.f{display:block;margin:14px 0 6px;font-weight:600}
-#menu select{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:12px;background:#2a1250;color:var(--ink);border:1px solid var(--line);min-height:44px}
-.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;cursor:pointer}
+#menu select{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;background:#231a52;color:var(--ink);border:1px solid var(--line);min-height:44px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;background:rgba(58,44,122,.25)}
+.opt:has(input:checked){border-color:var(--gold);background:rgba(242,193,78,.12)}
+.opt input{accent-color:var(--gold)}
 .opt input{margin-top:4px;width:18px;height:18px}
 .opt small{display:block;opacity:.72}
 #menu .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -71,7 +93,7 @@ body.showlog #logwrap{display:block}
 #log{list-style:none;margin:0;padding:0;font-size:13px}
 #log li{padding:4px 0;border-bottom:1px solid #ffffff10}
 
-#builder{position:fixed;inset:0;z-index:12;background:#140630;display:flex;flex-direction:column;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+#builder{position:fixed;inset:0;z-index:12;background:#191338;display:flex;flex-direction:column;touch-action:pan-y;user-select:text;-webkit-user-select:text}
 .bhead{display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .bhead input,.filters input,.filters select,.bhead select,#cardModal textarea{font:inherit;font-size:16px;background:#2a1250;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
 .bhead input{flex:1 1 180px}
@@ -126,7 +148,7 @@ body.showlog #logwrap{display:block}
   .browse{padding-bottom:70px}
   #grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 }
-#collection{position:fixed;inset:0;z-index:12;background:#140630;display:flex;flex-direction:column;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+#collection{position:fixed;inset:0;z-index:12;background:#191338;display:flex;flex-direction:column;touch-action:pan-y;user-select:text;-webkit-user-select:text}
 #collection .ctitle{margin:0 8px;font-size:20px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
 .tab{min-height:40px;background:#ffffff14;color:var(--ink)}
@@ -174,20 +196,25 @@ body.showlog #logwrap{display:block}
 .prod .row{margin-top:8px}
 #packbar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:13;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 10px 8px 16px;max-width:96vw;box-shadow:0 8px 30px #0008}
 .tile .own{position:absolute;bottom:26px;right:6px;background:#2a1250e0;color:#9dffb0;font-weight:700;border-radius:99px;padding:0 7px;font-size:12px}
-#toast{position:fixed;z-index:20;left:50%;top:52px;transform:translateX(-50%);background:#2a1250;border:1px solid var(--gold);padding:8px 14px;border-radius:12px;font-size:14px;max-width:92vw;text-align:center}
+#toast{position:fixed;z-index:20;left:50%;top:52px;transform:translateX(-50%);background:#231a52;border:1px solid var(--gold);padding:8px 14px;border-radius:12px;font-size:14px;max-width:92vw;text-align:center}
 </style>
 <div id="loading"><p id="loadmsg">Loading…</p></div>
+<canvas id="menuBg" aria-hidden="true"></canvas>
 <div id="stage"></div>
 <header id="top">
   <button id="menuBtn" class="ingame">Menu</button>
   <span id="turn" class="ingame"></span>
-  <span id="score" class="ingame"></span>
+  <span id="phases" class="ingame"><span data-p="start">Start</span><span data-p="main">Main</span><span data-p="contact">Contact</span><span data-p="end">End</span></span>
+  <span id="score" class="ingame" hidden></span>
   <span id="rulesTag" class="ingame"></span>
   <span id="fps"></span>
   <button id="concedeBtn" class="ingame" hidden>Concede</button>
   <button id="logBtn" class="ingame">Log</button>
   <button id="speedBtn" class="ingame">Animations on</button>
+  <button id="soundBtn">Sound</button>
 </header>
+<div class="plate" id="oppPlate"></div>
+<div class="plate" id="mePlate"></div>
 <div id="bar" hidden></div>
 <div id="pop" hidden></div>
 <aside id="info" hidden></aside>
@@ -198,7 +225,8 @@ body.showlog #logwrap{display:block}
 <div id="choice" hidden></div>
 <div id="menu" hidden>
   <div class="sheet">
-    <h1>New game</h1>
+    <h1>Pony TCG</h1>
+    <p class="sub">New game</p>
     <p class="muted">Duel the computer with a starter deck or one you built.</p>
     <div class="two">
       <div><label class="f" for="mydeck">Your deck</label><select id="mydeck"></select></div>
