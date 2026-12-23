@@ -64,3 +64,9 @@ function picnicCanvas() {
   for (let xx = 0; xx < 960; xx += 60) x.fillRect(xx, 0, 30, 540);
   return c;
 }
+
+// Whether to show the rival's own playmat (and, once they exist, card sleeves) in online games.
+// When off, the rival's side uses the standard mat instead of whatever they picked or uploaded.
+export const STANDARD_MAT = { id: 'canterlot' };
+export function oppCosmetics() { try { return localStorage.getItem('ponytcg.oppCosmetics') !== 'off'; } catch { return true; } }
+export function setOppCosmetics(on) { try { localStorage.setItem('ponytcg.oppCosmetics', on ? 'on' : 'off'); } catch {} }

@@ -248,6 +248,23 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .matbtn .mthumb{width:56px;height:32px;border-radius:99px;background:#efe3fb center/cover;box-shadow:0 0 0 2px #fff}
 #home .matbtn .mname{font:800 15px var(--h-display);color:var(--h-ink)}
 #home .mthumb.picnic,#home .mtile .art.picnic{background:repeating-linear-gradient(0deg,rgba(244,128,165,.22) 0 8px,transparent 8px 16px),repeating-linear-gradient(90deg,rgba(244,128,165,.22) 0 8px,transparent 8px 16px),#fff3ec}
+#home .cswitch{display:flex;align-items:flex-start;gap:12px;margin-top:14px;cursor:var(--hand);max-width:440px}
+#home .cswitch input{position:absolute;opacity:0;pointer-events:none}
+#home .cswitch .track{flex:none;width:50px;height:28px;border-radius:99px;background:#d9cfe6;box-shadow:inset 0 2px 0 rgba(59,42,85,.12);position:relative;transition:background .2s;margin-top:1px}
+#home .cswitch .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 0 rgba(59,42,85,.18);transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+#home .cswitch input:checked+.track{background:linear-gradient(90deg,#ff8fb8,#b48cf0)}
+#home .cswitch input:checked+.track .knob{transform:translateX(22px)}
+#home .cswitch input:focus-visible+.track{outline:3px solid #7653bd;outline-offset:2px}
+#home .cswitch .ctext{font:800 15px/1.3 Nunito,sans-serif;color:var(--h-ink);display:flex;flex-direction:column;gap:2px}
+#home .cswitch small{font:700 13px/1.35 Nunito,sans-serif;color:var(--h-ink2)}
+#home .matrow{display:flex;align-items:center;gap:14px}
+#home .matrow .matbtn{flex:1;min-width:0}
+#home .cswitch.mini{margin:0;align-items:center;gap:8px;flex:0 0 auto;width:max-content;max-width:none}
+#home .cswitch.mini .ctext{flex:none}
+#home .cswitch.mini .ctext{font-size:13px;white-space:nowrap}
+#home .cswitch.mini small{display:none}
+#home .mfoot{padding:4px 22px 20px}
+#home .mfoot .cswitch{margin-top:6px}
 #home .mnote{margin:-2px 22px 6px;font:700 14px/1.4 Nunito,sans-serif;color:var(--h-ink2)}
 #home .mgrid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 #home .mtile .art{aspect-ratio:16/9!important;background:#efe7fb center/cover}
@@ -669,8 +686,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my0p8zaw"></script>
-<script src="assets/loading/ponies.js?v=my0p8zaw"></script>
+<script src="assets/menu/backgrounds.js?v=my0qi1bh"></script>
+<script src="assets/loading/ponies.js?v=my0qi1bh"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -782,8 +799,9 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
         <div class="orow">
           <div class="dopt"><label class="lab" for="oName">Your name</label><input id="oName" class="oin" maxlength="20" autocomplete="nickname" placeholder="Your name"></div>
           <div class="dopt"><span class="lab" id="oRulesLab">Rules</span><div class="seg" id="oRules" role="radiogroup" aria-labelledby="oRulesLab"></div></div>
-          <div class="dopt"><span class="lab">Playmat</span><button class="matbtn" id="oMat" aria-label="Choose your playmat"><span class="mthumb"></span><span class="mname"></span></button></div>
+          <div class="dopt"><span class="lab">Playmat</span><div class="matrow"><button class="matbtn" id="oMat" aria-label="Choose your playmat"><span class="mthumb"></span><span class="mname"></span></button><label class="cswitch mini" title="Turn off to see the standard playmat on your rival's side instead of the one they picked or uploaded."><input type="checkbox" id="oCosm" role="switch"><span class="track" aria-hidden="true"><span class="knob"></span></span><span class="ctext">Rival's mat &amp; sleeves<small>Turn off to see the standard playmat on their side instead of the one they picked or uploaded.</small></span></label></div></div>
         </div>
+        
       </div>
       <div class="ofind">
         <div class="radar" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="ring r3"></span><span class="rim"></span><span class="core"><img class="pic" src="assets/menu/modes/find-match.webp?v=1" alt=""><span class="dots"><i></i><i></i><i></i></span></span><img class="rd stand" src="assets/menu/modes/rd-fly.webp?v=1" alt=""><img class="rd run" src="assets/menu/modes/rd-run.webp?v=1" alt=""></div>
@@ -811,7 +829,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <div class="dpicker" id="mPicker" hidden role="dialog" aria-modal="true" aria-labelledby="mPickTitle">
     <div class="dpsheet"><div class="dphead"><h3 id="mPickTitle">Choose your playmat</h3><button class="pback" id="mPickClose">Close</button></div>
     <p class="mnote">Your playmat lies under your side of the board, turned to face you. An uploaded picture is saved on this device, and in online games it is sent to your rival for that match.</p>
-    <div class="dpgrid mgrid" id="mPickGrid"></div><input type="file" id="mFile" accept="image/*" hidden></div>
+    <div class="dpgrid mgrid" id="mPickGrid"></div><input type="file" id="mFile" accept="image/*" hidden><div class="mfoot"><label class="cswitch"><input type="checkbox" id="mCosm" role="switch"><span class="track" aria-hidden="true"><span class="knob"></span></span><span class="ctext">Show your rival's playmat and sleeves<small>Turn off to see the standard playmat on their side instead of the one they picked or uploaded.</small></span></label></div></div>
   </div>
   <div class="dpicker" id="dPicker" hidden role="dialog" aria-modal="true" aria-labelledby="dPickTitle">
     <div class="dpsheet"><div class="dphead"><h3 id="dPickTitle">Choose a deck</h3><button class="pback" id="dPickClose">Close</button></div><div class="dpgrid" id="dPickGrid"></div></div>
@@ -918,7 +936,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my0p8zaw"></script>
+<script type="module" src="js/main.js?v=my0qi1bh"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
