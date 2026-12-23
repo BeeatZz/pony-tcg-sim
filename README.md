@@ -1,4 +1,4 @@
-# Pony TCG simulator
+# Pony Sim
 
 A fan-made simulator for Kayou's My Little Pony Card Game, playable in the browser on desktop and phone.
 Not affiliated with Kayou or Hasbro. Card names, text and images belong to their owners.
