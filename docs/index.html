@@ -27,7 +27,28 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <body data-screen="loading">
 <style>
 #stage{position:fixed;inset:0}
-#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#191338;font:700 20px var(--display)}
+/* ---------- Loading (same morning sky as home, drawn with CSS so it shows instantly) ---------- */
+#loading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;overflow:hidden;
+  background:linear-gradient(#9fd0ee,#cfe8f6 55%,#fbe3ec);color:#3b2a55;transition:opacity .5s ease}
+#loading.done{opacity:0;pointer-events:none}
+#loading .sun{position:absolute;right:12%;top:8%;width:60vmin;height:60vmin;transform:translate(50%,-30%);border-radius:50%;background:radial-gradient(rgba(255,246,214,.95),rgba(255,243,201,.5) 20%,rgba(255,243,201,0) 70%)}
+#loading .cloud{position:absolute;height:9vmin;width:26vmin;border-radius:99px;background:#fff;opacity:.85;animation:ldrift 60s linear infinite}
+#loading .cloud::before,#loading .cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+#loading .cloud::before{width:11vmin;height:11vmin;left:4vmin;top:-5vmin}
+#loading .cloud::after{width:14vmin;height:14vmin;left:10vmin;top:-8vmin}
+#loading .c1{top:14%;left:-30vmin}#loading .c2{top:30%;left:-30vmin;animation-duration:85s;animation-delay:-40s;transform:scale(.7)}
+@keyframes ldrift{to{left:110%}}
+#loading .hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:34vh}
+#loading .logo{font:800 clamp(52px,12vw,96px)/.9 'Baloo 2',Nunito,system-ui,sans-serif;color:#fff;-webkit-text-stroke:clamp(3px,.8vw,6px) #7653bd;paint-order:stroke fill;text-shadow:0 6px 0 rgba(118,83,189,.25);position:relative}
+#loading .meter{position:relative;width:min(360px,80vw);height:16px;border-radius:99px;background:#fffaf2;box-shadow:0 3px 0 #d9cde6,inset 0 1px 3px rgba(59,42,85,.12);overflow:hidden}
+#loading .meter span{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#a184e0,#8e6ccf);transition:width .25s ease}
+#loading p{position:relative;margin:0;font:700 16px 'Baloo 2',Nunito,system-ui,sans-serif;text-align:center;max-width:min(440px,88vw)}
+#loading .tip{font:600 14px Nunito,system-ui,sans-serif;color:#6a5a86;min-height:2.6em}
+#loading .err{display:none;position:relative;background:#fffaf2;border-radius:18px;padding:16px 18px;box-shadow:0 10px 24px rgba(59,42,85,.15);max-width:min(440px,90vw);text-align:center}
+#loading.failed .err{display:block}#loading.failed .meter,#loading.failed .tip,#loading.failed #loadmsg{display:none}
+#loading .err b{display:block;font:800 18px 'Baloo 2',Nunito,sans-serif;margin-bottom:4px}
+#loading .err button{margin-top:12px;background:linear-gradient(#a184e0,#8e6ccf);color:#fff;border-radius:14px;box-shadow:0 4px 0 #7653bd;font-family:'Baloo 2',Nunito,sans-serif;font-size:17px}
+@media (prefers-reduced-motion:reduce){#loading .cloud{animation:none;left:10%}#loading .c2{left:60%}}
 /* ---------- Home (new bright theme) ---------- */
 #home{--h-ink:#3b2a55;--h-ink2:#6a5a86;--h-cream:#fffaf2;--h-lav:#8e6ccf;--h-lav2:#7653bd;--h-pink:#f49ac2;--h-display:'Baloo 2',Nunito,system-ui,sans-serif;
   position:fixed;inset:0;z-index:10;color:var(--h-ink);display:flex;flex-direction:column;align-items:center;padding:clamp(28px,9vh,90px) 20px 20px;overflow:auto;touch-action:pan-y}
@@ -221,7 +242,19 @@ body.showlog #logwrap{display:block}
 .tile .own{position:absolute;bottom:26px;right:6px;background:#2a1250e0;color:#9dffb0;font-weight:700;border-radius:99px;padding:0 7px;font-size:12px}
 #toast{position:fixed;z-index:20;left:50%;top:52px;transform:translateX(-50%);background:#231a52;border:1px solid var(--gold);padding:8px 14px;border-radius:12px;font-size:14px;max-width:92vw;text-align:center}
 </style>
-<div id="loading"><p id="loadmsg">Loading…</p></div>
+<div id="loading" role="status" aria-live="polite">
+  <div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
+  <svg class="hills" viewBox="0 0 1000 340" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 120 Q150 60 300 110 T620 100 T1000 90 V340 H0Z" fill="#a9dcb8"/>
+    <path d="M0 190 Q180 130 380 180 T760 170 T1000 160 V340 H0Z" fill="#92cfa4"/>
+    <path d="M0 270 Q220 220 480 260 T1000 250 V340 H0Z" fill="#7fc193"/>
+  </svg>
+  <div class="logo">Pony TCG</div>
+  <div class="meter" aria-hidden="true"><span id="loadbar"></span></div>
+  <p id="loadmsg">Getting ready…</p>
+  <p class="tip" id="loadtip"></p>
+  <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
+</div>
 <canvas id="menuBg" aria-hidden="true"></canvas>
 <div id="home" hidden>
   <canvas id="homeScene" aria-hidden="true"></canvas>

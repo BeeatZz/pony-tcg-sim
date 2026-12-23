@@ -35,22 +35,47 @@ function updateAcctLine(status = '') {
 let db, decks, app, board, game, packs, dataHash = '', pending = null, picks = new Set();
 
 /* ---------- loading ---------- */
+// Loading screen: a progress bar split into stages, and a tip that changes every few seconds
+const LOAD_STAGES = { fonts: [0, 5], cards: [5, 70], decks: [70, 72], packs: [72, 90], graphics: [90, 100] };
+const LOAD_SIZE = { cards: 580 * 1024, decks: 7 * 1024, packs: 115 * 1024 };
+function loadProgress(stage, frac = 1, text) {
+  const [a, b] = LOAD_STAGES[stage]; $('loadbar').style.width = (a + (b - a) * Math.min(1, frac)) + '%';
+  if (text) $('loadmsg').textContent = text;
+}
+const TIPS = [
+  'A character with nobody facing it in its lane moves your story forward.',
+  'Reach Stage IV of your story to win.',
+  "Flip a scene face-down during Contact to use its Inspiration Boost.",
+  "Your rival's Plans block your story: intervene to clear them.",
+  'The player who goes first skips the draw on turn 1.',
+  'No Contact happens on the first two turns of the game.',
+];
+let tipTimer = null;
+function startTips() { let i = Math.floor(Math.random() * TIPS.length); const show = () => { $('loadtip').textContent = 'Tip: ' + TIPS[i++ % TIPS.length]; }; show(); tipTimer = setInterval(show, 4000); }
+function finishLoading() { clearInterval(tipTimer); loadProgress('graphics', 1); $('loading').classList.add('done'); setTimeout(() => ($('loading').hidden = true), 550); }
+startTips();
+
 async function loadJSON(url, label) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Couldn't load ${label} (${res.status})`);
   const reader = res.body.getReader(); let got = 0; const chunks = [];
-  while (true) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; $('loadmsg').textContent = `Loading ${label}… ${(got / 1024).toFixed(0)} KB`; }
+  while (true) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; if (LOAD_STAGES[label]) loadProgress(label, got / LOAD_SIZE[label]); }
   const text = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
   loadJSON.last = text;
   return JSON.parse(text);
 }
 
 async function boot() {
-  try { await Promise.race([Promise.all(['700 20px Grandstander', '800 20px Nunito', '600 15px Nunito'].map(f => document.fonts.load(f))), wait(2500)]); } catch (e) { /* fonts are optional */ }
+  loadProgress('fonts', 0, 'Getting ready…');
+  try { await Promise.race([Promise.all(['800 20px "Baloo 2"', '700 20px Grandstander', '800 20px Nunito', '600 15px Nunito'].map(f => document.fonts.load(f))), wait(2500)]); } catch (e) { /* fonts are optional */ }
+  loadProgress('cards', 0, 'Loading the cards…');
   const cards = await loadJSON(CONFIG.cardsUrl, 'cards');
+  loadProgress('decks', 0, 'Shuffling the starter decks…');
   dataHash = await Net.dataFingerprint(loadJSON.last);
   decks = await loadJSON(CONFIG.decksUrl, 'decks');
+  loadProgress('packs', 0, 'Filling the booster packs…');
   const pools = await loadJSON(CONFIG.packsUrl, 'packs');
+  loadProgress('graphics', 0, 'Setting up the table…');
   db = new Map(cards.map(c => [c.id, c]));
   app = new PIXI.Application();
   await app.init({ resizeTo: window, background: '#12062a', antialias: true, resolution: Math.min(devicePixelRatio || 1, 2), autoDensity: true });
@@ -72,7 +97,7 @@ async function boot() {
   Account.onChange((u, status) => { updateAcctLine(status); if (status === 'synced' && !$('menu').hidden) showMenu(); if (!$('home').hidden) showHome(); });
   Account.init();
   initDeckBuilder({ db, starters: decks, toast, onPlay: d => { $('builder').hidden = true; showMenu(d.id); startGame(); }, onClose: () => { $('builder').hidden = true; showHome(); } });
-  $('loading').hidden = true;
+  finishLoading();
   homeScene = new HomeScene($('homeScene'));
   showHome();
 }
@@ -498,7 +523,9 @@ $('onCancel').onclick = () => { leaveNet(); netStatus('Stopped looking.'); };
 
 boot().catch(err => {
   const gl = /CanvasRenderer|WebGL|webgl/i.test(err.message);
-  $('loadmsg').textContent = gl ? "This browser can't draw the game board: it needs WebGL, which is turned off or not supported here. Try another browser, or turn on hardware acceleration." : 'Could not start: ' + err.message;
+  clearInterval(tipTimer); $('loading').classList.add('failed');
+  $('loaderr').textContent = gl ? "This browser can't draw the game board: it needs WebGL, which is turned off or not supported here. Try another browser, or turn on hardware acceleration in your browser settings."
+    : /fetch|network|load/i.test(err.message) ? "Some game files didn't download. Check your connection and try again." : err.message;
   console.error(err);
 });
 addEventListener('pagehide', () => { if (matcher) matcher.leaveQueue(); });
