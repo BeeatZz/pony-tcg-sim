@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each player has one document, named after their account id. Only they can see or change it.
+    match /players/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['save', 'updatedAt', 'name'])
+        && request.resource.data.save is string
+        && request.resource.data.save.size() < 900000;
+    }
+  }
+}

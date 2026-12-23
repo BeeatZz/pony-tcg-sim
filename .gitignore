@@ -1,0 +1,4 @@
+data/raw/
+tools/patches/
+node_modules/
+__pycache__/

@@ -1,0 +1,96 @@
+// Optional account so a collection follows the player between devices.
+// Guest play needs nothing: everything stays in this browser. Signing in (Google, email, or a guest
+// account) copies the save to Firebase, where database rules let each player reach only their own data.
+import { CONFIG } from './config.js';
+import * as Store from './store.js';
+
+const listeners = [];
+let fb = null, user = null, saving = null, lastPushed = '';
+
+export const enabled = () => !!(CONFIG.firebase && CONFIG.firebase.apiKey);
+export const current = () => user;
+export function onChange(fn) { listeners.push(fn); }
+const tell = (status) => listeners.forEach(f => f(user, status));
+
+async function load() {
+  if (fb) return fb;
+  const v = CONFIG.firebaseVersion, base = `https://www.gstatic.com/firebasejs/${v}/`;
+  const [app, auth, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+  const a = app.initializeApp(CONFIG.firebase);
+  fb = { app, authMod: auth, fsMod: fs, auth: auth.getAuth(a), db: fs.getFirestore(a) };
+  auth.onAuthStateChanged(fb.auth, u => { user = u; if (u) pullAndMerge().catch(e => tell('error:' + e.message)); else tell('signedOut'); });
+  return fb;
+}
+
+export async function init() {
+  if (!enabled()) return;
+  try { await load(); } catch (e) { tell('error:Couldn\'t load the sign-in service.'); }
+  addEventListener('ponytcg:changed', () => { if (user) schedulePush(); });
+}
+
+export async function signInGoogle() {
+  const f = await load();
+  const p = new f.authMod.GoogleAuthProvider();
+  try { await f.authMod.signInWithPopup(f.auth, p); }
+  catch (e) { if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') await f.authMod.signInWithRedirect(f.auth, p); else throw friendly(e); }
+}
+export async function signInEmail(email, password, create = false) {
+  const f = await load();
+  try { await (create ? f.authMod.createUserWithEmailAndPassword : f.authMod.signInWithEmailAndPassword)(f.auth, email, password); }
+  catch (e) { throw friendly(e); }
+}
+export async function resetPassword(email) { const f = await load(); try { await f.authMod.sendPasswordResetEmail(f.auth, email); } catch (e) { throw friendly(e); } }
+export async function signInGuest() { const f = await load(); try { await f.authMod.signInAnonymously(f.auth); } catch (e) { throw friendly(e); } }
+export async function signOut() { const f = await load(); await f.authMod.signOut(f.auth); }
+
+function friendly(e) {
+  const m = {
+    'auth/invalid-email': 'That email address doesn\'t look right.', 'auth/missing-password': 'Enter a password.',
+    'auth/weak-password': 'Use a password of at least 6 characters.', 'auth/email-already-in-use': 'There\'s already an account with that email. Sign in instead.',
+    'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong email or password.', 'auth/user-not-found': 'No account with that email.',
+    'auth/popup-closed-by-user': 'The sign-in window was closed.', 'auth/network-request-failed': 'Couldn\'t reach the sign-in service.',
+    'auth/too-many-requests': 'Too many tries. Wait a moment and try again.', 'auth/unauthorized-domain': 'Sign-in isn\'t allowed on this website address yet (add it under Authentication > Settings > Authorized domains).',
+  };
+  return new Error(m[e.code] || e.message || String(e));
+}
+
+function ref() { return fb.fsMod.doc(fb.db, 'players', user.uid); }
+
+// On sign-in: combine the account's save with this browser's, then store the result in both places
+async function pullAndMerge() {
+  tell('syncing');
+  const snap = await fb.fsMod.getDoc(ref());
+  const local = Store.snapshot();
+  const remote = snap.exists() ? JSON.parse(snap.data().save || '{}') : null;
+  const merged = remote && remote.v === 1 ? Store.merge(local, remote) : local;
+  Store.restore(merged);
+  await push(merged);
+  tell('synced');
+}
+
+function schedulePush() { clearTimeout(saving); saving = setTimeout(() => push().catch(e => tell('error:' + e.message)), 1500); }
+
+async function push(s = Store.snapshot()) {
+  if (!user) return;
+  const save = JSON.stringify(s);
+  if (save === lastPushed) return;
+  if (save.length > 900000) throw new Error('Your save is too large to sync.');
+  await fb.fsMod.setDoc(ref(), { save, updatedAt: fb.fsMod.serverTimestamp(), name: s.name || '' });
+  lastPushed = save;
+  tell('synced');
+}
+
+// Security rules to paste into Firebase (Firestore > Rules)
+export const RULES = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each player has one document, named after their account id. Only they can see or change it.
+    match /players/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['save', 'updatedAt', 'name'])
+        && request.resource.data.save is string
+        && request.resource.data.save.size() < 900000;
+    }
+  }
+}`;

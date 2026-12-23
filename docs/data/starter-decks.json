@@ -1,0 +1,476 @@
+[
+ {
+  "id": "sd01-twilight",
+  "name": "Twilight Sparkle starter deck",
+  "mainCharacter": "SD01-RR01",
+  "story": [
+   "SD01A-C06",
+   "SD01A-C07",
+   "SD01A-C08",
+   "SD01A-C09"
+  ],
+  "scenes": [
+   {
+    "id": "SD01-ER01",
+    "count": 15
+   }
+  ],
+  "main": [
+   {
+    "id": "SD01A-SR01",
+    "count": 2
+   },
+   {
+    "id": "SD01A-SR02",
+    "count": 2
+   },
+   {
+    "id": "SD01A-U01",
+    "count": 3
+   },
+   {
+    "id": "SD01A-U02",
+    "count": 3
+   },
+   {
+    "id": "SD01A-U03",
+    "count": 3
+   },
+   {
+    "id": "SD01A-U04",
+    "count": 3
+   },
+   {
+    "id": "SD01A-C01",
+    "count": 4
+   },
+   {
+    "id": "SD01A-C02",
+    "count": 4
+   },
+   {
+    "id": "SD01A-C03",
+    "count": 4
+   },
+   {
+    "id": "SD01A-C04",
+    "count": 4
+   },
+   {
+    "id": "SD01A-C05",
+    "count": 4
+   },
+   {
+    "id": "SD01A-SPR01",
+    "count": 4
+   },
+   {
+    "id": "SD01A-SPR02",
+    "count": 3
+   },
+   {
+    "id": "SD01A-SPR03",
+    "count": 3
+   },
+   {
+    "id": "SD01A-SPR04",
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "sd01-fluttershy",
+  "name": "Fluttershy starter deck",
+  "mainCharacter": "SD01-RR02",
+  "story": [
+   "SD01B-C06",
+   "SD01B-C07",
+   "SD01B-C08",
+   "SD01B-C09"
+  ],
+  "scenes": [
+   {
+    "id": "SD01-ER02",
+    "count": 15
+   }
+  ],
+  "main": [
+   {
+    "id": "SD01B-SR01",
+    "count": 2
+   },
+   {
+    "id": "SD01B-SR02",
+    "count": 2
+   },
+   {
+    "id": "SD01B-U01",
+    "count": 3
+   },
+   {
+    "id": "SD01B-U02",
+    "count": 3
+   },
+   {
+    "id": "SD01B-U03",
+    "count": 3
+   },
+   {
+    "id": "SD01B-U04",
+    "count": 3
+   },
+   {
+    "id": "SD01B-C01",
+    "count": 4
+   },
+   {
+    "id": "SD01B-C02",
+    "count": 4
+   },
+   {
+    "id": "SD01B-C03",
+    "count": 4
+   },
+   {
+    "id": "SD01B-C04",
+    "count": 4
+   },
+   {
+    "id": "SD01B-C05",
+    "count": 4
+   },
+   {
+    "id": "SD01B-SPR01",
+    "count": 4
+   },
+   {
+    "id": "SD01B-SPR02",
+    "count": 3
+   },
+   {
+    "id": "SD01B-SPR03",
+    "count": 3
+   },
+   {
+    "id": "SD01B-SPR04",
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "sd01-pinkie",
+  "name": "Pinkie Pie starter deck",
+  "mainCharacter": "SD01-RR03",
+  "story": [
+   "SD01C-C06",
+   "SD01C-C07",
+   "SD01C-C08",
+   "SD01C-C09"
+  ],
+  "scenes": [
+   {
+    "id": "SD01-ER03",
+    "count": 15
+   }
+  ],
+  "main": [
+   {
+    "id": "SD01C-SR01",
+    "count": 2
+   },
+   {
+    "id": "SD01C-SR02",
+    "count": 2
+   },
+   {
+    "id": "SD01C-U01",
+    "count": 3
+   },
+   {
+    "id": "SD01C-U02",
+    "count": 3
+   },
+   {
+    "id": "SD01C-U03",
+    "count": 3
+   },
+   {
+    "id": "SD01C-U04",
+    "count": 3
+   },
+   {
+    "id": "SD01C-C01",
+    "count": 4
+   },
+   {
+    "id": "SD01C-C02",
+    "count": 4
+   },
+   {
+    "id": "SD01C-C03",
+    "count": 4
+   },
+   {
+    "id": "SD01C-C04",
+    "count": 4
+   },
+   {
+    "id": "SD01C-C05",
+    "count": 4
+   },
+   {
+    "id": "SD01C-SPR01",
+    "count": 3
+   },
+   {
+    "id": "SD01C-SPR02",
+    "count": 4
+   },
+   {
+    "id": "SD01C-SPR03",
+    "count": 3
+   },
+   {
+    "id": "SD01C-SPR04",
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "sd01-applejack",
+  "name": "Applejack starter deck",
+  "mainCharacter": "SD01-RR04",
+  "story": [
+   "SD01D-C06",
+   "SD01D-C07",
+   "SD01D-C08",
+   "SD01D-C09"
+  ],
+  "scenes": [
+   {
+    "id": "SD01-ER04",
+    "count": 15
+   }
+  ],
+  "main": [
+   {
+    "id": "SD01D-SR01",
+    "count": 2
+   },
+   {
+    "id": "SD01D-SR02",
+    "count": 2
+   },
+   {
+    "id": "SD01D-U01",
+    "count": 3
+   },
+   {
+    "id": "SD01D-U02",
+    "count": 3
+   },
+   {
+    "id": "SD01D-U03",
+    "count": 3
+   },
+   {
+    "id": "SD01D-U04",
+    "count": 3
+   },
+   {
+    "id": "SD01D-C01",
+    "count": 4
+   },
+   {
+    "id": "SD01D-C02",
+    "count": 4
+   },
+   {
+    "id": "SD01D-C03",
+    "count": 4
+   },
+   {
+    "id": "SD01D-C04",
+    "count": 4
+   },
+   {
+    "id": "SD01D-C05",
+    "count": 4
+   },
+   {
+    "id": "SD01D-SPR01",
+    "count": 4
+   },
+   {
+    "id": "SD01D-SPR02",
+    "count": 3
+   },
+   {
+    "id": "SD01D-SPR03",
+    "count": 3
+   },
+   {
+    "id": "SD01D-SPR04",
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "sd01-rainbow",
+  "name": "Rainbow Dash starter deck",
+  "mainCharacter": "SD01-RR05",
+  "story": [
+   "SD01E-C06",
+   "SD01E-C07",
+   "SD01E-C08",
+   "SD01E-C09"
+  ],
+  "scenes": [
+   {
+    "id": "SD01-ER05",
+    "count": 15
+   }
+  ],
+  "main": [
+   {
+    "id": "SD01E-SR01",
+    "count": 2
+   },
+   {
+    "id": "SD01E-SR02",
+    "count": 2
+   },
+   {
+    "id": "SD01E-U01",
+    "count": 3
+   },
+   {
+    "id": "SD01E-U02",
+    "count": 3
+   },
+   {
+    "id": "SD01E-U03",
+    "count": 3
+   },
+   {
+    "id": "SD01E-U04",
+    "count": 3
+   },
+   {
+    "id": "SD01E-C01",
+    "count": 4
+   },
+   {
+    "id": "SD01E-C02",
+    "count": 4
+   },
+   {
+    "id": "SD01E-C03",
+    "count": 4
+   },
+   {
+    "id": "SD01E-C04",
+    "count": 4
+   },
+   {
+    "id": "SD01E-C05",
+    "count": 4
+   },
+   {
+    "id": "SD01E-SPR01",
+    "count": 4
+   },
+   {
+    "id": "SD01E-SPR02",
+    "count": 3
+   },
+   {
+    "id": "SD01E-SPR03",
+    "count": 3
+   },
+   {
+    "id": "SD01E-SPR04",
+    "count": 4
+   }
+  ]
+ },
+ {
+  "id": "sd01-rarity",
+  "name": "Rarity starter deck",
+  "mainCharacter": "SD01-RR06",
+  "story": [
+   "SD01F-C06",
+   "SD01F-C07",
+   "SD01F-C08",
+   "SD01F-C09"
+  ],
+  "scenes": [
+   {
+    "id": "SD01-ER06",
+    "count": 15
+   }
+  ],
+  "main": [
+   {
+    "id": "SD01F-SR01",
+    "count": 2
+   },
+   {
+    "id": "SD01F-SR02",
+    "count": 2
+   },
+   {
+    "id": "SD01F-U01",
+    "count": 3
+   },
+   {
+    "id": "SD01F-U02",
+    "count": 3
+   },
+   {
+    "id": "SD01F-U03",
+    "count": 3
+   },
+   {
+    "id": "SD01F-U04",
+    "count": 3
+   },
+   {
+    "id": "SD01F-C01",
+    "count": 4
+   },
+   {
+    "id": "SD01F-C02",
+    "count": 4
+   },
+   {
+    "id": "SD01F-C03",
+    "count": 4
+   },
+   {
+    "id": "SD01F-C04",
+    "count": 4
+   },
+   {
+    "id": "SD01F-C05",
+    "count": 4
+   },
+   {
+    "id": "SD01F-SPR01",
+    "count": 4
+   },
+   {
+    "id": "SD01F-SPR02",
+    "count": 3
+   },
+   {
+    "id": "SD01F-SPR03",
+    "count": 3
+   },
+   {
+    "id": "SD01F-SPR04",
+    "count": 4
+   }
+  ]
+ }
+]

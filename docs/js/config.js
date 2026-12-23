@@ -1,0 +1,20 @@
+// One place for settings that may change: where card data and images come from.
+export const CONFIG = {
+  cardsUrl: 'data/cards.json',
+  decksUrl: 'data/starter-decks.json',
+  packsUrl: 'data/packs.json',
+  // Card images are loaded from PonyRec's image host. Set to false to always use drawn faces.
+  useCardImages: true,
+  imageUrl: d => d.img,
+  // Firebase (accounts and collection sync). These values are public by design; the database rules protect the data.
+  firebase: {
+    apiKey: 'AIzaSyCTmTIUf9iXZmj1IZuGNVhomCKH5DL7kmk',
+    authDomain: 'pony-tcg-sim.firebaseapp.com',
+    projectId: 'pony-tcg-sim',
+    storageBucket: 'pony-tcg-sim.firebasestorage.app',
+    messagingSenderId: '877045437202',
+    appId: '1:877045437202:web:d5c6470d0ab9910d4dd9cb',
+  },
+  firebaseVersion: '13.5.1',
+  credit: 'Card data and images: PonyRec (ponyrec.net), a fan-made database. Rules: Kayou My Little Pony Card Game Wiki. Not affiliated with Kayou or Hasbro.',
+};

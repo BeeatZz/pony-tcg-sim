@@ -1,0 +1,430 @@
+// Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
+import { CONFIG } from './config.js';
+import { Game } from './engine/engine.js';
+import { RULESETS } from './engine/rules.js';
+import { chooseAction } from './engine/ai.js';
+import { randomSeed } from './engine/rng.js';
+import { Board } from './ui/board.js';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js';
+import { PackScreen } from './ui/packopen.js';
+import { wait, anim } from './ui/fx.js';
+import * as Decks from './decks.js';
+import * as Net from './net.js';
+import * as Store from './store.js';
+import * as Account from './account.js';
+import { CollectionScreen } from './ui/collection.js';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let ME = 0, AI = 1;          // local player's index; the other side is the computer or an online opponent
+let net = null;              // online match: { ch, queue, waiters, host, setup }
+const autoplay = location.hash === '#autoplay';   // computer plays both sides (for testing and demos)
+let collection = null;
+function updateAcctLine(status = '') {
+  const el = $('acctLine'); if (!el) return;
+  if (!Account.enabled()) { el.textContent = 'Playing as a guest: your collection and decks are saved in this browser.'; return; }
+  const u = Account.current();
+  el.textContent = u ? `Signed in as ${u.isAnonymous ? 'a guest account' : u.email || u.displayName}${status === 'syncing' ? ' · syncing…' : ' · collection synced'}` : 'Playing as a guest (saved in this browser). Sign in under My collection to sync across devices.';
+}
+let db, decks, app, board, game, packs, dataHash = '', pending = null, picks = new Set();
+
+/* ---------- loading ---------- */
+async function loadJSON(url, label) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Couldn't load ${label} (${res.status})`);
+  const reader = res.body.getReader(); let got = 0; const chunks = [];
+  while (true) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; $('loadmsg').textContent = `Loading ${label}… ${(got / 1024).toFixed(0)} KB`; }
+  const text = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
+  loadJSON.last = text;
+  return JSON.parse(text);
+}
+
+async function boot() {
+  try { await Promise.race([Promise.all(['700 20px Fredoka', '500 15px Fredoka'].map(f => document.fonts.load(f))), wait(2500)]); } catch (e) { /* fonts are optional */ }
+  const cards = await loadJSON(CONFIG.cardsUrl, 'cards');
+  dataHash = await Net.dataFingerprint(loadJSON.last);
+  decks = await loadJSON(CONFIG.decksUrl, 'decks');
+  const pools = await loadJSON(CONFIG.packsUrl, 'packs');
+  db = new Map(cards.map(c => [c.id, c]));
+  app = new PIXI.Application();
+  await app.init({ resizeTo: window, background: '#12062a', antialias: true, resolution: Math.min(devicePixelRatio || 1, 2), autoDensity: true });
+  $('stage').appendChild(app.canvas);
+  board = new Board(app, {
+    onCard: iid => onCard(iid), onSlot: (o, l) => onSlot(o, l), onDrop: (iid, l) => onDrop(iid, l),
+    onHover: iid => (iid ? showInfo(iid, true) : hideInfo(true)), onBackground: () => { closePop(); if (board.handSel) board.selectHand(null); hideInfo(); },
+    canDrag: iid => pending && pending.kind === 'main' && game.C(iid).owner === ME && game.zoneOf(iid) === 'hand',
+    bottomInset: () => (innerHeight > innerWidth * 1.05 ? 72 : 0),
+  });
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => game && board.layout(), 120); });
+  setInterval(() => ($('fps').textContent = Math.round(app.ticker.FPS) + ' fps'), 600);
+  packs = new PackScreen(app, { db, pools, backCanvas, toast,
+    setBoardVisible: v => { for (const k of ['bg', 'zoneG', 'labels', 'root', 'fx']) board[k].visible = v; },
+    onClose: () => showMenu(), onCollection: () => collection.open('packs') });
+  collection = new CollectionScreen({ db, starters: decks, toast, onClose: () => showMenu(), savedDecks: () => Decks.loadSaved() });
+  Account.onChange((u, status) => { updateAcctLine(status); if (status === 'synced' && !$('menu').hidden) showMenu(); });
+  Account.init();
+  initDeckBuilder({ db, starters: decks, toast, onPlay: d => { $('builder').hidden = true; showMenu(d.id); startGame(); }, onClose: () => { $('builder').hidden = true; showMenu(); } });
+  $('loading').hidden = true;
+  showMenu();
+}
+
+/* ---------- new game screen ---------- */
+function allDecks() { return [...decks, ...Decks.loadSaved().filter(d => !Decks.validate(d, db).length)]; }
+function showMenu(pickId) {
+  const saved = Decks.loadSaved().filter(d => !Decks.validate(d, db).length);
+  const opts = `<optgroup label="Starter decks">${decks.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` +
+    (saved.length ? `<optgroup label="Your decks">${saved.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` : '');
+  const prevMine = pickId || $('mydeck').value, prevOpp = $('oppdeck').value;
+  $('mydeck').innerHTML = opts; $('oppdeck').innerHTML = opts;
+  if (prevMine && allDecks().some(d => d.id === prevMine)) $('mydeck').value = prevMine;
+  if (prevOpp && allDecks().some(d => d.id === prevOpp)) $('oppdeck').value = prevOpp; else $('oppdeck').value = decks[3].id;
+  const prevRules = document.querySelector('input[name=rules]:checked')?.value || 'v1.3';
+  $('rules').innerHTML = Object.values(RULESETS).map(r => `<label class="opt"><input type="radio" name="rules" value="${r.id}" ${r.id === prevRules ? 'checked' : ''}><span><b>${esc(r.name)}</b><small>${esc(r.blurb)}</small></span></label>`).join('');
+  $('menu').hidden = false; $('over').hidden = true; updateAcctLine();
+  document.body.dataset.screen = 'menu';
+}
+
+function startGame() {
+  const mine = allDecks().find(d => d.id === $('mydeck').value), opp = allDecks().find(d => d.id === $('oppdeck').value);
+  const rules = document.querySelector('input[name=rules]:checked').value;
+  const f = $('first').value;
+  leaveNet();
+  ME = 0; AI = 1;
+  begin({ decks: [mine, opp], names: ['You', 'Computer'], rules, seed: randomSeed(), first: f === 'me' ? 0 : f === 'opp' ? 1 : null });
+}
+
+function begin({ decks: dk, names, rules, seed, first, replay = null }) {
+  $('builder').hidden = true; $('online').hidden = true;
+  game = new Game({ db, decks: dk, names, rules, seed, first });
+  game.on(e => {
+    if (e.type === 'log') addLog(e.text);
+    if (e.type === 'unscripted') toast(`${game.name(e.iid)}: this effect isn't scripted yet and was skipped.`);
+    if (e.type === 'gameover') window.__lastResult = e;
+  });
+  $('log').innerHTML = ''; $('menu').hidden = true; document.body.dataset.screen = 'game';
+  $('rulesTag').textContent = RULESETS[rules].name;
+  board.attach(game, ME);
+  window.__dbg = { game, board, get pending() { return pending; }, get net() { return net; } };
+  game.start();
+  if (replay) { for (const { player, action } of replay) game.submit(player, action); game.events.splice(0); board.syncAll(0); }
+  $('concedeBtn').hidden = !net;
+  run();
+}
+
+/* ---------- match loop ---------- */
+async function run() {
+  const g = game;
+  while (g === game) {
+    const ev = g.events.splice(0);
+    if (ev.length) await board.play(ev);
+    refreshTop();
+    if (g.s.winner != null) { showOver(); return; }
+    const pr = g.prompt; if (!pr) return;
+    if (pr.player === AI) {
+      if (net) {
+        setBar(`<span class="muted">Waiting for ${esc(g.P(AI).name)}…</span>`);
+        const m = await nextRemote(); if (g !== game || !m) return;
+        try { g.submit(AI, m.action); } catch (err) { desync('Your opponent sent a move this game can\'t accept (' + err.message + ').'); return; }
+        if (m.h && m.h !== Net.stateHash(g)) desync('The two copies of the game no longer match.');
+        continue;
+      }
+      setBar(`<span class="muted">Opponent is thinking…</span>`); await wait(280); if (g !== game) return; g.submit(AI, chooseAction(g, pr)); continue;
+    }
+    const act = autoplay ? (await wait(250), chooseAction(g, pr)) : await askHuman(pr);
+    if (g !== game) return;
+    try { g.submit(ME, act); if (net) net.ch.send({ t: 'act', player: ME, action: act, h: Net.stateHash(g), n: g.log.length }); } catch (err) { toast(err.message); }
+  }
+}
+
+function askHuman(pr) {
+  return new Promise(res => {
+    pending = pr; pending.resolve = a => { pending = null; picks.clear(); board.setHighlights([]); closePop(); closePicker(); $('choice').hidden = true; setBar(''); res(a); };
+    renderPrompt(pr);
+  });
+}
+const answer = a => pending && pending.resolve(a);
+
+/* ---------- prompts ---------- */
+function btn(label, key, cls = '') { return `<button data-key="${esc(key)}" class="${cls}">${esc(label)}</button>`; }
+
+function renderPrompt(pr) {
+  board.setHighlights([]);
+  const P = game.P(ME);
+  if (pr.kind === 'mulligan') {
+    openPicker('Your opening hand', P.hand, { readOnly: true, buttons: btn('Keep', 'keep', 'go') + btn('Mulligan', 'mulligan', 'alt') });
+    setBar(`<b>Keep this hand?</b> You can mulligan once.`);
+    return;
+  }
+  if (pr.kind === 'main' || pr.kind === 'leap') {
+    const end = pr.options.find(o => o.type === 'end');
+    const playable = new Map();
+    for (const o of pr.options) if (o.iid && o.type !== 'end') playable.set(o.iid, o.type === 'act' || o.type === 'itemact' ? 0x9dffb0 : 0xffe08a);
+    board.setHighlights(playable);
+    setBar(`<b>${pr.kind === 'leap' ? 'Leap' : 'Main phase'}</b><span class="muted">Harmony ${game.harmony(ME)} · drag a card onto a lane, or tap it</span>${btn(end.label, end.key, 'go')}`);
+    return;
+  }
+  if (pr.kind === 'boost') {
+    const c = game.s.contact, mine = pr.contactChar, theirs = mine === c.a ? c.b : c.a;
+    board.setHighlights(new Map(pr.options.filter(o => o.iid).map(o => [o.iid, 0x9dffb0])));
+    setBar(`<b>Inspiration Boost</b><span class="muted">${esc(game.name(mine))} ${game.insp(mine)} vs ${esc(game.name(theirs))} ${game.insp(theirs)} · tap a glowing scene to flip it</span>${btn('No more boosts', 'done', 'go')}`);
+    return;
+  }
+  if (pr.kind === 'target' || pr.kind === 'discard') {
+    const onBoard = pr.options.every(o => ['adventure', 'scenes', 'item', 'plan'].includes(game.zoneOf(o.iid)));
+    if (onBoard && !pr.revealed) {
+      board.setHighlights(new Map(pr.options.map(o => [o.iid, 0xff9ad5])));
+      updateTargetBar(pr);
+    } else {
+      openPicker(pr.title, pr.revealed || pr.options.map(o => o.iid), { multi: true, pr });
+      setBar(`<b>${esc(pr.title)}</b>${pr.src ? `<span class="muted">${esc(game.name(pr.src))}</span>` : ''}`);
+    }
+    return;
+  }
+  if (pr.kind === 'presents') { renderMultiBar(pr); return; }
+  if (pr.options.some(o => o.text) && !pr.show) { openChoice(pr); return; }
+  if (pr.show) { openPicker(pr.title, [].concat(pr.show), { readOnly: true, buttons: pr.options.map(o => btn(o.label, o.key, 'go')).join('') }); setBar(`<b>${esc(pr.title)}</b>`); return; }
+  // action, lane and anything else: plain buttons
+  setBar(`<b>${esc(pr.title)}</b>${pr.options.map(o => btn(o.label, o.key, o.key === 'promote' ? 'go' : '')).join('')}`);
+}
+
+function renderMultiBar(pr) {
+  const chosen = new Set();
+  const draw = () => setBar(`<b>${esc(pr.title)}</b>${pr.options.map(o => `<button data-tog="${esc(o.key)}" class="${chosen.has(o.key) ? 'go' : 'alt'}">${esc(o.label)}</button>`).join('')}<button data-key="__multi" class="go">${chosen.size ? `Open ${chosen.size}` : 'Skip'}</button>`);
+  draw();
+  pending.multiBar = { chosen, draw };
+}
+
+function openChoice(pr) {
+  const el = $('choice');
+  el.innerHTML = `<div class="sheet small"><h2>${esc(pr.title)}</h2>${pr.options.map(o => `<button class="opt2 go" data-key="${esc(o.key)}">${esc(o.label)}${o.text ? `<small>${esc(o.text)}</small>` : ''}</button>`).join('')}</div>`;
+  el.hidden = false;
+  el.onclick = e => { const b = e.target.closest('[data-key]'); if (b && pending) { el.hidden = true; answer({ key: b.dataset.key }); } };
+}
+
+function updateTargetBar(pr) {
+  const n = picks.size, ok = n >= pr.min && n <= pr.max;
+  setBar(`<b>${esc(pr.title)}</b><span class="muted">${pr.src ? esc(game.name(pr.src)) + ' · ' : ''}${n}/${pr.max} chosen</span>${btn('Confirm', 'confirm', ok ? 'go' : 'go off')}`);
+}
+
+function setBar(html) { $('bar').innerHTML = html; $('bar').hidden = !html; }
+
+$('bar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !pending) return;
+  if (b.dataset.tog && pending.multiBar) { const c = pending.multiBar.chosen; c.has(b.dataset.tog) ? c.delete(b.dataset.tog) : c.add(b.dataset.tog); pending.multiBar.draw(); return; }
+  const k = b.dataset.key;
+  if (k === '__multi' && pending.multiBar) { answer({ keys: [...pending.multiBar.chosen] }); return; }
+  if (k === 'confirm') { if (picks.size >= pending.min && picks.size <= pending.max) answer({ keys: [...picks] }); return; }
+  if (pending.options.some(o => o.key === k)) answer({ key: k });
+});
+
+/* ---------- board input ---------- */
+function onCard(iid) {
+  if (!pending) { showInfo(iid); return; }
+  const pr = pending;
+  if (pr.kind === 'main' || pr.kind === 'leap') {
+    const opts = pr.options.filter(o => o.iid === iid && o.type !== 'end');
+    if (game.zoneOf(iid) === 'hand' && game.C(iid).owner === ME) board.selectHand(board.handSel === iid ? null : iid);
+    openPop(iid, opts);
+    return;
+  }
+  if (pr.kind === 'boost') { const o = pr.options.find(x => x.iid === iid); if (o) answer({ key: o.key }); else showInfo(iid); return; }
+  if ((pr.kind === 'target' || pr.kind === 'discard') && pr.options.some(o => o.iid === iid)) {
+    const on = !picks.has(iid);
+    if (on && picks.size >= pr.max) { if (pr.max === 1) { board.toggleSelected([...picks][0], false); picks.clear(); } else return; }
+    if (on) picks.add(iid); else picks.delete(iid);
+    board.toggleSelected(iid, on); updateTargetBar(pr);
+    if (pr.max === 1 && pr.min === 1 && picks.size === 1) answer({ keys: [...picks] });
+    return;
+  }
+  showInfo(iid);
+}
+
+function onSlot(owner, lane) {
+  if (!pending || pending.kind !== 'main' || !board.handSel) return;
+  const x = board.handSel, P = game.P(ME);
+  const o = pending.options.find(o2 => o2.iid === x && o2.slot === lane && ['play', 'replace', 'adorn'].includes(o2.type) && owner === ME);
+  if (o) { board.selectHand(null); answer({ key: o.key }); }
+  else if (P.slots[lane] == null && game.D(x).type === 'character') toast(`Not enough harmony for ${game.name(x)}.`);
+}
+
+function onDrop(iid, lane) {
+  if (!pending || (pending.kind !== 'main' && pending.kind !== 'leap')) return false;
+  const opts = pending.options.filter(o => o.iid === iid);
+  const o = opts.find(o2 => o2.slot === lane && ['play', 'replace', 'adorn'].includes(o2.type)) || opts.find(o2 => o2.type === 'event');
+  if (!o) { toast(opts.length ? 'Drop it on a different lane.' : `You can't play ${game.name(iid)} right now.`); return false; }
+  board.handSel = null; answer({ key: o.key }); return true;
+}
+
+/* ---------- small popover menu next to a card ---------- */
+function openPop(iid, opts) {
+  const pop = $('pop');
+  const why = !opts.length && game.zoneOf(iid) === 'hand' ? `<p class="muted">${game.cost(iid) > game.harmony(ME) ? `Needs ${game.cost(iid)} harmony (you have ${game.harmony(ME)}).` : 'No legal way to play this now.'}</p>` : '';
+  pop.innerHTML = `<h3>${esc(game.name(iid))}</h3>${why}${opts.map(o => btn(o.label, o.key, 'go')).join('')}${btn('Card details', 'info:' + iid, 'alt')}`;
+  pop.hidden = false;
+}
+function closePop() { $('pop').hidden = true; }
+$('pop').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.key;
+  if (k.startsWith('info:')) { showInfo(k.slice(5)); closePop(); return; }
+  if (pending && pending.options.some(o => o.key === k)) { board.selectHand(null); answer({ key: k }); }
+});
+
+/* ---------- card picker (hand, revealed cards, retirement area) ---------- */
+function cardImg(iid) { return faceCanvas(game.D(iid)).toDataURL(); }
+function openPicker(title, iids, { readOnly = false, multi = false, pr = null, buttons = '' } = {}) {
+  const el = $('picker');
+  const choosable = pr ? new Set(pr.options.map(o => o.iid)) : new Set();
+  el.innerHTML = `<div class="sheet"><h2>${esc(title)}</h2><div class="cards">${iids.map(x => `<button class="pc ${!readOnly && !choosable.has(x) ? 'dim' : ''}" data-iid="${x}" ${readOnly || !choosable.has(x) ? 'tabindex="-1"' : ''}><img alt="${esc(game.name(x))}" src="${cardImg(x)}"></button>`).join('')}</div>
+    <div class="row">${buttons}${multi ? btn('Confirm', 'confirm', 'go') : ''}</div><p class="muted" id="pickcount"></p></div>`;
+  el.hidden = false;
+  const update = () => { if (pr) { $('pickcount').textContent = `${picks.size} of ${pr.min === pr.max ? pr.max : `${pr.min}–${pr.max}`} chosen`; el.querySelector('[data-key=confirm]').disabled = !(picks.size >= pr.min && picks.size <= pr.max); } };
+  el.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.key === 'confirm') { if (pr && picks.size >= pr.min && picks.size <= pr.max) answer({ keys: [...picks] }); return; }
+    if (b.dataset.key && pending && pending.options.some(o => o.key === b.dataset.key)) { answer({ key: b.dataset.key }); return; }
+    const iid = b.dataset.iid; if (!iid) return;
+    if (readOnly || !choosable.has(iid)) { showInfo(iid); return; }
+    if (picks.has(iid)) picks.delete(iid); else { if (picks.size >= pr.max) { if (pr.max === 1) { picks.clear(); el.querySelectorAll('.pc.on').forEach(n => n.classList.remove('on')); } else return; } picks.add(iid); }
+    b.classList.toggle('on', picks.has(iid)); update();
+  };
+  update();
+}
+function closePicker() { $('picker').hidden = true; $('picker').innerHTML = ''; }
+
+/* ---------- card details ---------- */
+let infoPinned = false;
+function showInfo(iid, hover = false) {
+  if (hover && infoPinned) return;
+  const c = game.C(iid), d = game.D(iid), zone = game.zoneOf(iid);
+  const hidden = (c.owner !== ME && zone === 'hand') || zone === 'plan' || zone === 'main' || zone === 'sceneDeck' || (zone === 'scenes' && !c.faceUp && c.owner !== ME && false);
+  const el = $('info');
+  if (hidden) { el.innerHTML = `<button class="alt close" aria-label="Close">Close</button><h3>Face-down card</h3><p class="muted">You can't look at this card.</p>`; }
+  else {
+    const toks = [c.treat ? 'Treat' : '', ...(c.presents || []).map(k => `${k}'s Present`)].filter(Boolean).join(', ');
+    const live = zone === 'adventure' ? `<p><b>Inspiration now: ${game.insp(iid)}</b> (printed ${d.insp ?? 0})${c.tapped ? ' · tapped' : ''}${c.mods.some(m => m.protect) ? ' · protected' : ''}${toks ? ' · ' + esc(toks) : ''}${c.item ? ' · adorned with ' + esc(game.name(c.item)) : ''}</p>` : '';
+    const abil = bodyText({ ...d, text: null, story: null, boost: null, explore: null }).split('\n').filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
+    el.innerHTML = `<button class="alt close" aria-label="Close">Close</button><img alt="" src="${faceCanvas(d).toDataURL()}"><h3>${esc(d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>${live}
+      ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}${d.story ? `<p>${esc(d.story)}</p>` : ''}${d.boost ? `<p><b>Inspo Boost</b> ${esc(d.boost)}</p>` : ''}`;
+  }
+  el.hidden = false; infoPinned = !hover;
+}
+function hideInfo(hover = false) { if (hover && infoPinned) return; $('info').hidden = true; infoPinned = false; }
+$('info').addEventListener('click', () => hideInfo());
+
+/* ---------- top bar, log, toasts, game over ---------- */
+function refreshTop() {
+  const s = game.s;
+  const phase = { start: 'Start', main: 'Main', contact: 'Contact', end: 'End', over: 'Game over', setup: 'Setup' }[s.phase] || s.phase;
+  $('turn').textContent = s.turn ? `T${s.turn} · ${s.active === ME ? 'You' : 'Them'} · ${phase}` : 'Setting up';
+  const me = game.P(ME), op = game.P(AI);
+  $('score').textContent = `Story ${me.stage + 1}–${op.stage + 1}`;
+  if (net) $('rulesTag').textContent = `Online vs ${op.name}`;
+}
+function addLog(t) { const li = document.createElement('li'); li.textContent = t; $('log').prepend(li); }
+let toastT;
+function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3200); }
+function showOver() {
+  const s = game.s, won = s.winner === ME;
+  $('over').innerHTML = `<div class="sheet"><h2>${won ? 'You win!' : 'You lose'}</h2><p>${esc(s.reason)}.</p><div class="row">${net ? '' : '<button class="go" id="again">Play again</button>'}<button class="${net ? 'go' : 'alt'}" id="tomenu">${net ? 'Back to menu' : 'New game'}</button></div></div>`;
+  $('over').hidden = false;
+  if (!net) $('again').onclick = () => { $('over').hidden = true; startGame(); };
+  $('tomenu').onclick = () => { leaveNet(); game = null; $('over').hidden = true; showMenu(); };
+}
+
+$('start').onclick = startGame;
+$('openBuilder').onclick = () => { $('menu').hidden = true; openBuilder(); };
+$('openPacks').onclick = () => { $('menu').hidden = true; packs.showPicker(); };
+$('menuBtn').onclick = () => { if (confirmLeave()) { if (net) net.ch.send({ t: 'concede' }); leaveNet(); game = null; pending = null; closePicker(); setBar(''); showMenu(); } };
+$('concedeBtn').onclick = () => { if (!net || !game || game.s.winner != null) return; net.ch.send({ t: 'concede' }); game.concede(ME, 'You conceded'); pending && pending.resolve && (pending = null); run(); };
+function confirmLeave() { return true; }
+$('logBtn').onclick = () => document.body.classList.toggle('showlog');
+$('speedBtn').onclick = e => { anim.reduced = !anim.reduced; e.target.textContent = anim.reduced ? 'Animations off' : 'Animations on'; };
+$('credit').textContent = CONFIG.credit;
+
+/* ---------- online play ---------- */
+function nextRemote() {
+  if (net.queue.length) return Promise.resolve(net.queue.shift());
+  return new Promise(res => net.waiters.push(res));
+}
+function onNetMessage(m) {
+  if (!net) return;
+  if (m.t === 'act') { if (net.waiters.length) net.waiters.shift()(m); else net.queue.push(m); }
+  else if (m.t === 'concede' && game && game.s.winner == null) { net.waiters = []; net.queue = []; game.concede(AI, `${game.P(AI).name} conceded`); if (pending) { const p = pending; pending = null; setBar(''); p.resolve = null; } run(); }
+  else if (m.t === 'hello' && net.host && net.setup) {          // opponent reconnected: send them the game so far
+    net.ch.send({ t: 'resume', setup: net.setup, log: game ? game.log : [] });
+  }
+}
+function desync(msg) { toast(msg + ' The game was stopped to keep it fair.'); $('over').innerHTML = `<div class="sheet"><h2>Game out of sync</h2><p>${esc(msg)} This shouldn't happen; please report it with what you were doing.</p><div class="row"><button class="go" id="tomenu2">Back to menu</button></div></div>`; $('over').hidden = false; $('tomenu2').onclick = () => { leaveNet(); game = null; $('over').hidden = true; showMenu(); }; }
+function leaveNet() { if (!net) return; try { net.ch.close(); } catch (e) { /* already closed */ } try { net.server && net.server.close(); } catch (e) { /* ignore */ } net = null; $('concedeBtn').hidden = true; }
+
+function attachChannel(ch, host, server) {
+  net = { ch, host, server, queue: [], waiters: [], setup: null };
+  ch.onMessage(onNetMessage);
+  ch.onClose(() => { if (net && net.ch === ch) { toast('Your opponent disconnected.'); if (!host) netStatus('Connection lost. Join again with the same code to resume.'); } });
+}
+
+function showOnline() {
+  const opts = $('mydeck').innerHTML;
+  $('onDeck').innerHTML = opts; $('onDeck').value = $('mydeck').value;
+  $('onRules').innerHTML = Object.values(RULESETS).map(r => `<label class="opt"><input type="radio" name="onrules" value="${r.id}" ${r.id === 'v1.3' ? 'checked' : ''}><span><b>${esc(r.name)}</b></span></label>`).join('');
+  $('onName').value = Store.read('name', '') || '';
+  let embedded = false; try { embedded = window.top !== window; } catch (e) { embedded = true; }
+  $('embedNote').hidden = !embedded;
+  netStatus(''); $('menu').hidden = true; $('online').hidden = false; document.body.dataset.screen = 'online';
+}
+function netStatus(t) { $('onStatus').textContent = t; }
+const myName = () => { const n = $('onName').value.trim().slice(0, 20) || 'Player'; Store.write('name', n); return n; };
+const pickedDeck = () => allDecks().find(d => d.id === $('onDeck').value);
+const transport = () => document.querySelector('input[name=ontr]:checked').value;
+
+async function hostOnline() {
+  leaveNet();
+  const code = Net.makeCode(), name = myName(), deck = pickedDeck(), rules = document.querySelector('input[name=onrules]:checked').value;
+  netStatus('Opening a room…'); $('onCode').textContent = '';
+  try {
+    let resolved = false;
+    const onGuest = async ch => {
+      if (net && net.setup && game && game.s.winner == null) {     // a reconnect
+        net.ch = ch; ch.onMessage(onNetMessage); ch.onClose(() => toast('Your opponent disconnected.'));
+        toast('Your opponent reconnected.'); return;
+      }
+      if (resolved) { ch.send({ t: 'error', message: 'This game already has two players.' }); return; }
+      attachChannel(ch, true, server);
+      netStatus('Opponent found. Setting up…');
+      try {
+        const setup = await Net.hostHandshake(ch, { dataHash, deck, rules, name });
+        resolved = true; net.setup = setup; ME = 0; AI = 1;
+        begin(setup);
+      } catch (e) { netStatus(e.message); }
+    };
+    const server = transport() === 'local' ? await Net.hostLocal(code, onGuest) : await Net.hostInternet(code, onGuest);
+    $('onCode').textContent = code;
+    netStatus(`Share this code with your opponent. Waiting for them to join…${transport() === 'local' ? ' (open this page in another tab and join there)' : ''}`);
+  } catch (e) { netStatus(e.message); }
+}
+
+async function joinOnline() {
+  leaveNet();
+  const code = $('onJoinCode').value.trim().toUpperCase();
+  if (code.length < 4) { netStatus('Type the room code first.'); return; }
+  netStatus('Connecting…');
+  try {
+    const ch = transport() === 'local' ? await Net.joinLocal(code) : await Net.joinInternet(code);
+    attachChannel(ch, false, null);
+    const resume = new Promise(res => ch.onMessage(m => { if (m.t === 'resume') res(m); }));
+    const setup = await Promise.race([Net.guestHandshake(ch, { dataHash, deck: pickedDeck(), name: myName() }), resume]);
+    ME = 1; AI = 0;
+    if (setup.t === 'resume') { net.setup = setup.setup; begin({ ...setup.setup, replay: setup.log }); toast('Rejoined the game.'); }
+    else { net.setup = setup; begin(setup); }
+  } catch (e) { netStatus(e.message); leaveNet(); }
+}
+
+$('openOnline').onclick = showOnline;
+$('openCollection').onclick = () => { $('menu').hidden = true; collection.open(); };
+$('onBack').onclick = () => { leaveNet(); $('online').hidden = true; showMenu(); };
+$('onHost').onclick = hostOnline;
+$('onJoin').onclick = joinOnline;
+
+boot().catch(err => { $('loadmsg').textContent = 'Could not start: ' + err.message; console.error(err); });
