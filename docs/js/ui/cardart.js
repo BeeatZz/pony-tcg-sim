@@ -1,7 +1,7 @@
 // Draws readable card faces from the card data, so the game works even where the real card
 // images can't load. When images are available (see config.js) they replace these faces.
-import { CONFIG } from '../config.js?v=my0ck2ee';
-import { roseWindow, PAL } from './glass.js?v=my0ck2ee';
+import { CONFIG } from '../config.js?v=my0d3qx1';
+import { roseWindow, PAL } from './glass.js?v=my0d3qx1';
 
 export const W = 300, H = 420;
 const cache = new Map();
@@ -100,18 +100,30 @@ export function faceCanvas(d) {
 }
 
 let backC = null;
-// Card back: a small rose window set in gold, like the battlefield's glass
+// Card back: a pastel card with a rainbow ring and a golden star, to match the light tables
 export function backCanvas() {
   if (backC) return backC;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const fr = x.createLinearGradient(0, 0, W, H); fr.addColorStop(0, '#ffe7a3'); fr.addColorStop(0.5, '#c98a1c'); fr.addColorStop(1, '#ffe7a3');
-  rr(x, 0, 0, W, H, 20); x.fillStyle = fr; x.fill();
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1d1446'); g.addColorStop(1, '#2d2066');
-  rr(x, 9, 9, W - 18, H - 18, 14); x.fillStyle = g; x.fill();
-  x.save(); rr(x, 9, 9, W - 18, H - 18, 14); x.clip();
-  roseWindow(x, W / 2, H / 2, 112, { seed: 21, alpha: 1, glow: 1.5 });
+  const fr = x.createLinearGradient(0, 0, W, H); fr.addColorStop(0, '#ffb3cf'); fr.addColorStop(1, '#b49af0');
+  rr(x, 0, 0, W, H, 22); x.fillStyle = fr; x.fill();
+  rr(x, 12, 12, W - 24, H - 24, 15); x.fillStyle = '#fffaf2'; x.fill();
+  const inner = x.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, H * 0.55); inner.addColorStop(0, '#fff7ee'); inner.addColorStop(1, '#efe3fb');
+  rr(x, 20, 20, W - 40, H - 40, 11); x.fillStyle = inner; x.fill();
+  // faint polka dots
+  x.save(); rr(x, 20, 20, W - 40, H - 40, 11); x.clip(); x.fillStyle = 'rgba(180,154,240,.18)';
+  for (let yy = 34, r = 0; yy < H - 20; yy += 26, r++) for (let xx = 34 + (r % 2) * 13; xx < W - 20; xx += 26) { x.beginPath(); x.arc(xx, yy, 3.2, 0, 7); x.fill(); }
   x.restore();
-  rr(x, 20, 20, W - 40, H - 40, 10); x.lineWidth = 2; x.strokeStyle = PAL.lead + 'aa'; x.stroke();
+  // rainbow ring
+  const cx = W / 2, cy = H / 2, cols = ['#ff9fbf', '#ffc27a', '#f9df6a', '#8fd89a', '#7fc8f2', '#b49af0'];
+  cols.forEach((col, i) => { x.beginPath(); x.arc(cx, cy, 96 - i * 7, 0, Math.PI * 2); x.lineWidth = 7.5; x.strokeStyle = col; x.stroke(); });
+  x.beginPath(); x.arc(cx, cy, 56, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill();
+  // golden star in the middle
+  x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? 20 : 44; x.lineTo(cx + Math.cos(a) * q, cy + 2 + Math.sin(a) * q); } x.closePath();
+  const sg = x.createLinearGradient(0, cy - 44, 0, cy + 44); sg.addColorStop(0, '#ffe58a'); sg.addColorStop(1, '#f2a922');
+  x.fillStyle = sg; x.fill(); x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = '#fff'; x.stroke();
+  // little hearts in the corners
+  const heart = (hx, hy, s, col) => { x.beginPath(); x.moveTo(hx, hy + s * 0.9); x.bezierCurveTo(hx - s * 1.6, hy - s * 0.2, hx - s * 0.6, hy - s * 1.3, hx, hy - s * 0.4); x.bezierCurveTo(hx + s * 0.6, hy - s * 1.3, hx + s * 1.6, hy - s * 0.2, hx, hy + s * 0.9); x.fillStyle = col; x.fill(); };
+  heart(44, 48, 9, '#ff9fbf'); heart(W - 44, 48, 9, '#b49af0'); heart(44, H - 44, 9, '#7fc8f2'); heart(W - 44, H - 44, 9, '#f9b84a');
   return (backC = c);
 }
 

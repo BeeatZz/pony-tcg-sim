@@ -568,6 +568,46 @@ body.showlog #logwrap{display:block}
 #packbar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:13;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 10px 8px 16px;max-width:96vw;box-shadow:0 8px 30px #0008}
 .tile .own{position:absolute;bottom:26px;right:6px;background:#2a1250e0;color:#9dffb0;font-weight:700;border-radius:99px;padding:0 7px;font-size:12px}
 #toast{position:fixed;z-index:20;left:50%;top:52px;transform:translateX(-50%);background:#231a52;border:1px solid var(--gold);padding:8px 14px;border-radius:12px;font-size:14px;max-width:92vw;text-align:center}
+
+/* ---------- Duel: the HUD in the same cream-and-pastel style as the menus ---------- */
+body[data-screen=game]{--ink:#3b2a55;--panel:rgba(255,250,242,.97);--line:rgba(118,83,189,.22);--display:'Baloo 2',Nunito,system-ui,sans-serif;color:#3b2a55;color-scheme:light;background:#b9e39a}
+body[data-screen=game] #top{gap:8px;padding:10px 12px}
+body[data-screen=game] #top button{min-height:36px;padding:0 14px;border-radius:99px;background:#fffaf2;color:#3b2a55;font:800 15px 'Baloo 2',Nunito,sans-serif;box-shadow:0 0 0 3px #fff,0 4px 0 3px #e6d8c4}
+body[data-screen=game] #top button:hover{transform:translateY(-1px);background:#fff}
+body[data-screen=game] #top button:active{transform:translateY(2px);box-shadow:0 0 0 3px #fff,0 1px 0 3px #e6d8c4}
+body[data-screen=game] #top button:focus-visible{outline:3px solid #7653bd;outline-offset:4px}
+body[data-screen=game] #turn,body[data-screen=game] #rulesTag,body[data-screen=game] #fps,body[data-screen=game] #score{background:rgba(255,250,242,.92);padding:4px 12px;border-radius:99px;font:800 14px 'Baloo 2',Nunito,sans-serif;color:#3b2a55;box-shadow:0 2px 0 #e6d8c4}
+body[data-screen=game] #fps{font-size:12px;color:#6a5a86}
+body[data-screen=game] #phases{background:rgba(255,250,242,.95);box-shadow:0 0 0 3px #fff,0 4px 0 3px #e6d8c4;padding:3px}
+body[data-screen=game] #phases span{font:800 13px 'Baloo 2',Nunito,sans-serif;color:#6a5a86;opacity:.75;padding:3px 11px}
+body[data-screen=game] #phases span.on{opacity:1;background:#4fa8e6;color:#fff}
+body[data-screen=game] #phases.opp span.on{background:#f07aa5;color:#fff}
+body[data-screen=game] .plate{background:rgba(255,250,242,.95);color:#3b2a55;border-radius:16px;padding:6px 14px;font:700 13px Nunito,sans-serif;box-shadow:0 0 0 3px #fff,0 6px 14px rgba(59,42,85,.18)}
+body[data-screen=game] .plate b{font:800 17px 'Baloo 2',Nunito,sans-serif}
+body[data-screen=game] .plate .gems i{border-color:#c99a2e;border-radius:3px}
+body[data-screen=game] .plate .gems i.on{background:#f5c94a;box-shadow:0 0 6px rgba(245,201,74,.8)}
+body[data-screen=game] #mePlate{border-left:0;box-shadow:inset 5px 0 0 #4fa8e6,0 0 0 3px #fff,0 6px 14px rgba(59,42,85,.18)}
+body[data-screen=game] #oppPlate{border-left:0;top:58px;box-shadow:inset 5px 0 0 #f07aa5,0 0 0 3px #fff,0 6px 14px rgba(59,42,85,.18)}
+body[data-screen=game] #bar,body[data-screen=game] #pop,body[data-screen=game] #info,body[data-screen=game] #logwrap,body[data-screen=game] .sheet{background:rgba(255,250,242,.97);color:#3b2a55;border:0;border-radius:24px;box-shadow:0 0 0 4px #fff,0 18px 40px rgba(59,42,85,.28)}
+body[data-screen=game] #bar{padding:14px 16px}
+body[data-screen=game] #bar b,body[data-screen=game] #pop h3,body[data-screen=game] #info h3,body[data-screen=game] .sheet h2{font-family:'Baloo 2',Nunito,sans-serif;font-weight:800;color:#3b2a55}
+body[data-screen=game] #bar b{font-size:19px;line-height:1.15}
+body[data-screen=game] .sheet h2{font-size:28px}
+body[data-screen=game] .muted{opacity:1;color:#6a5a86}
+body[data-screen=game] #bar button,body[data-screen=game] #pop button,body[data-screen=game] .sheet button:not(.pc),body[data-screen=game] #info .close{border-radius:99px;font:800 16px 'Baloo 2',Nunito,sans-serif;background:#fff;color:#3b2a55;box-shadow:0 0 0 3px #fff,0 4px 0 3px #e6d8c4;min-height:42px;padding:0 18px}
+body[data-screen=game] button.go{background:linear-gradient(#ff9fc6,#f472a8)!important;color:#fff!important;text-shadow:0 1px 0 rgba(150,30,80,.35);box-shadow:0 0 0 3px #fff,0 5px 0 3px #c9497f,0 10px 20px rgba(201,73,127,.3)!important}
+body[data-screen=game] #bar button:active,body[data-screen=game] .sheet button:not(.pc):active,body[data-screen=game] #pop button:active{transform:translateY(3px)}
+body[data-screen=game] #bar button:focus-visible,body[data-screen=game] .sheet button:focus-visible,body[data-screen=game] #pop button:focus-visible{outline:3px solid #7653bd;outline-offset:4px}
+body[data-screen=game] #picker,body[data-screen=game] #choice,body[data-screen=game] #over{background:rgba(59,42,85,.35);backdrop-filter:blur(3px)}
+body[data-screen=game] .opt{background:#fff;border:0;box-shadow:0 0 0 2px #eadff5}
+body[data-screen=game] .opt:has(input:checked){box-shadow:0 0 0 3px #f5c94a;background:#fffbea}
+body[data-screen=game] .pc.on{border-color:#f5c94a;box-shadow:0 0 0 3px #fff,0 0 16px rgba(245,201,74,.8)}
+body[data-screen=game] #log li{border-bottom:1px solid rgba(118,83,189,.12)}
+body[data-screen=game] #toast{background:#fffaf2;color:#3b2a55;border:0;border-radius:99px;padding:10px 18px;font:800 15px 'Baloo 2',Nunito,sans-serif;box-shadow:0 0 0 3px #fff,0 10px 24px rgba(59,42,85,.25)}
+@media (orientation:portrait){body[data-screen=game] #oppPlate{top:56px}body[data-screen=game] #mePlate{top:56px}body[data-screen=game] #top{gap:6px;padding:8px}body[data-screen=game] #top button{padding:0 11px;font-size:14px}body[data-screen=game] #phases span{padding:3px 6px;font-size:12px}
+  body[data-screen=game] #bar{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;bottom:8px;width:calc(100vw - 20px);max-width:none;box-sizing:border-box;padding:10px 12px 10px 16px;text-align:left}
+  body[data-screen=game] #bar>b,body[data-screen=game] #bar>.muted{grid-column:1}body[data-screen=game] #bar>b{font-size:17px}body[data-screen=game] #bar>.muted{font-size:12.5px;line-height:1.3}
+  body[data-screen=game] #bar>button{grid-column:2;min-height:40px;padding:0 16px}}
 </style>
 <div id="loading" role="status" aria-live="polite">
   <div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
@@ -578,8 +618,8 @@ body.showlog #logwrap{display:block}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my0ck2ee"></script>
-<script src="assets/loading/ponies.js?v=my0ck2ee"></script>
+<script src="assets/menu/backgrounds.js?v=my0d3qx1"></script>
+<script src="assets/loading/ponies.js?v=my0d3qx1"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -675,6 +715,7 @@ body.showlog #logwrap{display:block}
         <div class="dopt"><span class="lab" id="dLevelLab">Computer level</span><div class="seg lv" id="dLevel" role="radiogroup" aria-labelledby="dLevelLab"></div><span class="blurb" id="dLevelBlurb"></span></div>
         <div class="dopt"><span class="lab" id="dRulesLab">Rules</span><div class="seg" id="dRules" role="radiogroup" aria-labelledby="dRulesLab"></div><span class="blurb" id="dRulesBlurb"></span></div>
         <div class="dopt"><span class="lab" id="dFirstLab">Who goes first</span><div class="seg" id="dFirst" role="radiogroup" aria-labelledby="dFirstLab"></div></div>
+        <div class="dopt"><span class="lab" id="dArenaLab">Arena</span><div class="seg" id="dArena" role="radiogroup" aria-labelledby="dArenaLab"></div></div>
       </div>
       <button class="dstart" id="dStart"><span>Start duel</span></button>
     </div>
@@ -690,6 +731,7 @@ body.showlog #logwrap{display:block}
         <div class="orow">
           <div class="dopt"><label class="lab" for="oName">Your name</label><input id="oName" class="oin" maxlength="20" autocomplete="nickname" placeholder="Your name"></div>
           <div class="dopt"><span class="lab" id="oRulesLab">Rules</span><div class="seg" id="oRules" role="radiogroup" aria-labelledby="oRulesLab"></div></div>
+          <div class="dopt"><span class="lab" id="oArenaLab">Arena</span><div class="seg" id="oArena" role="radiogroup" aria-labelledby="oArenaLab"></div></div>
         </div>
       </div>
       <div class="ofind">
@@ -820,6 +862,6 @@ body.showlog #logwrap{display:block}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my0ck2ee"></script>
+<script type="module" src="js/main.js?v=my0d3qx1"></script>
 </body>
 </html>

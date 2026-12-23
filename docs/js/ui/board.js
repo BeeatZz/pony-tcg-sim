@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
-// banners). Visual style here is temporary; the layout and animation hooks are what matter.
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0ck2ee';
-import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0ck2ee';
-import { boardBackdrop, PAL } from './glass.js?v=my0ck2ee';
-import { sfx } from './sfx.js?v=my0ck2ee';
+// banners). The look of the table comes from the chosen arena (arenas.js).
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0d3qx1';
+import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0d3qx1';
+import { ARENAS } from './arenas.js?v=my0d3qx1';
+import { sfx } from './sfx.js?v=my0d3qx1';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -33,16 +33,18 @@ export class Board {
       shadow: PIXI.Texture.from(shadowCanvas()),
       star: canvasTex(96, 96, x => { const g = x.createRadialGradient(48, 44, 6, 48, 48, 44); g.addColorStop(0, '#fff4c2'); g.addColorStop(1, '#e89a1c'); x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? 24 : 44; x.lineTo(48 + Math.cos(a) * rr, 50 + Math.sin(a) * rr); } x.closePath(); x.fillStyle = g; x.fill(); x.lineWidth = 5; x.strokeStyle = '#3a2c7a'; x.stroke(); }),
     };
-    // drifting motes of moonlight
+    // drifting particles: petals, sparkles or little clouds, depending on the arena
     this.motes = new PIXI.Container(); this.stage.addChildAt(this.motes, 2);
-    for (let i = 0; i < 28; i++) { const m = new PIXI.Sprite(this.T.dot); m.anchor.set(0.5); m.blendMode = 'add'; m.tint = i % 3 ? 0xfff3d6 : 0xb9a8ff; m.alpha = 0; m.seed = Math.random() * 1000; this.motes.addChild(m); }
+    this.T.petal = canvasTex(48, 48, x => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(24, 24, 20, 11, 0.5, 0, 7); x.fill(); });
+    for (let i = 0; i < 28; i++) { const m = new PIXI.Sprite(this.T.dot); m.anchor.set(0.5); m.alpha = 0; m.seed = Math.random() * 1000; this.motes.addChild(m); }
+    this.arena = ARENAS.picnic;
     this.piles = {};
     this.slotHits = [];
     this.time = 0;
     app.ticker.add(t => {
       const raw = Math.min(t.deltaMS, 50); this.time += raw / 1000;
       stepAnim(raw, this.root, this.cw / 110 || 1);
-      if (!anim.reduced && this.W) this.motes.children.forEach((m, i) => { const t = this.time * 0.03 + m.seed; m.x = ((Math.sin(m.seed) * 0.5 + 0.5) * this.W + Math.sin(t * 3 + i) * 30) % this.W; m.y = this.H - ((t * 40 * (0.5 + (i % 5) / 5)) % 1) * this.H; m.scale.set(0.12 + (i % 4) * 0.05); m.alpha = 0.25 + 0.2 * Math.sin(t * 7 + i); });
+      if (!anim.reduced && this.W) this.moveMotes();
       else this.motes.visible = false;
       for (const [iid, col] of this.highlight) { const s = this.sprites.get(iid); if (s) { s.glow.tint = col; s.glow.alpha = this.selected.has(iid) ? 1 : 0.35 + 0.3 * Math.sin(this.time * 5); } }
     });
@@ -51,6 +53,23 @@ export class Board {
     this.stage.on('globalpointermove', e => this.dragMove(e));
     this.stage.on('pointerup', e => this.dragEnd(e)); this.stage.on('pointerupoutside', e => this.dragEnd(e));
     this.stage.on('pointerdown', () => { if (this.animating) anim.speed = 5; });
+  }
+
+  setArena(a) {
+    this.arena = a || ARENAS.picnic;
+    const M = this.arena.motes;
+    this.motes.children.forEach((m, i) => { m.texture = M.mode === 'fall' ? this.T.petal : this.T.dot; m.tint = M.tints[i % M.tints.length]; m.blendMode = M.mode === 'rise' ? 'add' : 'normal'; });
+    if (this.g && this.W) this.drawZones();
+  }
+  moveMotes() {
+    const M = this.arena.motes, W = this.W, H = this.H;
+    this.motes.children.forEach((m, i) => {
+      const t = this.time * 0.03 + m.seed, sp = 0.5 + (i % 5) / 5, ph = (t * 40 * sp) % 1;
+      const baseX = (Math.sin(m.seed) * 0.5 + 0.5) * W;
+      if (M.mode === 'fall') { m.x = (baseX + Math.sin(t * 3 + i) * 40 + W) % W; m.y = ph * H; m.rotation = Math.sin(t * 4 + i) * 1.2; m.scale.set((0.14 + (i % 4) * 0.04) * M.size); m.alpha = 0.55 + 0.25 * Math.sin(t * 5 + i); }
+      else if (M.mode === 'drift') { m.x = ((baseX + t * 30 * sp * 60) % (W + 200)) - 100; m.y = ((Math.cos(m.seed) * 0.5 + 0.5) * H + Math.sin(t * 2 + i) * 12); m.scale.set((0.5 + (i % 4) * 0.25) * M.size); m.alpha = 0.35; }
+      else { m.x = (baseX + Math.sin(t * 3 + i) * 30) % W; m.y = H - ph * H; m.scale.set((0.12 + (i % 4) * 0.05) * M.size); m.alpha = 0.3 + 0.25 * Math.sin(t * 7 + i); }
+    });
   }
 
   attach(game, me) {
@@ -83,7 +102,7 @@ export class Board {
     } else {
       L.slotY = { me: UH * 0.6, opp: UH * 0.31 };
       L.storyY = { me: UH * 0.6, opp: UH * 0.31 };
-      L.handY = { me: UH - ch * 0.36, opp: ch * 0.14 };
+      L.handY = { me: UH - ch * 0.36, opp: ch * 0.02 };
       L.pileY = { me: UH * 0.83, opp: UH * 0.09 };
       L.sceneY = { me: UH * 0.6, opp: UH * 0.31 };
       L.storyX0 = cw * 0.45; L.small = 0.52;
@@ -101,34 +120,50 @@ export class Board {
   col(L) { return this.g.s.first === this.me ? L : 2 - L; }
 
   drawZones() {
-    const g = this.zoneG, L = this.L, cw = this.cw, ch = this.ch;
+    const g = this.zoneG, L = this.L, cw = this.cw, ch = this.ch, A = this.arena, sm = L.small;
     g.clear(); this.labels.removeChildren();
     const W = this.W, H = this.H;
-    const old = this.bg.texture; this.bg.texture = PIXI.Texture.from(boardBackdrop(W, H, { ...L, cw, ch })); if (old && old !== PIXI.Texture.EMPTY) old.destroy(true);
-    this.slotHits.forEach(s => s.destroy()); this.slotHits = [];
+    // the rectangles each side's spots take up, for the arena's scenery
+    const rows = {}, piles = [];
     for (const sd of ['me', 'opp']) {
-      const y = L.slotY[sd], col = hexN(sd === 'me' ? PAL.sky : PAL.rose);
+      const p0 = this.storyPos(sd, -1), p3 = this.storyPos(sd, 3), sw = cw * sm * 0.62;
+      const boxes = [
+        [L.slotX(0) - cw * 0.5, L.slotY[sd] - ch * 0.5, L.slotX(2) + cw * 0.5, L.slotY[sd] + ch * 0.5],
+        [p0.x - cw * sm * 0.55, p0.y - ch * sm * 0.56, p3.x + cw * sm * 0.55, p0.y + ch * sm * 0.56],
+        [L.sceneX[0], L.sceneY[sd] - ch * sm * 0.4, L.sceneX[1] + sw * 0.3, L.sceneY[sd] + ch * sm * 0.4],
+      ];
+      rows[sd] = { l: Math.min(...boxes.map(b => b[0])), t: Math.min(...boxes.map(b => b[1])), r: Math.max(...boxes.map(b => b[2])), b: Math.max(...boxes.map(b => b[3])) };
+      for (const kind of ['main', 'scene', 'retired']) piles.push({ x: L.pileX[kind], y: L.pileY[sd], w: cw * sm, h: ch * sm });
+    }
+    const field = { l: Math.min(rows.me.l, rows.opp.l), t: Math.min(rows.me.t, rows.opp.t), r: Math.max(rows.me.r, rows.opp.r), b: Math.max(rows.me.b, rows.opp.b) };
+    const geo = { W, H, cw, ch, field, rows, piles, mid: (L.slotY.me + L.slotY.opp) / 2, portrait: this.portrait };
+    const c = document.createElement('canvas'); c.width = Math.round(W); c.height = Math.round(H); A.draw(c.getContext('2d'), geo);
+    const old = this.bg.texture; this.bg.texture = PIXI.Texture.from(c); if (old && old !== PIXI.Texture.EMPTY) old.destroy(true);
+    this.slotHits.forEach(s => s.destroy()); this.slotHits = [];
+    const lab = (str, size) => this.text(str, size, A.label.fill, '800', A.label.stroke);
+    for (const sd of ['me', 'opp']) {
+      const y = L.slotY[sd], st = A.slot[sd];
       for (let k = 0; k < 3; k++) {
-        const sx = L.slotX(k);
-        g.roundRect(sx - cw * 0.5, y - ch * 0.5, cw, ch, cw * 0.07).fill({ color: 0x080418, alpha: 0.42 }).stroke({ width: 2, color: col, alpha: 0.5 });
+        const sx = L.slotX(k), fill = A.laneTints ? A.laneTints[this.laneOfCol(k)] : st.fill;
+        g.roundRect(sx - cw * 0.5, y - ch * 0.5, cw, ch, cw * 0.09).fill({ color: fill, alpha: st.alpha }).stroke({ width: Math.max(2, cw * 0.025), color: st.stroke, alpha: 0.75 });
         const hit = new PIXI.Container(); hit.hitArea = new PIXI.Rectangle(sx - cw * 0.55, y - ch * 0.55, cw * 1.1, ch * 1.1); hit.eventMode = 'static';
         const s2 = sd, kk = k; hit.on('pointertap', () => this.h.onSlot?.(s2 === 'me' ? this.me : 1 - this.me, this.laneOfCol(kk)));
         this.root.addChild(hit); hit.zIndex = 1; this.slotHits.push(hit);
-        if (sd === 'me') { const t = this.text(`Lane ${this.laneOfCol(k) + 1}`, cw * 0.14, 0xfff3d6); t.alpha = 0.5; t.x = sx; t.y = (L.slotY.me + L.slotY.opp) / 2 + (this.portrait ? 0 : 0); this.labels.addChild(t); }
+        if (sd === 'me') { const t = lab(`Lane ${this.laneOfCol(k) + 1}`, cw * 0.15); t.alpha = 0.8; t.x = sx; t.y = geo.mid; this.labels.addChild(t); }
       }
-      // story track: a gold path with a gem for each stage
-      const sm = L.small, p0 = this.storyPos(sd, -1), p3 = this.storyPos(sd, 3);
-      g.roundRect(p0.x - cw * sm * 0.55, p0.y - ch * sm * 0.56, p3.x - p0.x + cw * sm * 1.1, ch * sm * 1.12, cw * 0.1).fill({ color: 0x0c0826, alpha: 0.55 }).stroke({ width: 1.5, color: 0xf2c14e, alpha: 0.45 });
+      // story track: a strip with a spot for each stage
+      const p0 = this.storyPos(sd, -1), p3 = this.storyPos(sd, 3), T = A.track;
+      g.roundRect(p0.x - cw * sm * 0.55, p0.y - ch * sm * 0.56, p3.x - p0.x + cw * sm * 1.1, ch * sm * 1.12, cw * 0.1).fill({ color: T.fill, alpha: T.alpha }).stroke({ width: 2, color: T.stroke, alpha: 0.8 });
       for (let k = 0; k < 4; k++) {
         const p = this.storyPos(sd, k);
-        g.roundRect(p.x - cw * sm * 0.5, p.y - ch * sm * 0.5, cw * sm, ch * sm, 6).stroke({ width: 1, color: 0xfff3d6, alpha: 0.18 });
-        const t = this.text(['I', 'II', 'III', 'IV'][k], cw * 0.12, 0xf2c14e); t.alpha = 0.75; t.x = p.x; t.y = p.y + (sd === 'me' ? ch * sm * 0.5 + cw * 0.09 : -ch * sm * 0.5 - cw * 0.09); this.labels.addChild(t);
+        g.roundRect(p.x - cw * sm * 0.5, p.y - ch * sm * 0.5, cw * sm, ch * sm, 6).stroke({ width: 1.5, color: T.stroke, alpha: 0.45 });
+        const t = lab(['I', 'II', 'III', 'IV'][k], cw * 0.13); t.x = p.x; t.y = p.y + (sd === 'me' ? ch * sm * 0.5 + cw * 0.1 : -ch * sm * 0.5 - cw * 0.1); this.labels.addChild(t);
       }
       // piles
       for (const [kind, label] of [['main', 'Deck'], ['scene', 'Scenes'], ['retired', 'Retired']]) {
-        const px = L.pileX[kind], py = L.pileY[sd];
-        g.roundRect(px - cw * sm * 0.5, py - ch * sm * 0.5, cw * sm, ch * sm, 6).fill({ color: 0x000000, alpha: 0.3 }).stroke({ width: 1, color: 0xf2c14e, alpha: 0.3 });
-        const t = this.text(label, cw * 0.11, 0xfff3d6); t.alpha = 0.6; t.x = px; t.y = py + (sd === 'me' || !this.portrait ? 1 : -1) * (ch * sm * 0.5 + cw * 0.1); this.labels.addChild(t);
+        const px = L.pileX[kind], py = L.pileY[sd], P = A.pile;
+        g.roundRect(px - cw * sm * 0.56, py - ch * sm * 0.54, cw * sm * 1.12, ch * sm * 1.08, 8).fill({ color: P.fill, alpha: P.alpha }).stroke({ width: 2, color: P.stroke, alpha: 0.6 });
+        const t = lab(label, cw * 0.12); t.alpha = 0.9; t.x = px; t.y = py + (sd === 'me' || !this.portrait ? 1 : -1) * (ch * sm * 0.5 + cw * 0.11); this.labels.addChild(t);
       }
     }
   }
@@ -141,8 +176,8 @@ export class Board {
     return { x: x0 + (k + 1) * step, y: L.storyY[sd] };
   }
 
-  text(s, size, color = 0xffffff, weight = '700') {
-    const t = new PIXI.Text({ text: s, style: { fontFamily: 'Grandstander, Nunito, system-ui, sans-serif', fontWeight: weight, fontSize: Math.max(10, Math.round(size)), fill: color, stroke: { color: 0x14062e, width: Math.max(2, Math.round(size * 0.18)) }, align: 'center' } });
+  text(s, size, color = 0xffffff, weight = '700', stroke = 0x3b2a55) {
+    const t = new PIXI.Text({ text: s, style: { fontFamily: "'Baloo 2', Nunito, system-ui, sans-serif", fontWeight: weight, fontSize: Math.max(10, Math.round(size)), fill: color, stroke: { color: stroke, width: Math.max(2, Math.round(size * 0.2)) }, align: 'center' } });
     t.anchor.set(0.5); t.resolution = Math.min(2, devicePixelRatio || 1);
     return t;
   }
@@ -358,13 +393,14 @@ export class Board {
     const t = this.text(str, this.cw * 0.24 * size, color); t.x = x; t.y = y; t.scale.set(0.5); this.fx.addChild(t);
     tween(t.scale, { x: 1, y: 1 }, 300, 'outBack'); tween(t, { y: y - this.cw * 0.6 }, 1100, 'outCubic').then(() => t.destroy()); tween(t, { alpha: 0 }, 350, 'linear', 800);
   }
-  async banner(str, color = 0xfff3d6) {
+  async banner(str, color = 0xf5a524) {
     const h = this.cw * 0.7, y = (this.L.slotY.me + this.L.slotY.opp) / 2;
     const band = new PIXI.Graphics();
-    band.rect(0, -h / 2, this.W, h).fill({ color: 0x191338, alpha: 0.82 });
-    band.rect(0, -h / 2, this.W, 3).fill({ color: 0xf2c14e }); band.rect(0, h / 2 - 3, this.W, 3).fill({ color: 0xf2c14e });
+    band.rect(0, -h / 2, this.W, h).fill({ color, alpha: 0.9 });
+    band.rect(0, -h / 2, this.W, 4).fill({ color: 0xffffff, alpha: 0.9 }); band.rect(0, h / 2 - 4, this.W, 4).fill({ color: 0xffffff, alpha: 0.9 });
     band.y = y; band.scale.y = 0; this.fx.addChild(band);
-    const t = this.text(str, this.cw * 0.38, color, '700'); t.x = this.W / 2; t.y = y; t.alpha = 0; t.scale.set(1.4); this.fx.addChild(t);
+    const dark = ((color >> 17) & 0x7f) << 16 | ((color >> 9) & 0x7f) << 8 | ((color >> 1) & 0x7f);
+    const t = this.text(str, this.cw * 0.4, 0xffffff, '800', dark); t.x = this.W / 2; t.y = y; t.alpha = 0; t.scale.set(1.4); this.fx.addChild(t);
     await tween(band.scale, { y: 1 }, 180, 'outCubic');
     await Promise.all([tween(t, { alpha: 1 }, 200), tween(t.scale, { x: 1, y: 1 }, 260, 'outBack')]);
     await wait(420);
@@ -447,8 +483,8 @@ export class Board {
         case 'trigger': if (e.trigger === 'triumph' || e.trigger === 'enlightenment') { sfx.triumph(); if (s) { this.rays(s.x, s.y, 900, 0.7); this.floatText(s.x, s.y - this.ch * 0.35, e.trigger === 'triumph' ? 'Triumph!' : 'Enlightenment!', 0xfff3d6, 0.9); } }
           if (s) { s.glow.tint = 0xffe08a; tween(s.glow, { alpha: 1 }, 120).then(() => tween(s.glow, { alpha: 0 }, 400)); this.ring(s.x, s.y, 0xffe08a, 1.3); } await wait(200); break;
         case 'activate': if (s) { burst(this.fx, this.T.spark, s.x, s.y, 16, { colors: [0xffe08a, 0xffffff], v: 3, g: 0, unit: this.cw / 110 }); } break;
-        case 'turn': await this.syncAll(200); sfx.turn(e.player === this.me); this.h.onPhase?.(); await this.banner(e.player === this.me ? 'Your turn' : "Opponent's turn", e.player === this.me ? 0xbff3ff : 0xffc6e3); break;
-        case 'phase': this.h.onPhase?.(); if (e.phase === 'contact') { sfx.clash(); await this.banner('Contact', 0xfff3d6); } break;
+        case 'turn': await this.syncAll(200); sfx.turn(e.player === this.me); this.h.onPhase?.(); await this.banner(e.player === this.me ? 'Your turn' : "Opponent's turn", e.player === this.me ? 0x4fa8e6 : 0xf07aa5); break;
+        case 'phase': this.h.onPhase?.(); if (e.phase === 'contact') { sfx.clash(); await this.banner('Contact', 0xf5a524); } break;
         case 'lane': this.laneFlash(e.lane); await wait(160); break;
       }
     }
