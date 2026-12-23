@@ -5,8 +5,8 @@
 //
 // Tickets are kept as "earned" and "spent" totals so two devices can be merged without losing or
 // duplicating any (the larger of each total wins).
-import * as Store from './store.js?v=my0c9gd9';
-import { loadCollection } from './packs.js?v=my0c9gd9';
+import * as Store from './store.js?v=my0ck2ee';
+import { loadCollection } from './packs.js?v=my0ck2ee';
 
 export const WELCOME_PACKS = 5, DAILY_PACKS = 3;
 
