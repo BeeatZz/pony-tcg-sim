@@ -1,8 +1,8 @@
 // Daily challenge: the same challenge for everyone on a given day (it's picked from the date).
 // Each kind picks its details from a seeded random generator and says when a finished game counts.
 // Completing one gives 3 pack tickets for Journey mode.
-import * as Store from './store.js?v=mxzs6x1f';
-import * as Journey from './journey.js?v=mxzs6x1f';
+import * as Store from './store.js?v=mxzsbwtf';
+import * as Journey from './journey.js?v=mxzsbwtf';
 
 export function todayKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -69,19 +69,30 @@ export const KINDS = [
       for (const c of cards) if (c.type === 'story' && c.status === 'released') (titles[c.title] = titles[c.title] || []).push(c);
       const full = Object.entries(titles).filter(([, v]) => ['I', 'II', 'III', 'IV'].every(s => v.some(c => c.stage === s))).map(([k]) => k).sort();
       const title = pick(rng, full), set = titles[title];
-      return { title, story: ['I', 'II', 'III', 'IV'].map(s => set.find(c => c.stage === s).id), card: set.find(c => c.stage === 'IV').id };
+      return { storyTitle: title, story: ['I', 'II', 'III', 'IV'].map(s => set.find(c => c.stage === s).id), card: set.find(c => c.stage === 'IV').id };
     },
-    text: ch => `Win a game using the "${ch.title}" story.`,
-    met: (ch, r, db) => (r.deck.story || []).length === 4 && r.deck.story.every(id => (db.get(id) || {}).title === ch.title),
+    text: ch => `Win a game using the "${ch.storyTitle}" story.`,
+    met: (ch, r, db) => (r.deck.story || []).length === 4 && r.deck.story.every(id => (db.get(id) || {}).title === ch.storyTitle),
     starter: (ch, deck) => { deck.story = ch.story.slice(); },
   },
 ];
 const kindOf = ch => KINDS.find(k => k.id === ch.kind);
 
 export function daily(db, date = todayKey()) {
-  const rng = seeded('pony-sim:' + date), cards = [...db.values()];
+  // one reroll a day: a rerolled day uses a different seed
+  const rolled = rerolledToday(date);
+  const rng = seeded('pony-sim:' + date + (rolled ? ':reroll' : '')), cards = [...db.values()];
   const kind = pick(rng, KINDS);
-  return { date, kind: kind.id, title: kind.title, deckBased: kind.deckBased, ...kind.make(rng, cards) };
+  return { date, kind: kind.id, title: kind.title, deckBased: kind.deckBased, rerolled: rolled, ...kind.make(rng, cards) };
+}
+
+const rerolledToday = (date = todayKey()) => (Store.read('challenge', null) || {}).rerolled === date;
+export const canReroll = ch => !rerolledToday(ch.date) && !isDone(ch);
+export function reroll(db) {
+  const p = progress(), today = todayKey();
+  if (p.rerolled === today) return null;
+  Store.write('challenge', { ...p, rerolled: today });
+  return daily(db, today);
 }
 
 export const describe = (ch, db) => kindOf(ch).text(ch, db);
@@ -97,7 +108,7 @@ export function recordGame(ch, result, db) {
   const p = progress();
   const y = new Date(); y.setDate(y.getDate() - 1);
   const streak = p.date === todayKey(y) && p.done ? p.streak + 1 : 1;
-  Store.write('challenge', { date: ch.date, done: true, streak, best: Math.max(p.best || 0, streak) });
+  Store.write('challenge', { ...p, date: ch.date, done: true, streak, best: Math.max(p.best || 0, streak) });
   Journey.earn(Journey.DAILY_PACKS);
   return true;
 }

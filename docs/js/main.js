@@ -1,27 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=mxzs6x1f';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzs6x1f';
-import { menuBackdrop } from './ui/glass.js?v=mxzs6x1f';
-import * as Journey from './journey.js?v=mxzs6x1f';
-import * as Challenge from './challenge.js?v=mxzs6x1f';
-import { Sparkles } from './ui/sparkles.js?v=mxzs6x1f';
-import { HomeScene } from './ui/scene.js?v=mxzs6x1f';
-import { Matchmaker } from './matchmaking.js?v=mxzs6x1f';
-import { Game } from './engine/engine.js?v=mxzs6x1f';
-import { RULESETS } from './engine/rules.js?v=mxzs6x1f';
-import { chooseAction, LEVELS } from './engine/ai.js?v=mxzs6x1f';
-import { chooseActionExpert } from './engine/search.js?v=mxzs6x1f';
-import { randomSeed } from './engine/rng.js?v=mxzs6x1f';
-import { Board } from './ui/board.js?v=mxzs6x1f';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzs6x1f';
-import { PackScreen } from './ui/packopen.js?v=mxzs6x1f';
-import { wait, anim } from './ui/fx.js?v=mxzs6x1f';
-import * as Decks from './decks.js?v=mxzs6x1f';
-import * as Net from './net.js?v=mxzs6x1f';
-import * as Store from './store.js?v=mxzs6x1f';
-import * as Account from './account.js?v=mxzs6x1f';
-import { CollectionScreen } from './ui/collection.js?v=mxzs6x1f';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzs6x1f';
+import { CONFIG } from './config.js?v=mxzsbwtf';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzsbwtf';
+import { menuBackdrop } from './ui/glass.js?v=mxzsbwtf';
+import * as Journey from './journey.js?v=mxzsbwtf';
+import * as Challenge from './challenge.js?v=mxzsbwtf';
+import { Sparkles } from './ui/sparkles.js?v=mxzsbwtf';
+import { HomeScene } from './ui/scene.js?v=mxzsbwtf';
+import { Matchmaker } from './matchmaking.js?v=mxzsbwtf';
+import { Game } from './engine/engine.js?v=mxzsbwtf';
+import { RULESETS } from './engine/rules.js?v=mxzsbwtf';
+import { chooseAction, LEVELS } from './engine/ai.js?v=mxzsbwtf';
+import { chooseActionExpert } from './engine/search.js?v=mxzsbwtf';
+import { randomSeed } from './engine/rng.js?v=mxzsbwtf';
+import { Board } from './ui/board.js?v=mxzsbwtf';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzsbwtf';
+import { PackScreen } from './ui/packopen.js?v=mxzsbwtf';
+import { wait, anim } from './ui/fx.js?v=mxzsbwtf';
+import * as Decks from './decks.js?v=mxzsbwtf';
+import * as Net from './net.js?v=mxzsbwtf';
+import * as Store from './store.js?v=mxzsbwtf';
+import * as Account from './account.js?v=mxzsbwtf';
+import { CollectionScreen } from './ui/collection.js?v=mxzsbwtf';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzsbwtf';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -139,12 +139,39 @@ function renderDaily() {
     const d = Challenge.starterDeck(ch, Decks.blankDeck()); d.name = `Daily: ${ch.title}`;
     openBuilder(d); toast(`Build a 50-card deck that fits: ${Challenge.describe(ch, db)}`);
   };
+  const rr = $('dailyReroll'), canRoll = Challenge.canReroll(ch);
+  rr.hidden = done; rr.disabled = !canRoll; $('dailyRerollText').textContent = canRoll ? 'Reroll (1 left today)' : 'No rerolls left today';
+  rr.onclick = () => rerollDaily();
   $('dailyCard').onclick = () => {
     const el = $('cardModal');
     el.innerHTML = `<div class="sheet small"><img alt="" src="${esc(img.src)}"><h2>${esc(c.name)}</h2><p>${esc(bodyText(c)).replace(/\n/g, '<br>')}</p><div class="row"><button class="alt" data-a="close">Close</button></div></div>`;
     el.hidden = false; el.onclick = e => { if (e.target.dataset.a === 'close' || e.target === el) el.hidden = true; };
   };
   renderJourney();
+}
+// Reroll today's challenge once: the card flips through a few random cards like a slot machine, then lands
+async function rerollDaily() {
+  const box = $('hDaily'), card = $('dailyCard'), img = $('dailyImg'), rr = $('dailyReroll');
+  if (box.classList.contains('rolling')) return;
+  const next = Challenge.reroll(db); if (!next) return;
+  rr.disabled = true; box.classList.add('rolling'); sfx.event && sfx.event();
+  const pool = [...db.values()].filter(c => ['character', 'event', 'item'].includes(c.type) && c.status === 'released');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait2 = ms => new Promise(r => setTimeout(r, ms));
+  card.classList.add('flip');
+  for (let i = 0; i < (reduced ? 0 : 8); i++) {
+    const d = 45 + i * i * 5;                                  // slows down like a wheel (about 2 seconds)
+    card.style.transform = 'rotateY(90deg)'; await wait2(d);
+    const c = pool[Math.floor(Math.random() * pool.length)];
+    img.onerror = null; img.src = faceCanvas(c).toDataURL();
+    card.style.transform = 'rotateY(0deg)'; await wait2(d); sfx.flip && sfx.flip();
+  }
+  card.classList.remove('flip'); card.style.transform = '';
+  renderDaily();
+  card.classList.remove('landed'); void card.offsetWidth; card.classList.add('landed');
+  sparkles && sparkles.burst(card.getBoundingClientRect(), 40);
+  sfx.triumph && sfx.triumph();
+  await wait2(150); box.classList.remove('rolling');
 }
 function renderJourney() {
   const on = Journey.isOn(), t = Journey.tickets();

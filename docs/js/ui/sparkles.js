@@ -31,6 +31,16 @@ export class Sparkles {
     }
     if (this.em.length > 160) this.em.splice(0, this.em.length - 160);
   }
+  // a quick shower of sparkles from a box on screen (used when the daily challenge is rerolled)
+  burst(r, n = 36) {
+    for (let i = 0; i < n; i++) {
+      const s = this.spawn(false), edge = Math.random();
+      s.x = (r.left + Math.random() * r.width) / this.W; s.y = (r.top + (edge < 0.5 ? Math.random() * r.height : r.height * 0.5)) / this.H;
+      s.v = 0.08 + Math.random() * 0.12; s.s = 3 + Math.random() * 4; s.life = 0; s.max = 0.8 + Math.random() * 0.9; s.kind = Math.random() < 0.6 ? 'spark' : 'heart';
+      this.em.push(s);
+    }
+    if (!this.run) this.start();
+  }
   draw(dt) {
     const x = this.x, W = this.W, H = this.H; x.clearRect(0, 0, W, H);
     this.emit(dt);
