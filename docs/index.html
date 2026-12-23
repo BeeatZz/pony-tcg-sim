@@ -82,6 +82,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .logo h1{margin:0;white-space:nowrap;font:800 clamp(48px,6vw,84px)/.95 var(--h-display);letter-spacing:-.01em;
   background:var(--rainbow);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 3px 0 #fff) drop-shadow(0 5px 0 rgba(118,83,189,.35));animation:rbshift 10s linear infinite}
+/* the title's letters bob in a wave; each letter carries its own slice of the shared rainbow */
+@property --rb{syntax:'<number>';inherits:true;initial-value:0}
+#home .logo h1.wave{background:none;animation:rbrun 10s linear infinite}
+#home .logo h1.wave span{display:inline-block;white-space:pre;color:transparent;background:var(--rainbow);-webkit-background-clip:text;background-clip:text;
+  background-size:calc(var(--tw,600px) * 2) 100%;background-position:calc(var(--rb) * var(--tw,600px) * -2 - var(--ox,0px)) 0;
+  animation:lwave 2.2s ease-in-out infinite;animation-delay:calc(var(--i) * -.13s)}
+@keyframes rbrun{to{--rb:1}}
+@keyframes lwave{0%,100%{transform:translateY(0)}50%{transform:translateY(-.14em)}}
 #home .logo p{margin:4px 0 0;font:700 15px Nunito,system-ui,sans-serif;color:var(--h-ink2)}
 @keyframes rbshift{to{background-position:200% 0}}
 #home nav{display:flex;flex-direction:column;gap:2px;margin-top:clamp(20px,6vh,56px)}
@@ -188,7 +196,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   #home .dgo:hover,#home .dgo:focus-visible{transform:none}
   #home .credit{position:static;margin:0 auto 14px;text-align:center;max-width:92%}
 }
-@media (prefers-reduced-motion:reduce){#home .logo h1,#home .dcard::after{animation:none}}
+@media (prefers-reduced-motion:reduce){#home .logo h1,#home .logo h1.wave span,#home .dcard::after{animation:none}}
 /* Play hub: replaces the menu and the challenge inside the home screen */
 #home .side,#home .daily{transition:opacity .28s ease,transform .32s ease}
 #home.play .side{opacity:0;transform:translateX(-60px);pointer-events:none}
@@ -661,8 +669,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my0n6aa9"></script>
-<script src="assets/loading/ponies.js?v=my0n6aa9"></script>
+<script src="assets/menu/backgrounds.js?v=my0nof0h"></script>
+<script src="assets/loading/ponies.js?v=my0nof0h"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -705,7 +713,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <div class="bgimg" id="homeBg" hidden></div>
   <canvas id="homeSparkles" aria-hidden="true"></canvas>
   <div class="side">
-    <div class="logo"><h1>Pony Sim</h1><p>A fan-made simulator for the My Little Pony card game</p></div>
+    <div class="logo"><h1 class="wave" aria-label="Pony Sim"><span aria-hidden="true" style="--i:0">P</span><span aria-hidden="true" style="--i:1">o</span><span aria-hidden="true" style="--i:2">n</span><span aria-hidden="true" style="--i:3">y</span><span aria-hidden="true" style="--i:4"> </span><span aria-hidden="true" style="--i:5">S</span><span aria-hidden="true" style="--i:6">i</span><span aria-hidden="true" style="--i:7">m</span></h1><p>A fan-made simulator for the My Little Pony card game</p></div>
     <nav aria-label="Main menu">
       <button id="hPlay" class="big"><span class="t">Play</span><span class="d">Duel the computer or play online</span></button>
       <button id="hDecks"><span class="t">Decks</span><span class="d">Build and edit your decks</span></button>
@@ -910,6 +918,15 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my0n6aa9"></script>
+<script type="module" src="js/main.js?v=my0nof0h"></script>
+<script>
+// line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
+(function () {
+  const h = document.querySelector('#home .logo h1.wave'); if (!h) return;
+  const fit = () => { const k = [...h.children], x0 = k[0].getBoundingClientRect().left, w = k[k.length - 1].getBoundingClientRect().right - x0; if (!w) return; h.style.setProperty('--tw', w + 'px'); for (const s of k) s.style.setProperty('--ox', (s.getBoundingClientRect().left - x0) + 'px'); };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(fit); addEventListener('resize', fit);
+  new MutationObserver(fit).observe(document.getElementById('home'), { attributes: true, attributeFilter: ['hidden'] });
+})();
+</script>
 </body>
 </html>

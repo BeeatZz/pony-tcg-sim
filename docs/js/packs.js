@@ -2,7 +2,7 @@
 // Pull rates follow Kayou's published production ratios: SD01 boosters and BP01/BP02 booster boxes.
 // BP03 and BP04 have only released in Chinese without published English ratios, so they use BP01's.
 
-import * as Store from './store.js?v=my0n6aa9';
+import * as Store from './store.js?v=my0nof0h';
 
 export const PRODUCTS = [
   { set: 'SD01', name: 'Friendships Begin', color: [0xff8fd0, 0x9b6bff] },
