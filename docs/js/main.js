@@ -2,6 +2,7 @@
 import { CONFIG } from './config.js';
 import { sfx, isMuted, setMuted } from './ui/sfx.js';
 import { menuBackdrop } from './ui/glass.js';
+import { HomeScene } from './ui/scene.js';
 import { Matchmaker } from './matchmaking.js';
 import { Game } from './engine/engine.js';
 import { RULESETS } from './engine/rules.js';
@@ -66,14 +67,32 @@ async function boot() {
   setInterval(() => ($('fps').textContent = Math.round(app.ticker.FPS) + ' fps'), 600);
   packs = new PackScreen(app, { db, pools, backCanvas, toast,
     setBoardVisible: v => { for (const k of ['bg', 'zoneG', 'labels', 'root', 'fx']) board[k].visible = v; },
-    onClose: () => showMenu(), onCollection: () => collection.open('packs') });
-  collection = new CollectionScreen({ db, starters: decks, toast, onClose: () => showMenu(), savedDecks: () => Decks.loadSaved() });
-  Account.onChange((u, status) => { updateAcctLine(status); if (status === 'synced' && !$('menu').hidden) showMenu(); });
+    onClose: () => showHome(), onCollection: () => collection.open('packs') });
+  collection = new CollectionScreen({ db, starters: decks, toast, onClose: () => showHome(), savedDecks: () => Decks.loadSaved() });
+  Account.onChange((u, status) => { updateAcctLine(status); if (status === 'synced' && !$('menu').hidden) showMenu(); if (!$('home').hidden) showHome(); });
   Account.init();
-  initDeckBuilder({ db, starters: decks, toast, onPlay: d => { $('builder').hidden = true; showMenu(d.id); startGame(); }, onClose: () => { $('builder').hidden = true; showMenu(); } });
+  initDeckBuilder({ db, starters: decks, toast, onPlay: d => { $('builder').hidden = true; showMenu(d.id); startGame(); }, onClose: () => { $('builder').hidden = true; showHome(); } });
   $('loading').hidden = true;
-  showMenu();
+  homeScene = new HomeScene($('homeScene'));
+  showHome();
 }
+
+/* ---------- home ---------- */
+let homeScene = null;
+function showHome() {
+  for (const id of ['menu', 'over', 'builder', 'online', 'collection', 'packs']) $(id).hidden = true;
+  $('home').hidden = false; document.body.dataset.screen = 'home';
+  const u = Account.current();
+  $('hWho').textContent = u ? (u.isAnonymous ? 'Guest account' : (u.displayName || u.email)) : (Store.read('name', '') || 'Guest');
+  $('hCredit').textContent = CONFIG.credit;
+  homeScene && homeScene.start();
+}
+function leaveHome() { $('home').hidden = true; homeScene && homeScene.stop(); }
+$('hPlay').onclick = () => { leaveHome(); showMenu(); };
+$('hDecks').onclick = () => { leaveHome(); openBuilder(); };
+$('hPacks').onclick = () => { leaveHome(); packs.showPicker(); };
+$('hCollection').onclick = () => { leaveHome(); collection.open('real'); };
+$('hSettings').onclick = () => { leaveHome(); collection.open('account'); };
 
 /* ---------- new game screen ---------- */
 function allDecks() { return [...decks, ...Decks.loadSaved().filter(d => !Decks.validate(d, db).length)]; }
@@ -89,7 +108,7 @@ function showMenu(pickId) {
   const lv = $('level').value || Store.read('level', 'normal');
   $('level').innerHTML = LEVELS.map(l => `<option value="${l.id}">${esc(l.name)}: ${esc(l.blurb)}</option>`).join(''); $('level').value = LEVELS.some(l => l.id === lv) ? lv : 'normal';
   $('rules').innerHTML = Object.values(RULESETS).map(r => `<label class="opt"><input type="radio" name="rules" value="${r.id}" ${r.id === prevRules ? 'checked' : ''}><span><b>${esc(r.name)}</b><small>${esc(r.blurb)}</small></span></label>`).join('');
-  $('menu').hidden = false; $('over').hidden = true; updateAcctLine();
+  leaveHome(); $('menu').hidden = false; $('over').hidden = true; updateAcctLine();
   document.body.dataset.screen = 'menu';
 }
 
@@ -359,7 +378,8 @@ function showOver() {
 $('start').onclick = startGame;
 $('openBuilder').onclick = () => { $('menu').hidden = true; openBuilder(); };
 $('openPacks').onclick = () => { $('menu').hidden = true; packs.showPicker(); };
-$('menuBtn').onclick = () => { if (confirmLeave()) { if (net) net.ch.send({ t: 'concede' }); leaveNet(); game = null; pending = null; closePicker(); setBar(''); showMenu(); } };
+$('menuBtn').onclick = () => { if (confirmLeave()) { if (net) net.ch.send({ t: 'concede' }); leaveNet(); game = null; pending = null; closePicker(); setBar(''); showHome(); } };
+$('menuHome').onclick = () => { $('menu').hidden = true; showHome(); };
 $('concedeBtn').onclick = () => { if (!net || !game || game.s.winner != null) return; net.ch.send({ t: 'concede' }); game.concede(ME, 'You conceded'); pending && pending.resolve && (pending = null); run(); };
 function confirmLeave() { return true; }
 $('logBtn').onclick = () => document.body.classList.toggle('showlog');

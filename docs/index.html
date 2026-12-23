@@ -6,7 +6,7 @@
 <title>Pony TCG simulator</title>
 <meta name="claude:search" content="A fan-made simulator for the Kayou My Little Pony trading card game. Pick a starter deck and a rule set, then duel a computer opponent on an animated board with lanes, story stages, plans, scenes and inspiration boosts. Works like digital card games such as Master Duel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Grandstander:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#fff3d6;--gold:#f2c14e;--night:#191338;--pane:#3a2c7a;--sky:#5fd3e6;--rose:#f06aa8;--panel:rgba(25,19,56,.94);--line:rgba(242,193,78,.28);--display:Grandstander,Nunito,system-ui,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -28,8 +28,30 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <style>
 #stage{position:fixed;inset:0}
 #loading{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#191338;font:700 20px var(--display)}
+/* ---------- Home (new bright theme) ---------- */
+#home{--h-ink:#3b2a55;--h-ink2:#6a5a86;--h-cream:#fffaf2;--h-lav:#8e6ccf;--h-lav2:#7653bd;--h-pink:#f49ac2;--h-display:'Baloo 2',Nunito,system-ui,sans-serif;
+  position:fixed;inset:0;z-index:10;color:var(--h-ink);display:flex;flex-direction:column;align-items:center;padding:clamp(28px,9vh,90px) 20px 20px;overflow:auto;touch-action:pan-y}
+#homeScene{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block}
+#home .logo{text-align:center;margin-bottom:clamp(20px,6vh,56px)}
+#home .logo h1{margin:0;font:800 clamp(56px,13vw,112px)/.9 var(--h-display);letter-spacing:-.01em;color:#fff;
+  -webkit-text-stroke:clamp(3px,.8vw,6px) var(--h-lav2);paint-order:stroke fill;text-shadow:0 6px 0 rgba(118,83,189,.25),0 14px 30px rgba(59,42,85,.18)}
+#home .logo p{margin:6px 0 0;font:700 clamp(15px,2.4vw,19px) var(--h-display);color:var(--h-ink2)}
+#home nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(420px,100%)}
+#home nav button{font:700 19px var(--h-display);min-height:58px;border-radius:18px;background:var(--h-cream);color:var(--h-ink);
+  box-shadow:0 4px 0 #d9cde6,0 10px 24px rgba(59,42,85,.12);display:flex;align-items:center;justify-content:center;gap:10px}
+#home nav button:hover{transform:translateY(-2px);filter:none;box-shadow:0 6px 0 #d9cde6,0 14px 28px rgba(59,42,85,.16)}
+#home nav button:active{transform:translateY(2px);box-shadow:0 2px 0 #d9cde6,0 6px 16px rgba(59,42,85,.12)}
+#home nav button.play{grid-column:1/-1;min-height:72px;font-size:28px;background:linear-gradient(#a184e0,var(--h-lav));color:#fff;box-shadow:0 5px 0 var(--h-lav2),0 14px 30px rgba(118,83,189,.35)}
+#home nav button.play:hover{box-shadow:0 7px 0 var(--h-lav2),0 18px 34px rgba(118,83,189,.4)}
+#home nav button svg{width:22px;height:22px;flex:none}
+#home nav button:focus-visible{outline:3px solid var(--h-lav2);outline-offset:3px}
+#home .foot{margin-top:auto;padding-top:24px;width:100%;display:flex;justify-content:space-between;gap:12px;align-items:flex-end;font-size:12px;color:var(--h-ink2)}
+#home .who{background:rgba(255,250,242,.8);border-radius:99px;padding:6px 12px;font-weight:700;font-size:13px;color:var(--h-ink)}
+#home .credit{max-width:420px;text-align:right;opacity:.8}
+@media (max-width:520px){#home .foot{flex-direction:column;align-items:center}#home .credit{text-align:center}}
+body[data-screen=home] #top{display:none}
 #menuBg{position:fixed;inset:0;z-index:8;width:100%;height:100%;display:block}
-body[data-screen=game] #menuBg,body[data-screen=packs] #menuBg{display:none}
+body[data-screen=game] #menuBg,body[data-screen=packs] #menuBg,body[data-screen=home] #menuBg,body[data-screen=loading] #menuBg{display:none}
 #top{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:8px 10px;z-index:5;pointer-events:none;font-size:13px}
 #top>*{pointer-events:auto}
 #top button{min-height:34px;font-size:13px;padding:0 10px;background:rgba(25,19,56,.75);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
@@ -201,6 +223,18 @@ body.showlog #logwrap{display:block}
 </style>
 <div id="loading"><p id="loadmsg">Loading…</p></div>
 <canvas id="menuBg" aria-hidden="true"></canvas>
+<div id="home" hidden>
+  <canvas id="homeScene" aria-hidden="true"></canvas>
+  <div class="logo"><h1>Pony TCG</h1><p>A fan-made simulator for the My Little Pony card game</p></div>
+  <nav aria-label="Main menu">
+    <button class="play" id="hPlay">Play</button>
+    <button id="hDecks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="3" width="12" height="16" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h10"/></svg>Decks</button>
+    <button id="hPacks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12l-1 4 1 4-1 4 1 4H6l1-4-1-4 1-4z"/></svg>Packs</button>
+    <button id="hCollection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Collection</button>
+    <button id="hSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
+  </nav>
+  <div class="foot"><span class="who" id="hWho">Guest</span><span class="credit" id="hCredit"></span></div>
+</div>
 <div id="stage"></div>
 <header id="top">
   <button id="menuBtn" class="ingame">Menu</button>
@@ -226,8 +260,8 @@ body.showlog #logwrap{display:block}
 <div id="choice" hidden></div>
 <div id="menu" hidden>
   <div class="sheet">
-    <h1>Pony TCG</h1>
-    <p class="sub">New game</p>
+    <div class="row" style="margin:0 0 10px"><button class="alt" id="menuHome">Back</button></div>
+    <h1>New game</h1>
     <p class="muted">Duel the computer with a starter deck or one you built.</p>
     <div class="two">
       <div><label class="f" for="mydeck">Your deck</label><select id="mydeck"></select></div>
