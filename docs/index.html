@@ -268,12 +268,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .lobby.searching .ome{pointer-events:none;opacity:.6;transition:opacity .3s}
 #home .otimer{margin:0;min-height:1.2em;font:800 22px var(--h-display);color:var(--h-ink2)}
 #home .dstart.small{padding:10px 26px 12px}#home .dstart.small span{font-size:clamp(22px,2vw,28px)}
-#home .ostop{all:unset;cursor:var(--hand);display:inline-flex;align-items:center;gap:10px;padding:12px 28px 14px;border-radius:99px;background:linear-gradient(#fffaf2,#f1e7f8);box-shadow:0 0 0 5px #fff,0 6px 0 5px #cbb6e6,0 14px 26px rgba(59,42,85,.22);transition:transform .15s}
+#home .ostop{all:unset;cursor:var(--hand);display:inline-flex;align-items:center;gap:10px;padding:12px 28px 14px;border-radius:99px;background:linear-gradient(#ff6b6b,#e0303f);box-shadow:0 0 0 5px #fff,0 6px 0 5px #a81d2b,0 14px 26px rgba(168,29,43,.35);transition:transform .15s}
 #home .ostop[hidden]{display:none}
-#home .ostop svg{width:22px;height:22px;fill:#8e6ccf}
-#home .ostop span{font:800 clamp(24px,2.2vw,30px)/1 var(--h-display);color:var(--h-ink)}
+#home .ostop svg{width:22px;height:22px;fill:#fff}
+#home .ostop span{font:800 clamp(24px,2.2vw,30px)/1 var(--h-display);color:#fff;text-shadow:0 2px 0 rgba(120,10,20,.35)}
 #home .ostop:hover,#home .ostop:focus-visible{transform:translateY(-3px) scale(1.03)}
-#home .ostop:active{transform:translateY(4px);box-shadow:0 0 0 5px #fff,0 2px 0 5px #cbb6e6,0 8px 16px rgba(59,42,85,.2)}
+#home .ostop:active{transform:translateY(4px);box-shadow:0 0 0 5px #fff,0 2px 0 5px #a81d2b,0 8px 16px rgba(168,29,43,.3)}
 #home .ostop:focus-visible{outline:3px solid var(--h-lav2);outline-offset:8px}
 #home .ofriend{align-items:stretch;gap:clamp(14px,2vw,28px);flex-wrap:wrap;justify-content:center;max-width:720px}
 #home .ocard{flex:1;min-width:240px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:24px 22px;border-radius:28px;background:rgba(255,250,242,.94);box-shadow:0 0 0 5px #fff,0 16px 34px rgba(59,42,85,.18)}
@@ -564,8 +564,8 @@ body.showlog #logwrap{display:block}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my0bpwt2"></script>
-<script src="assets/loading/ponies.js?v=my0bpwt2"></script>
+<script src="assets/menu/backgrounds.js?v=my0by7jl"></script>
+<script src="assets/loading/ponies.js?v=my0by7jl"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -674,7 +674,7 @@ body.showlog #logwrap{display:block}
         <button class="deckbox" id="oDeck" aria-label="Choose your deck"><span class="art"><img alt=""></span></button>
         <div class="dpick"><button class="arr" id="oPrev" aria-label="Previous deck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="dname" id="oDeckName"></span><button class="arr" id="oNext" aria-label="Next deck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
         <div class="orow">
-          <div class="dopt"><label class="lab" for="oName">Your name</label><input id="oName" class="oin" maxlength="20" autocomplete="nickname" placeholder="Player"></div>
+          <div class="dopt"><label class="lab" for="oName">Your name</label><input id="oName" class="oin" maxlength="20" autocomplete="nickname" placeholder="Your name"></div>
           <div class="dopt"><span class="lab" id="oRulesLab">Rules</span><div class="seg" id="oRules" role="radiogroup" aria-labelledby="oRulesLab"></div></div>
         </div>
       </div>
@@ -806,6 +806,6 @@ body.showlog #logwrap{display:block}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my0bpwt2"></script>
+<script type="module" src="js/main.js?v=my0by7jl"></script>
 </body>
 </html>

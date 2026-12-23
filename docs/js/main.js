@@ -1,27 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0bpwt2';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0bpwt2';
-import { menuBackdrop } from './ui/glass.js?v=my0bpwt2';
-import * as Journey from './journey.js?v=my0bpwt2';
-import * as Challenge from './challenge.js?v=my0bpwt2';
-import { Sparkles } from './ui/sparkles.js?v=my0bpwt2';
-import { HomeScene } from './ui/scene.js?v=my0bpwt2';
-import { Matchmaker } from './matchmaking.js?v=my0bpwt2';
-import { Game } from './engine/engine.js?v=my0bpwt2';
-import { RULESETS } from './engine/rules.js?v=my0bpwt2';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0bpwt2';
-import { chooseActionExpert } from './engine/search.js?v=my0bpwt2';
-import { randomSeed } from './engine/rng.js?v=my0bpwt2';
-import { Board } from './ui/board.js?v=my0bpwt2';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0bpwt2';
-import { PackScreen } from './ui/packopen.js?v=my0bpwt2';
-import { wait, anim } from './ui/fx.js?v=my0bpwt2';
-import * as Decks from './decks.js?v=my0bpwt2';
-import * as Net from './net.js?v=my0bpwt2';
-import * as Store from './store.js?v=my0bpwt2';
-import * as Account from './account.js?v=my0bpwt2';
-import { CollectionScreen } from './ui/collection.js?v=my0bpwt2';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0bpwt2';
+import { CONFIG } from './config.js?v=my0by7jl';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0by7jl';
+import { menuBackdrop } from './ui/glass.js?v=my0by7jl';
+import * as Journey from './journey.js?v=my0by7jl';
+import * as Challenge from './challenge.js?v=my0by7jl';
+import { Sparkles } from './ui/sparkles.js?v=my0by7jl';
+import { HomeScene } from './ui/scene.js?v=my0by7jl';
+import { Matchmaker } from './matchmaking.js?v=my0by7jl';
+import { Game } from './engine/engine.js?v=my0by7jl';
+import { RULESETS } from './engine/rules.js?v=my0by7jl';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0by7jl';
+import { chooseActionExpert } from './engine/search.js?v=my0by7jl';
+import { randomSeed } from './engine/rng.js?v=my0by7jl';
+import { Board } from './ui/board.js?v=my0by7jl';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0by7jl';
+import { PackScreen } from './ui/packopen.js?v=my0by7jl';
+import { wait, anim } from './ui/fx.js?v=my0by7jl';
+import * as Decks from './decks.js?v=my0by7jl';
+import * as Net from './net.js?v=my0by7jl';
+import * as Store from './store.js?v=my0by7jl';
+import * as Account from './account.js?v=my0by7jl';
+import { CollectionScreen } from './ui/collection.js?v=my0by7jl';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0by7jl';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -710,12 +710,17 @@ function showOnline() {
   $('onDeck').innerHTML = opts; $('onDeck').querySelector('option[value=random]')?.remove();
   $('onDeck').value = $('mydeck').value; if (!$('onDeck').value) $('onDeck').selectedIndex = 0;
   $('onRules').innerHTML = Object.values(RULESETS).map(r => `<label class="opt"><input type="radio" name="onrules" value="${r.id}" ${r.id === 'v1.3' ? 'checked' : ''}><span><b>${esc(r.name)}</b></span></label>`).join('');
-  const acct = Account.current();
-  $('onName').value = Store.read('name', '') || (acct && !acct.isAnonymous && acct.displayName ? acct.displayName.split(' ')[0] : '');
+  if (!Store.read('name', '')) Store.write('name', randomPonyName());
+  $('onName').value = Store.read('name', '');
   let embedded = false; try { embedded = window.top !== window; } catch (e) { embedded = true; }
   $('embedNote').hidden = !embedded;
   netStatus(''); $('menu').hidden = true; $('online').hidden = false; document.body.dataset.screen = 'online';
 }
+// A new player's name until they choose one: a pony-themed word and a number from 10 to 99
+const PONY_NAMES = ['Sparklehoof', 'Cupcake', 'Stardust', 'Cloudhopper', 'Sunbeam', 'Applecrisp', 'Moonpetal', 'Rainbowtail', 'Glitterwing',
+  'Harmony', 'Lullaby', 'Bubblemane', 'Honeydrop', 'Starflower', 'Muffin', 'Skydancer', 'Cottoncandy', 'Daisyhoof', 'Twinkle', 'Gemfinder',
+  'Breezy', 'Sugarcube', 'Thunderhoof', 'Snowflake', 'Pinwheel', 'Buttercup', 'Mintleaf', 'Cherrypop', 'Bluebell', 'Tiddlywinks'];
+function randomPonyName() { return PONY_NAMES[Math.floor(Math.random() * PONY_NAMES.length)] + (10 + Math.floor(Math.random() * 90)); }
 function netStatus(t) { $('onStatus').textContent = t; $('oStatus').textContent = t; }
 function setRoomCode(code) {
   $('onCode').textContent = code;
@@ -771,7 +776,7 @@ $('oJoinCode').onkeydown = e => { if (e.key === 'Enter') $('oJoin').click(); };
 $('oCopy').onclick = async () => { const c = $('onCode').textContent; try { await navigator.clipboard.writeText(c); netStatus('Code copied. Send it to your friend; this room stays open until they join.'); } catch (e) { netStatus(`Your code is ${c}. Send it to your friend.`); } };
 $('oBack').onclick = () => { leaveNet(); setRoomCode(''); hideLobby(); showPlay(); };
 var searchTimer = null;
-const myName = () => { const n = $('onName').value.trim().slice(0, 20) || 'Player'; Store.write('name', n); return n; };
+const myName = () => { const n = $('onName').value.trim().slice(0, 20) || randomPonyName(); Store.write('name', n); return n; };
 const pickedDeck = () => allDecks().find(d => d.id === $('onDeck').value);
 const transport = () => document.querySelector('input[name=ontr]:checked').value;
 
