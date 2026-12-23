@@ -1,27 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0b35b2';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0b35b2';
-import { menuBackdrop } from './ui/glass.js?v=my0b35b2';
-import * as Journey from './journey.js?v=my0b35b2';
-import * as Challenge from './challenge.js?v=my0b35b2';
-import { Sparkles } from './ui/sparkles.js?v=my0b35b2';
-import { HomeScene } from './ui/scene.js?v=my0b35b2';
-import { Matchmaker } from './matchmaking.js?v=my0b35b2';
-import { Game } from './engine/engine.js?v=my0b35b2';
-import { RULESETS } from './engine/rules.js?v=my0b35b2';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0b35b2';
-import { chooseActionExpert } from './engine/search.js?v=my0b35b2';
-import { randomSeed } from './engine/rng.js?v=my0b35b2';
-import { Board } from './ui/board.js?v=my0b35b2';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0b35b2';
-import { PackScreen } from './ui/packopen.js?v=my0b35b2';
-import { wait, anim } from './ui/fx.js?v=my0b35b2';
-import * as Decks from './decks.js?v=my0b35b2';
-import * as Net from './net.js?v=my0b35b2';
-import * as Store from './store.js?v=my0b35b2';
-import * as Account from './account.js?v=my0b35b2';
-import { CollectionScreen } from './ui/collection.js?v=my0b35b2';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0b35b2';
+import { CONFIG } from './config.js?v=my0b84jd';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0b84jd';
+import { menuBackdrop } from './ui/glass.js?v=my0b84jd';
+import * as Journey from './journey.js?v=my0b84jd';
+import * as Challenge from './challenge.js?v=my0b84jd';
+import { Sparkles } from './ui/sparkles.js?v=my0b84jd';
+import { HomeScene } from './ui/scene.js?v=my0b84jd';
+import { Matchmaker } from './matchmaking.js?v=my0b84jd';
+import { Game } from './engine/engine.js?v=my0b84jd';
+import { RULESETS } from './engine/rules.js?v=my0b84jd';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0b84jd';
+import { chooseActionExpert } from './engine/search.js?v=my0b84jd';
+import { randomSeed } from './engine/rng.js?v=my0b84jd';
+import { Board } from './ui/board.js?v=my0b84jd';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0b84jd';
+import { PackScreen } from './ui/packopen.js?v=my0b84jd';
+import { wait, anim } from './ui/fx.js?v=my0b84jd';
+import * as Decks from './decks.js?v=my0b84jd';
+import * as Net from './net.js?v=my0b84jd';
+import * as Store from './store.js?v=my0b84jd';
+import * as Account from './account.js?v=my0b84jd';
+import { CollectionScreen } from './ui/collection.js?v=my0b84jd';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0b84jd';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -283,7 +283,7 @@ function saveDuelPrefs() {
 }
 const RANDOM_DECK = { id: 'random', name: 'Random deck' };
 // Where to frame each deck's picture: focus point (percent) and zoom. A built deck may carry its own `art`.
-const STARTER_ART = { 'sd01-twilight': { x: 56, y: 46 }, 'sd01-fluttershy': { x: 50, y: 46 }, 'sd01-pinkie': { x: 60, y: 46 }, 'sd01-applejack': { x: 60, y: 46 }, 'sd01-rainbow': { x: 50, y: 46 }, 'sd01-rarity': { x: 52, y: 50 } };
+const STARTER_ART = { 'sd01-twilight': { x: 56, y: 60, zoom: 1.75 }, 'sd01-fluttershy': { x: 50, y: 46 }, 'sd01-pinkie': { x: 60, y: 46 }, 'sd01-applejack': { x: 60, y: 46 }, 'sd01-rainbow': { x: 50, y: 46 }, 'sd01-rarity': { x: 52, y: 50 } };
 function deckArt(img, deck) {
   img.classList.toggle('back', deck.id === 'random');
   const f = deck.art || STARTER_ART[deck.id];
