@@ -1,27 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=mxzu1abt';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzu1abt';
-import { menuBackdrop } from './ui/glass.js?v=mxzu1abt';
-import * as Journey from './journey.js?v=mxzu1abt';
-import * as Challenge from './challenge.js?v=mxzu1abt';
-import { Sparkles } from './ui/sparkles.js?v=mxzu1abt';
-import { HomeScene } from './ui/scene.js?v=mxzu1abt';
-import { Matchmaker } from './matchmaking.js?v=mxzu1abt';
-import { Game } from './engine/engine.js?v=mxzu1abt';
-import { RULESETS } from './engine/rules.js?v=mxzu1abt';
-import { chooseAction, LEVELS } from './engine/ai.js?v=mxzu1abt';
-import { chooseActionExpert } from './engine/search.js?v=mxzu1abt';
-import { randomSeed } from './engine/rng.js?v=mxzu1abt';
-import { Board } from './ui/board.js?v=mxzu1abt';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzu1abt';
-import { PackScreen } from './ui/packopen.js?v=mxzu1abt';
-import { wait, anim } from './ui/fx.js?v=mxzu1abt';
-import * as Decks from './decks.js?v=mxzu1abt';
-import * as Net from './net.js?v=mxzu1abt';
-import * as Store from './store.js?v=mxzu1abt';
-import * as Account from './account.js?v=mxzu1abt';
-import { CollectionScreen } from './ui/collection.js?v=mxzu1abt';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzu1abt';
+import { CONFIG } from './config.js?v=mxzubc84';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzubc84';
+import { menuBackdrop } from './ui/glass.js?v=mxzubc84';
+import * as Journey from './journey.js?v=mxzubc84';
+import * as Challenge from './challenge.js?v=mxzubc84';
+import { Sparkles } from './ui/sparkles.js?v=mxzubc84';
+import { HomeScene } from './ui/scene.js?v=mxzubc84';
+import { Matchmaker } from './matchmaking.js?v=mxzubc84';
+import { Game } from './engine/engine.js?v=mxzubc84';
+import { RULESETS } from './engine/rules.js?v=mxzubc84';
+import { chooseAction, LEVELS } from './engine/ai.js?v=mxzubc84';
+import { chooseActionExpert } from './engine/search.js?v=mxzubc84';
+import { randomSeed } from './engine/rng.js?v=mxzubc84';
+import { Board } from './ui/board.js?v=mxzubc84';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzubc84';
+import { PackScreen } from './ui/packopen.js?v=mxzubc84';
+import { wait, anim } from './ui/fx.js?v=mxzubc84';
+import * as Decks from './decks.js?v=mxzubc84';
+import * as Net from './net.js?v=mxzubc84';
+import * as Store from './store.js?v=mxzubc84';
+import * as Account from './account.js?v=mxzubc84';
+import { CollectionScreen } from './ui/collection.js?v=mxzubc84';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzubc84';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -104,14 +104,19 @@ async function boot() {
     setBoardVisible: v => { for (const k of ['bg', 'zoneG', 'labels', 'root', 'fx']) board[k].visible = v; },
     onClose: () => showHome(), onCollection: () => collection.open('packs') });
   collection = new CollectionScreen({ db, starters: decks, toast, onClose: () => showHome(), savedDecks: () => Decks.loadSaved() });
-  Account.onChange((u, status) => { updateAcctLine(status); if (status === 'synced' && !$('menu').hidden) showMenu(); if (!$('home').hidden) showHome(); });
+  Account.onChange((u, status) => { updateAcctLine(status); if (status === 'synced' && $('home').classList.contains('duel')) showMenu(); if (!$('home').hidden) showHome(); });
   Account.init();
-  initDeckBuilder({ db, starters: decks, toast, onPlay: d => { $('builder').hidden = true; showMenu(d.id); startGame(); }, onClose: () => { $('builder').hidden = true; showHome(); } });
+  initDeckBuilder({ db, starters: decks, toast, onPlay: d => { $('builder').hidden = true; fillMenu(d.id); startGame(); }, onClose: () => { $('builder').hidden = true; showHome(); } });
   homeScene = new HomeScene($('homeScene'));
   sparkles = new Sparkles($('homeSparkles'));
   // sparkles also drift off the title text, today's challenge title, and whichever option is under the pointer
   sparkles.emitters = () => {
     const out = [], add = (el, rate) => { if (el && el.offsetParent !== null) out.push({ r: el.getBoundingClientRect(), rate }); };
+    if ($('home').classList.contains('duel')) {
+      add($('duelTitle'), 5);
+      add(document.querySelector('#home .dstart:hover span, #home .dstart:focus-visible span'), 16);
+      return out;
+    }
     if ($('home').classList.contains('play')) {
       add($('playTitle'), 6);
       add(document.querySelector('#home .mode:hover .t, #home .mode:focus-visible .t'), 14);
@@ -141,7 +146,7 @@ function renderDaily() {
   clearInterval(dailyTimer); tick(); dailyTimer = setInterval(tick, 30000);
   $('dailyGo').onclick = () => {
     leaveHome();
-    if (done || !ch.deckBased) { showMenu(); if (!done && ch.kind === 'expert') $('level').value = 'expert'; return; }
+    if (done || !ch.deckBased) { showMenu(); if (!done && ch.kind === 'expert') { $('level').value = 'expert'; renderDuel(); } return; }
     const d = Challenge.starterDeck(ch, Decks.blankDeck()); d.name = `Daily: ${ch.title}`;
     openBuilder(d); toast(`Build a 50-card deck that fits: ${Challenge.describe(ch, db)}`);
   };
@@ -204,7 +209,7 @@ $('hJourney').onchange = e => {
 };
 function showHome() {
   for (const id of ['menu', 'over', 'builder', 'online', 'collection', 'packs']) $(id).hidden = true;
-  $('home').hidden = false; document.body.dataset.screen = $('home').classList.contains('play') ? 'play' : 'home';
+  $('home').hidden = false; document.body.dataset.screen = $('home').classList.contains('play') ? 'play' : $('home').classList.contains('duel') ? 'duel' : 'home';
   const u = Account.current();
   $('hWho').textContent = u ? (u.isAnonymous ? 'Guest account' : (u.displayName || u.email)) : (Store.read('name', '') || 'Guest');
   $('hCredit').textContent = CONFIG.credit;
@@ -220,7 +225,7 @@ function showHome() {
   }
   if (!el.hidden) homeScene && homeScene.stop();
 }
-function leaveHome() { hidePlay(); $('home').hidden = true; homeScene && homeScene.stop(); sparkles && sparkles.stop(); clearInterval(dailyTimer); }
+function leaveHome() { hidePlay(); hideDuel(); $('home').hidden = true; homeScene && homeScene.stop(); sparkles && sparkles.stop(); clearInterval(dailyTimer); }
 // Play hub: slides in over the home screen, on the same background
 function showPlay(focus) {
   if ($('home').hidden) showHome();
@@ -236,9 +241,14 @@ function hidePlay() {
 }
 $('hPlay').onclick = e => showPlay(e.detail === 0);
 $('pBack').onclick = () => { hidePlay(); $('hPlay').focus({ preventScroll: true }); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('home').hidden && $('home').classList.contains('play')) $('pBack').click(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || $('home').hidden) return;
+  if (!$('dPicker').hidden) return closeDeckPicker();
+  if ($('home').classList.contains('duel')) return $('dBack').click();
+  if ($('home').classList.contains('play')) $('pBack').click();
+});
 $('pCpu').onclick = () => showMenu();
-const playOnline = focusId => { showMenu(); showOnline(); const el = $(focusId); el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); };
+const playOnline = focusId => { fillMenu(); leaveHome(); showOnline(); const el = $(focusId); el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); };
 $('pFind').onclick = () => playOnline('onFind');
 $('pFriend').onclick = () => playOnline('onHost');
 $('hDecks').onclick = () => { leaveHome(); openBuilder(); };
@@ -248,24 +258,112 @@ $('hSettings').onclick = () => { leaveHome(); collection.open('account'); };
 
 /* ---------- new game screen ---------- */
 function allDecks() { return [...decks, ...Decks.loadSaved().filter(d => !Decks.validate(d, db).length && (!Journey.isOn() || Journey.deckAllowed(d, decks, db)))]; }
-function showMenu(pickId) {
+function fillMenu(pickId) {
+  const pref = duelPrefs();
   const saved = Decks.loadSaved().filter(d => !Decks.validate(d, db).length && (!Journey.isOn() || Journey.deckAllowed(d, decks, db)));
   const opts = `<optgroup label="Starter decks">${decks.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` +
     (saved.length ? `<optgroup label="Your decks">${saved.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` : '');
-  const prevMine = pickId || $('mydeck').value, prevOpp = $('oppdeck').value;
-  $('mydeck').innerHTML = opts; $('oppdeck').innerHTML = opts;
+  const prevMine = pickId || $('mydeck').value || pref.mine, prevOpp = $('oppdeck').value || pref.opp;
+  $('mydeck').innerHTML = opts; $('oppdeck').innerHTML = '<option value="random">Random deck</option>' + opts;
   if (prevMine && allDecks().some(d => d.id === prevMine)) $('mydeck').value = prevMine;
-  if (prevOpp && allDecks().some(d => d.id === prevOpp)) $('oppdeck').value = prevOpp; else $('oppdeck').value = decks[3].id;
-  const prevRules = document.querySelector('input[name=rules]:checked')?.value || 'v1.3';
+  if (prevOpp && (prevOpp === 'random' || allDecks().some(d => d.id === prevOpp))) $('oppdeck').value = prevOpp; else $('oppdeck').value = decks[3].id;
+  const prevRules = document.querySelector('input[name=rules]:checked')?.value || pref.rules || 'v1.3';
+  if (!$('first').dataset.set && pref.first) { $('first').value = pref.first; $('first').dataset.set = 1; }
   const lv = $('level').value || Store.read('level', 'normal');
   $('level').innerHTML = LEVELS.map(l => `<option value="${l.id}">${esc(l.name)}: ${esc(l.blurb)}</option>`).join(''); $('level').value = LEVELS.some(l => l.id === lv) ? lv : 'normal';
   $('rules').innerHTML = Object.values(RULESETS).map(r => `<label class="opt"><input type="radio" name="rules" value="${r.id}" ${r.id === prevRules ? 'checked' : ''}><span><b>${esc(r.name)}</b><small>${esc(r.blurb)}</small></span></label>`).join('');
-  leaveHome(); $('menu').hidden = false; $('over').hidden = true; updateAcctLine();
-  document.body.dataset.screen = 'menu';
 }
+function showMenu(pickId) { fillMenu(pickId); $('over').hidden = true; showDuel(); }
+
+/* ---------- duel setup (vs computer) ---------- */
+const LEVEL_COLORS = { easy: '#4fb874', normal: '#3f9fdc', hard: '#ef8433', expert: '#9b59d6' };
+function duelPrefs() { try { return JSON.parse(localStorage.getItem('ponytcg.duel') || '{}'); } catch (e) { return {}; } }
+function saveDuelPrefs() {
+  try { localStorage.setItem('ponytcg.duel', JSON.stringify({ mine: $('mydeck').value, opp: $('oppdeck').value, rules: document.querySelector('input[name=rules]:checked')?.value, first: $('first').value })); } catch (e) { /* private mode */ }
+}
+const RANDOM_DECK = { id: 'random', name: 'Random deck' };
+function deckArt(img, deck) {
+  img.classList.toggle('back', deck.id === 'random');
+  const c = deck.id === 'random' ? null : db.get(deck.mainCharacter);
+  img.alt = c ? c.name : '';
+  img.onerror = () => { img.onerror = null; img.src = faceCanvas(c).toDataURL(); };
+  img.src = !c ? backCanvas().toDataURL() : CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL();
+}
+const shortName = d => d.name.replace(/ starter deck$/i, '');
+const deckLists = () => ({ mine: allDecks(), opp: [RANDOM_DECK, ...allDecks()] });
+function seg(el, items, value, onPick) {
+  el.innerHTML = items.map(it => `<button role="radio" aria-checked="${it.id === value}" data-id="${esc(it.id)}"${it.color ? ` style="--c:${it.color}"` : ''}>${esc(it.name)}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) onPick(b.dataset.id); };
+}
+function renderDuel(swapped) {
+  const L = deckLists();
+  const mine = L.mine.find(d => d.id === $('mydeck').value) || L.mine[0], opp = L.opp.find(d => d.id === $('oppdeck').value) || L.opp[0];
+  if (mine) { deckArt($('dMine').querySelector('img'), mine); $('dMineName').textContent = shortName(mine); }
+  deckArt($('dOpp').querySelector('img'), opp); $('dOppName').textContent = shortName(opp);
+  for (const side of swapped || []) { const b = $(side); b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); }
+  const lv = $('level').value || 'normal';
+  seg($('dLevel'), LEVELS.map(l => ({ ...l, color: LEVEL_COLORS[l.id] })), lv, id => { $('level').value = id; Store.write('level', id, { silent: true }); renderDuel(); });
+  $('dLevelBlurb').textContent = LEVELS.find(l => l.id === lv)?.blurb || '';
+  const rules = document.querySelector('input[name=rules]:checked')?.value || 'v1.3';
+  seg($('dRules'), Object.values(RULESETS).map(r => ({ id: r.id, name: r.name.replace(/^Rules\s*/, '').replace(/\.0$/, ''), color: '#e0679b' })), rules, id => { const r = document.querySelector(`input[name=rules][value="${id}"]`); if (r) r.checked = true; saveDuelPrefs(); renderDuel(); });
+  $('dRulesBlurb').textContent = RULESETS[rules]?.blurb || '';
+  seg($('dFirst'), [{ id: 'random', name: 'Random' }, { id: 'me', name: 'You' }, { id: 'opp', name: 'Computer' }].map(x => ({ ...x, color: '#e0a325' })), $('first').value, id => { $('first').value = id; saveDuelPrefs(); renderDuel(); });
+}
+function cycleDeck(side, step) {
+  const L = deckLists(), list = side === 'mine' ? L.mine : L.opp, sel = side === 'mine' ? $('mydeck') : $('oppdeck');
+  const i = Math.max(0, list.findIndex(d => d.id === sel.value));
+  sel.value = list[(i + step + list.length) % list.length].id; saveDuelPrefs();
+  renderDuel([side === 'mine' ? 'dMine' : 'dOpp']);
+}
+function showDuel() {
+  if ($('home').hidden) showHome();
+  hidePlay();
+  $('home').classList.add('duel'); $('hDuel').hidden = false; document.body.dataset.screen = 'duel';
+  $('home').querySelector('.side').inert = true; $('hDaily').inert = true;
+  updateAcctLine(); renderDuel();
+}
+function hideDuel() {
+  if (!$('home').classList.contains('duel')) return;
+  closeDeckPicker(); $('home').classList.remove('duel'); $('hDuel').hidden = true;
+  $('home').querySelector('.side').inert = false; $('hDaily').inert = false;
+  if (!$('home').hidden) document.body.dataset.screen = 'home';
+}
+let pickerSide = null;
+function openDeckPicker(side) {
+  pickerSide = side;
+  const sel = side === 'mine' ? $('mydeck') : $('oppdeck'), L = deckLists();
+  const starters = decks.filter(d => L.mine.includes(d)), saved = L.mine.filter(d => !decks.includes(d));
+  const tile = d => `<button class="dptile" data-id="${esc(d.id)}" aria-current="${d.id === sel.value}"><span class="art"><img alt=""></span><span class="n">${esc(shortName(d))}</span></button>`;
+  $('dPickTitle').textContent = side === 'mine' ? 'Choose your deck' : "Choose the computer's deck";
+  $('dPickGrid').innerHTML = (side === 'opp' ? tile(RANDOM_DECK) : '') +
+    `<h4>Starter decks</h4>${starters.map(tile).join('')}` +
+    (saved.length || side === 'mine' ? `<h4>Your decks</h4>${saved.map(tile).join('')}` : '') +
+    (side === 'mine' ? `<button class="dptile" data-id="__new"><span class="art new" aria-hidden="true">+</span><span class="n">Build a new deck</span></button>` : '');
+  for (const b of $('dPickGrid').querySelectorAll('.dptile')) { const d = [RANDOM_DECK, ...L.mine].find(x => x.id === b.dataset.id); if (d) deckArt(b.querySelector('img'), d); }
+  $('dPicker').hidden = false;
+  ($('dPickGrid').querySelector('[aria-current=true]') || $('dPickGrid').querySelector('.dptile')).focus({ preventScroll: true });
+}
+function closeDeckPicker() { if ($('dPicker').hidden) return; $('dPicker').hidden = true; const b = $(pickerSide === 'opp' ? 'dOpp' : 'dMine'); b && b.focus({ preventScroll: true }); }
+$('dPickGrid').onclick = e => {
+  const b = e.target.closest('.dptile'); if (!b) return;
+  if (b.dataset.id === '__new') { closeDeckPicker(); leaveHome(); openBuilder(); return; }
+  (pickerSide === 'mine' ? $('mydeck') : $('oppdeck')).value = b.dataset.id; saveDuelPrefs();
+  closeDeckPicker(); renderDuel([pickerSide === 'mine' ? 'dMine' : 'dOpp']);
+};
+$('dPickClose').onclick = closeDeckPicker;
+$('dPicker').onclick = e => { if (e.target === $('dPicker')) closeDeckPicker(); };
+$('dMine').onclick = () => openDeckPicker('mine'); $('dOpp').onclick = () => openDeckPicker('opp');
+$('dMinePrev').onclick = () => cycleDeck('mine', -1); $('dMineNext').onclick = () => cycleDeck('mine', 1);
+$('dOppPrev').onclick = () => cycleDeck('opp', -1); $('dOppNext').onclick = () => cycleDeck('opp', 1);
+$('dBack').onclick = () => { hideDuel(); showPlay(); };
+$('dStart').onclick = () => startGame();
+
 
 function startGame() {
-  const mine = allDecks().find(d => d.id === $('mydeck').value), opp = allDecks().find(d => d.id === $('oppdeck').value);
+  const mine = allDecks().find(d => d.id === $('mydeck').value) || allDecks()[0];
+  let opp = allDecks().find(d => d.id === $('oppdeck').value);
+  if (!opp) { const pool = allDecks().filter(d => d.id !== mine.id); opp = pool[Math.floor(Math.random() * pool.length)] || mine; }
+  leaveHome(); $('menu').hidden = true;
   const rules = document.querySelector('input[name=rules]:checked').value;
   const f = $('first').value;
   level = $('level').value || 'normal'; Store.write('level', level, { silent: true });
