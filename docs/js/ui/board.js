@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0jvjyz';
-import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0jvjyz';
-import { loadMat } from './mats.js?v=my0jvjyz';
-import { sfx } from './sfx.js?v=my0jvjyz';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0k8j42';
+import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0k8j42';
+import { loadMat } from './mats.js?v=my0k8j42';
+import { sfx } from './sfx.js?v=my0k8j42';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -98,7 +98,7 @@ export class Board {
       L.pileY = { me: UH * 0.87, opp: UH * 0.115 };
       L.sceneY = { me: UH * 0.875, opp: UH * 0.11 };
       L.handY = { me: UH + cw * 0.35 - this.ch * 0.47, opp: UH * 0.09 };
-      L.storyX0 = Math.max(16, cw * 0.12); L.small = 0.42; L.pileS = 0.36; L.sceneS = { me: 0.52, opp: 0.41 }; L.laneS = 1;
+      L.storyX0 = Math.max(16, cw * 0.12) + cw * 0.4; L.small = 0.42; L.pileS = 0.36; L.sceneS = { me: 0.52, opp: 0.41 }; L.laneS = 1;
       L.pileX = { main: W - cw * 1.1, scene: W - cw * 0.7, retired: W - cw * 0.3 - 6 };
       L.sceneStack = { right: W - cw * 1.46 - 6, width: cw * 1.03 };
       L.slotX = col => W / 2 + (col - 1) * gap;
@@ -110,16 +110,30 @@ export class Board {
     this.updatePiles();
   }
 
-  // a gold frame and star on the story card the main character has reached
-  markStage(sd, stage) {
+  // The main character also travels along the story track: a small copy of the card stands on
+  // the story card it has reached (or before the track, at the start), with a gold frame round it.
+  markStage(sd, stage, mcIid) {
     this.stageMarks = this.stageMarks || {};
     let m = this.stageMarks[sd];
-    if (!m) { m = new PIXI.Container(); m.zIndex = 29.5; m.g = new PIXI.Graphics(); m.addChild(m.g); m.star = new PIXI.Sprite(this.T.star); m.star.anchor.set(0.5); m.addChild(m.star); this.root.addChild(m); this.stageMarks[sd] = m; }
-    m.visible = stage >= 0 && !!this.L.leader; if (!m.visible) return;
-    const p = this.storyPos(sd, stage), cw = this.cw, w = cw * this.L.small * 1.4 + 8, h = this.ch * this.L.small / 1.4 + 8;
-    m.g.clear().roundRect(-w / 2, -h / 2, w, h, 8).stroke({ width: 4, color: 0xf5c94a }).roundRect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 10).stroke({ width: 2, color: 0xffffff, alpha: 0.9 });
-    m.star.scale.set(cw * 0.0042); m.star.x = w / 2 - 2; m.star.y = -h / 2 + 2;
-    m.x = p.x; m.y = p.y;
+    if (!m) {
+      m = new PIXI.Container(); m.zIndex = 29.5; m.g = new PIXI.Graphics(); m.addChild(m.g);
+      m.mini = new PIXI.Sprite(PIXI.Texture.EMPTY); m.mini.anchor.set(0.5); m.addChild(m.mini);
+      this.root.addChild(m); this.stageMarks[sd] = m; m.at = null;
+    }
+    m.visible = !!this.L.leader; if (!m.visible) return;
+    const d = this.g.D(mcIid); m.mini.texture = this.artTex.get(d.id) || this.faceTex.get(d.id) || this.texFor(mcIid);
+    const cw = this.cw, ch = this.ch, sm = this.L.small, w = cw * sm * 1.4 + 8, h = ch * sm / 1.4 + 8, ms = this.k * 0.3;
+    m.mini.scale.set(ms); m.mini.rotation = this.g.P(sd === 'me' ? this.me : 1 - this.me).mcTapped ? Math.PI / 2 : 0;
+    const p = stage >= 0 ? this.storyPos(sd, stage) : { x: this.L.storyX0 - cw * 0.2, y: this.L.storyY[sd] };
+    m.g.clear(); if (stage >= 0) m.g.roundRect(-w / 2, -h / 2, w, h, 8).stroke({ width: 4, color: 0xf5c94a }).roundRect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 10).stroke({ width: 2, color: 0xffffff, alpha: 0.9 });
+    // the little card stands on the story card's inner edge, toward the lanes
+    m.mini.x = 0; m.mini.y = stage >= 0 ? (sd === 'me' ? -1 : 1) * (h / 2) : 0;
+    const key = sd + stage + ':' + Math.round(p.x);
+    if (m.at && m.at !== key && !anim.reduced) {
+      const x0 = m.x, y0 = m.y;
+      tween(m, { x: p.x, y: p.y }, 520, 'inOutCubic', 0, k2 => { m.y = y0 + (p.y - y0) * k2 - Math.sin(k2 * Math.PI) * cw * 0.4; });
+    } else { m.x = p.x; m.y = p.y; }
+    m.at = key;
   }
 
   /* ---------- scene tray: every scene at a readable size while you point at a stack ---------- */
@@ -351,7 +365,7 @@ export class Board {
       t.x = p.x; t.y = p.y + (sd === 'me' ? 1 : -1) * ch * L.small * 0.16; t.s = k * L.small * 0.92; t.up = false; t.z = 20 + kk; t.r = Math.PI / 2;   // tucked under the story card, peeking out toward the edge
     } else if (iid === P.mc && L.leader) {
       t.x = L.leader.x; t.y = L.slotY[sd]; t.s = k * L.leader.s; t.z = 45; t.r = P.mcTapped ? Math.PI / 2 : 0;
-      this.markStage(sd, P.stage);
+      this.markStage(sd, P.stage, iid);
     } else if (iid === P.mc) {
       const p = this.storyPos(sd, P.stage);
       t.x = p.x; t.y = p.y + (P.stage < 0 ? 0 : (sd === 'me' ? -ch * L.small * 0.32 : ch * L.small * 0.32)); t.s = k * L.small * (P.stage < 0 ? 1 : 0.62); t.z = 45; t.r = P.mcTapped ? Math.PI / 2 : 0;
@@ -444,9 +458,14 @@ export class Board {
   }
 
   /* ---------- flourishes ---------- */
-  ring(x, y, col, size = 2.2) {
+  // how grand a card is: cost and rarity, from 0 to 1
+  power(iid) {
+    const d = this.g.D(iid), R = { C: 0, TK: 0, U: 0.1, R: 0.2, RR: 0.3, '※RR': 0.3, SPR: 0.35, PR: 0.35, SR: 0.4, ER: 0.45, GR: 0.5, CR: 0.5 };
+    return Math.max(0, Math.min(1, Math.min(d.cost || 0, 7) / 7 * 0.5 + (R[d.rarity] ?? 0.1)));
+  }
+  ring(x, y, col, size = 2.2, n = 3) {
     const k = this.cw / 128, start = Math.floor(Math.random() * 6);
-    [col, RAINBOW[start], RAINBOW[(start + 2) % 6]].forEach((c, i) => {
+    [col, RAINBOW[start], RAINBOW[(start + 2) % 6]].slice(0, n).forEach((c, i) => {
       const s = new PIXI.Sprite(this.T.ring); s.anchor.set(0.5); s.tint = c; s.x = x; s.y = y;
       s.scale.set(k * 0.25); this.fx.addChild(s);
       const sz = size * (1 - i * 0.18);
@@ -477,7 +496,7 @@ export class Board {
     const h = this.cw * 0.7, y = (this.L.slotY.me + this.L.slotY.opp) / 2;
     const band = new PIXI.Graphics();
     band.rect(0, -h / 2, this.W, h).fill({ color, alpha: 0.9 });
-    RAINBOW.forEach((c, i) => { band.rect(0, -h / 2 - 3 * (6 - i), this.W, 3).fill({ color: c }); band.rect(0, h / 2 + 3 * i, this.W, 3).fill({ color: c }); });
+    band.rect(0, -h / 2, this.W, 4).fill({ color: 0xffffff, alpha: 0.9 }); band.rect(0, h / 2 - 4, this.W, 4).fill({ color: 0xffffff, alpha: 0.9 });
     band.y = y; band.scale.y = 0; this.fx.addChild(band);
     const dark = ((color >> 17) & 0x7f) << 16 | ((color >> 9) & 0x7f) << 8 | ((color >> 1) & 0x7f);
     const t = this.text(str, this.cw * 0.4, 0xffffff, '800', dark); t.x = this.W / 2; t.y = y; t.alpha = 0; t.scale.set(1.4); this.fx.addChild(t);
@@ -501,14 +520,22 @@ export class Board {
           break;
         }
         case 'play': {
-          if (e.event) { sfx.event(); await this.place(e.iid, 320); this.rays(this.W / 2, this.UH * 0.46, 1000); this.ring(this.W / 2, this.UH * 0.46, 0xffe08a, 3); burst(this.fx, this.T.spark, this.W / 2, this.UH * 0.46, 24, { colors: RAINBOW, v: 4, g: 0, unit: this.cw / 110 }); await wait(500); break; }
+          const pw = this.power(e.iid);   // 0 for a cheap common, 1 for a costly rare: sets how big the fuss is
+          if (e.event) {
+            sfx.event(pw); await this.place(e.iid, 320);
+            if (pw > 0.45) this.rays(this.W / 2, this.UH * 0.46, 1000, 0.6 + pw * 0.5);
+            this.ring(this.W / 2, this.UH * 0.46, 0xffe08a, 1.6 + pw * 1.6, pw > 0.3 ? 3 : 1);
+            burst(this.fx, this.T.spark, this.W / 2, this.UH * 0.46, Math.round(6 + pw * 22), { colors: RAINBOW, v: 3 + pw * 2, g: 0, unit: this.cw / 110 }); await wait(500); break;
+          }
           const sp = this.sprites.get(e.iid); if (!sp) break;
           await this.place(e.iid, 280);
-          const t = this.target(e.iid);
-          await tween(sp.scale, { x: t.s * 1.35, y: t.s * 1.35 }, 140, 'outQuad');
+          const t = this.target(e.iid), pop = 1.1 + pw * 0.3;
+          await tween(sp.scale, { x: t.s * pop, y: t.s * pop }, 140, 'outQuad');
           await tween(sp.scale, { x: t.s, y: t.s }, 110, 'inQuad');
-          sfx.place(); shake(this.cw * 0.09); this.ring(t.x, t.y, 0xffe08a, 2.4); this.ring(t.x, t.y, 0xfff3d6, 1.4);
-          burst(this.fx, this.T.dot, t.x, t.y + this.ch * 0.4, 18, { colors: RAINBOW, v: 4, g: 0.04, up: 1.4, life: 600, jx: this.cw * 0.8, unit: this.cw / 110 });
+          sfx.place(pw); if (pw > 0.25) shake(this.cw * 0.04 * (1 + pw * 2));
+          this.ring(t.x, t.y, 0xffe08a, 1.3 + pw * 1.3, pw > 0.3 ? 3 : 1);
+          burst(this.fx, this.T.dot, t.x, t.y + this.ch * 0.4, Math.round(4 + pw * 18), { colors: RAINBOW, v: 3 + pw * 2, g: 0.04, up: 1.4, life: 600, jx: this.cw * 0.8, unit: this.cw / 110 });
+          if (pw > 0.6) { this.rays(t.x, t.y, 800, 0.5 + pw * 0.3); burst(this.fx, this.T.spark, t.x, t.y, Math.round(pw * 16), { colors: RAINBOW, v: 4, g: 0, unit: this.cw / 110 }); }
           break;
         }
         case 'adorn': await this.syncAll(260); break;

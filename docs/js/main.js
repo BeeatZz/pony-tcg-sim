@@ -1,28 +1,28 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0jvjyz';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0jvjyz';
-import { menuBackdrop } from './ui/glass.js?v=my0jvjyz';
-import * as Journey from './journey.js?v=my0jvjyz';
-import * as Challenge from './challenge.js?v=my0jvjyz';
-import { Sparkles } from './ui/sparkles.js?v=my0jvjyz';
-import { HomeScene } from './ui/scene.js?v=my0jvjyz';
-import { Matchmaker } from './matchmaking.js?v=my0jvjyz';
-import { Game } from './engine/engine.js?v=my0jvjyz';
-import { RULESETS } from './engine/rules.js?v=my0jvjyz';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0jvjyz';
-import { chooseActionExpert } from './engine/search.js?v=my0jvjyz';
-import { randomSeed } from './engine/rng.js?v=my0jvjyz';
-import { Board } from './ui/board.js?v=my0jvjyz';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0jvjyz';
-import { PackScreen } from './ui/packopen.js?v=my0jvjyz';
-import { wait, anim } from './ui/fx.js?v=my0jvjyz';
-import * as Decks from './decks.js?v=my0jvjyz';
-import * as Net from './net.js?v=my0jvjyz';
-import * as Store from './store.js?v=my0jvjyz';
-import * as Account from './account.js?v=my0jvjyz';
-import { CollectionScreen } from './ui/collection.js?v=my0jvjyz';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat } from './ui/mats.js?v=my0jvjyz';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0jvjyz';
+import { CONFIG } from './config.js?v=my0k8j42';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0k8j42';
+import { menuBackdrop } from './ui/glass.js?v=my0k8j42';
+import * as Journey from './journey.js?v=my0k8j42';
+import * as Challenge from './challenge.js?v=my0k8j42';
+import { Sparkles } from './ui/sparkles.js?v=my0k8j42';
+import { HomeScene } from './ui/scene.js?v=my0k8j42';
+import { Matchmaker } from './matchmaking.js?v=my0k8j42';
+import { Game } from './engine/engine.js?v=my0k8j42';
+import { RULESETS } from './engine/rules.js?v=my0k8j42';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0k8j42';
+import { chooseActionExpert } from './engine/search.js?v=my0k8j42';
+import { randomSeed } from './engine/rng.js?v=my0k8j42';
+import { Board } from './ui/board.js?v=my0k8j42';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0k8j42';
+import { PackScreen } from './ui/packopen.js?v=my0k8j42';
+import { wait, anim } from './ui/fx.js?v=my0k8j42';
+import * as Decks from './decks.js?v=my0k8j42';
+import * as Net from './net.js?v=my0k8j42';
+import * as Store from './store.js?v=my0k8j42';
+import * as Account from './account.js?v=my0k8j42';
+import { CollectionScreen } from './ui/collection.js?v=my0k8j42';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat } from './ui/mats.js?v=my0k8j42';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0k8j42';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -638,25 +638,41 @@ function openPicker(title, iids, { readOnly = false, multi = false, pr = null, b
 }
 function closePicker() { $('picker').hidden = true; $('picker').innerHTML = ''; }
 
-/* ---------- card details ---------- */
-let infoPinned = false;
+/* ---------- card details: a window in the middle, card big on the left, text on the right ---------- */
+let infoPinned = false, infoIid = null;
 function showInfo(iid, hover = false) {
-  if (hover && infoPinned) return;
+  if (hover) return;
   const c = game.C(iid), d = game.D(iid), zone = game.zoneOf(iid);
-  const hidden = (c.owner !== ME && zone === 'hand') || zone === 'plan' || zone === 'main' || zone === 'sceneDeck' || (zone === 'scenes' && !c.faceUp && c.owner !== ME && false);
-  const el = $('info');
-  if (hidden) { el.innerHTML = `<button class="alt close" aria-label="Close">Close</button><h3>Face-down card</h3><p class="muted">You can't look at this card.</p>`; }
+  const hidden = (c.owner !== ME && zone === 'hand') || zone === 'plan' || zone === 'main' || zone === 'sceneDeck';
+  const el = $('info'); infoIid = iid;
+  let body;
+  if (hidden) body = `<div class="ibox"><div class="itext"><h3>Face-down card</h3><p class="muted">You can't look at this card.</p></div><button class="alt close" aria-label="Close">Close</button></div>`;
   else {
     const toks = [c.treat ? 'Treat' : '', ...(c.presents || []).map(k => `${k}'s Present`)].filter(Boolean).join(', ');
-    const live = zone === 'adventure' ? `<p><b>Inspiration now: ${game.insp(iid)}</b> (printed ${d.insp ?? 0})${c.tapped ? ' · tapped' : ''}${c.mods.some(m => m.protect) ? ' · protected' : ''}${toks ? ' · ' + esc(toks) : ''}${c.item ? ' · adorned with ' + esc(game.name(c.item)) : ''}</p>` : '';
+    const live = zone === 'adventure' ? `<p class="live"><b>Inspiration now: ${game.insp(iid)}</b> (printed ${d.insp ?? 0})${c.tapped ? ' · tapped' : ''}${c.mods.some(m => m.protect) ? ' · protected' : ''}${toks ? ' · ' + esc(toks) : ''}${c.item ? ' · adorned with ' + esc(game.name(c.item)) : ''}</p>` : '';
     const abil = bodyText({ ...d, text: null, story: null, boost: null, explore: null }).split('\n').filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
-    el.innerHTML = `<button class="alt close" aria-label="Close">Close</button><img alt="" data-fid="${esc(d.id)}" class="${d.type === 'story' ? 'wide' : ''}" src="${cardImg(iid)}"><h3>${esc(d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>${live}
-      ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}${d.story ? `<p>${esc(d.story)}</p>` : ''}${d.boost ? `<p><b>Inspo Boost</b> ${esc(d.boost)}</p>` : ''}`;
+    // a story card: arrows to step through that player's story
+    const P = game.P(c.owner), si = P.story.indexOf(iid);
+    const nav = si >= 0 ? `<div class="inav"><button class="alt" data-nav="${si - 1}" ${si === 0 ? 'disabled' : ''} aria-label="Previous story card">‹</button><span>Story · stage ${['I', 'II', 'III', 'IV'][si] || si + 1} of ${P.story.length}${P.stage === si ? ' · here now' : ''}</span><button class="alt" data-nav="${si + 1}" ${si >= P.story.length - 1 ? 'disabled' : ''} aria-label="Next story card">›</button></div>` : '';
+    body = `<div class="ibox${d.type === 'story' ? ' wide' : ''}"><div class="iart"><img alt="${esc(d.name)}" data-fid="${esc(d.id)}" src="${cardImg(iid)}"></div>
+      <div class="itext"><h3>${esc(d.title || d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>${live}
+      ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}${d.story ? `<p>${esc(d.story)}</p>` : ''}${d.boost ? `<p><b>Inspo Boost</b> ${esc(d.boost)}</p>` : ''}${nav}</div>
+      <button class="alt close" aria-label="Close">Close</button></div>`;
   }
-  el.hidden = false; infoPinned = !hover;
+  el.innerHTML = body; el.hidden = false; infoPinned = true;
 }
-function hideInfo(hover = false) { if (hover && infoPinned) return; $('info').hidden = true; infoPinned = false; }
-$('info').addEventListener('click', () => hideInfo());
+function hideInfo(hover = false) { if (hover) return; $('info').hidden = true; infoPinned = false; infoIid = null; }
+$('info').addEventListener('click', e => {
+  const nb = e.target.closest('[data-nav]');
+  if (nb && infoIid) { const P = game.P(game.C(infoIid).owner), to = P.story[+nb.dataset.nav]; if (to) showInfo(to); return; }
+  if (e.target === $('info') || e.target.closest('.close')) hideInfo();
+});
+document.addEventListener('keydown', e => {
+  if ($('info').hidden || !infoIid || !game) return;
+  if (e.key === 'Escape') { hideInfo(); e.stopPropagation(); return; }
+  const P = game.P(game.C(infoIid).owner), si = P.story.indexOf(infoIid);
+  if (si >= 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const to = P.story[si + (e.key === 'ArrowLeft' ? -1 : 1)]; if (to) showInfo(to); }
+}, true);
 
 /* ---------- top bar, log, toasts, game over ---------- */
 function drawMenuBg() {
