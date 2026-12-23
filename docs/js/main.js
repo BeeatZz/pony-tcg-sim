@@ -1,27 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=mxzsyu0l';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzsyu0l';
-import { menuBackdrop } from './ui/glass.js?v=mxzsyu0l';
-import * as Journey from './journey.js?v=mxzsyu0l';
-import * as Challenge from './challenge.js?v=mxzsyu0l';
-import { Sparkles } from './ui/sparkles.js?v=mxzsyu0l';
-import { HomeScene } from './ui/scene.js?v=mxzsyu0l';
-import { Matchmaker } from './matchmaking.js?v=mxzsyu0l';
-import { Game } from './engine/engine.js?v=mxzsyu0l';
-import { RULESETS } from './engine/rules.js?v=mxzsyu0l';
-import { chooseAction, LEVELS } from './engine/ai.js?v=mxzsyu0l';
-import { chooseActionExpert } from './engine/search.js?v=mxzsyu0l';
-import { randomSeed } from './engine/rng.js?v=mxzsyu0l';
-import { Board } from './ui/board.js?v=mxzsyu0l';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzsyu0l';
-import { PackScreen } from './ui/packopen.js?v=mxzsyu0l';
-import { wait, anim } from './ui/fx.js?v=mxzsyu0l';
-import * as Decks from './decks.js?v=mxzsyu0l';
-import * as Net from './net.js?v=mxzsyu0l';
-import * as Store from './store.js?v=mxzsyu0l';
-import * as Account from './account.js?v=mxzsyu0l';
-import { CollectionScreen } from './ui/collection.js?v=mxzsyu0l';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzsyu0l';
+import { CONFIG } from './config.js?v=mxzt994z';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzt994z';
+import { menuBackdrop } from './ui/glass.js?v=mxzt994z';
+import * as Journey from './journey.js?v=mxzt994z';
+import * as Challenge from './challenge.js?v=mxzt994z';
+import { Sparkles } from './ui/sparkles.js?v=mxzt994z';
+import { HomeScene } from './ui/scene.js?v=mxzt994z';
+import { Matchmaker } from './matchmaking.js?v=mxzt994z';
+import { Game } from './engine/engine.js?v=mxzt994z';
+import { RULESETS } from './engine/rules.js?v=mxzt994z';
+import { chooseAction, LEVELS } from './engine/ai.js?v=mxzt994z';
+import { chooseActionExpert } from './engine/search.js?v=mxzt994z';
+import { randomSeed } from './engine/rng.js?v=mxzt994z';
+import { Board } from './ui/board.js?v=mxzt994z';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzt994z';
+import { PackScreen } from './ui/packopen.js?v=mxzt994z';
+import { wait, anim } from './ui/fx.js?v=mxzt994z';
+import * as Decks from './decks.js?v=mxzt994z';
+import * as Net from './net.js?v=mxzt994z';
+import * as Store from './store.js?v=mxzt994z';
+import * as Account from './account.js?v=mxzt994z';
+import { CollectionScreen } from './ui/collection.js?v=mxzt994z';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzt994z';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -223,13 +223,6 @@ function leaveHome() { hidePlay(); $('home').hidden = true; homeScene && homeSce
 // Play hub: slides in over the home screen, on the same background
 function showPlay(focus) {
   if ($('home').hidden) showHome();
-  for (const b of document.querySelectorAll('#home .mode')) {
-    const c = db.get(b.dataset.art), img = b.querySelector('img');
-    if (!c || img.dataset.id === c.id) continue;
-    img.dataset.id = c.id;
-    img.onerror = () => { img.onerror = null; img.src = faceCanvas(c).toDataURL(); };
-    img.src = CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL();
-  }
   $('hPlayHub').hidden = false; $('home').classList.add('play'); document.body.dataset.screen = 'play';
   $('home').querySelector('.side').inert = true; $('hDaily').inert = true;
   if (focus) $('pCpu').focus({ preventScroll: true });

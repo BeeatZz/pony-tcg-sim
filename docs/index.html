@@ -198,11 +198,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .pback:hover,#home .pback:focus-visible{transform:translateX(-6px);color:var(--h-ink)}
 #home .pback:focus-visible,#home .mode:focus-visible{outline:3px solid var(--h-lav2);outline-offset:6px}
 #home .playhub h2{margin:4px 0 0;font:800 clamp(56px,7vw,96px)/.95 var(--h-display);letter-spacing:-.01em;background:var(--rainbow);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rbshift 8s linear infinite;width:fit-content}
-#home .modes{display:flex;gap:clamp(20px,3.5vw,56px);margin:clamp(24px,6vh,64px) 0 0;align-items:flex-start;flex-wrap:wrap}
-#home .mode{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;width:clamp(200px,22vw,320px);border-radius:24px}
-#home .mode .art{display:block;width:100%;aspect-ratio:5/6;border-radius:22px;overflow:hidden;position:relative;background:#efe7fb;
+#home .modes{display:flex;gap:clamp(24px,4vw,64px);margin:auto 0;padding:clamp(16px,4vh,40px) 0 clamp(40px,8vh,90px);align-items:flex-start;justify-content:center;flex-wrap:wrap}
+#home .mode{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;width:clamp(220px,25vw,380px);border-radius:24px}
+#home .mode .art{display:block;width:100%;aspect-ratio:4/3;border-radius:22px;overflow:hidden;position:relative;background:#efe7fb;
   box-shadow:0 0 0 6px #fff,0 18px 34px rgba(59,42,85,.28);transition:transform .25s cubic-bezier(.3,1.4,.5,1),box-shadow .25s}
-#home .mode .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transform-origin:50% 12%;transform:scale(1.32);transition:transform .4s ease}
+#home .mode .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;transition:transform .4s ease}
 #home .mode .art::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.5) 45%,transparent 60%);background-size:250% 100%;background-position:120% 0;transition:background-position .7s ease}
 #home .mode:nth-child(1) .art{transform:rotate(-4deg)}#home .mode:nth-child(2) .art{transform:rotate(2deg) translateY(14px)}#home .mode:nth-child(3) .art{transform:rotate(-2deg)}
 #home .mode .txt{display:flex;flex-direction:column;align-items:center}
@@ -210,7 +210,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .mode:nth-child(2) .t{margin-top:36px}
 #home .mode .d{margin-top:4px;font:700 15px/1.35 Nunito,system-ui,sans-serif;color:var(--h-ink2);max-width:240px}
 #home .mode:hover .art,#home .mode:focus-visible .art{transform:rotate(0) translateY(-10px) scale(1.04);box-shadow:0 0 0 6px #fff,0 0 0 10px #f5c94a,0 26px 44px rgba(59,42,85,.32)}
-#home .mode:hover .art img,#home .mode:focus-visible .art img{transform:scale(1.4)}
+#home .mode:hover .art img,#home .mode:focus-visible .art img{transform:scale(1.07)}
+#home #pCpu .art{background:radial-gradient(circle at 50% 45%,#fff,#e4f1fb 70%,#cfe4f6)}#home #pCpu .art img{object-fit:contain;padding:6% 0 2%}
+#home #pFriend .art img{object-position:45% 30%}
 #home .mode:hover .art::after,#home .mode:focus-visible .art::after{background-position:-60% 0}
 #home .mode:hover .t,#home .mode:focus-visible .t{background:var(--rainbow);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rbshift 3s linear infinite}
 #home .mode:active .art{transform:translateY(-4px) scale(.98)}
@@ -224,7 +226,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   #home .playhub{position:fixed;padding:24px 18px 32px;background:linear-gradient(rgba(255,250,242,.88),rgba(255,250,242,.6))}
   #home .modes{flex-direction:column;gap:22px;margin-top:22px}
   #home .mode{flex-direction:row;align-items:center;text-align:left;width:100%;gap:18px}
-  #home .mode .art{width:110px;flex:none}
+  #home .mode .art{width:130px;flex:none}
   #home .mode .t,#home .mode:nth-child(2) .t{margin-top:0;font-size:30px}
   #home .mode .txt{align-items:flex-start}
   #home .mode:nth-child(2) .art{transform:rotate(2deg)}
@@ -410,8 +412,8 @@ body.showlog #logwrap{display:block}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=mxzsyu0l"></script>
-<script src="assets/loading/ponies.js?v=mxzsyu0l"></script>
+<script src="assets/menu/backgrounds.js?v=mxzt994z"></script>
+<script src="assets/loading/ponies.js?v=mxzt994z"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -481,9 +483,9 @@ body.showlog #logwrap{display:block}
     <button class="pback" id="pBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>
     <h2 id="playTitle">Play</h2>
     <div class="modes">
-      <button class="mode" id="pCpu" data-art="BP01-CR01"><span class="art"><img alt=""></span><span class="txt"><span class="t">Vs computer</span><span class="d">Pick your deck and a level, from Easy to Expert</span></span></button>
-      <button class="mode" id="pFind" data-art="BP01-CR05"><span class="art"><img alt=""></span><span class="txt"><span class="t">Find a match</span><span class="d">Get paired with another player online</span></span></button>
-      <button class="mode" id="pFriend" data-art="BP01-CR03"><span class="art"><img alt=""></span><span class="txt"><span class="t">Play a friend</span><span class="d">Open a room and share its code, or join theirs</span></span></button>
+      <button class="mode" id="pCpu"><span class="art"><img alt="" src="assets/menu/modes/vs-computer.webp?v=1"></span><span class="txt"><span class="t">Vs computer</span><span class="d">Pick your deck and a level, from Easy to Expert</span></span></button>
+      <button class="mode" id="pFind"><span class="art"><img alt="" src="assets/menu/modes/find-match.webp?v=1"></span><span class="txt"><span class="t">Find a match</span><span class="d">Get paired with another player online</span></span></button>
+      <button class="mode" id="pFriend"><span class="art"><img alt="" src="assets/menu/modes/play-friend.webp?v=1"></span><span class="txt"><span class="t">Play a friend</span><span class="d">Open a room and share its code, or join theirs</span></span></button>
     </div>
   </section>
   <p class="credit" id="hCredit"></p>
@@ -588,6 +590,6 @@ body.showlog #logwrap{display:block}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=mxzsyu0l"></script>
+<script type="module" src="js/main.js?v=mxzt994z"></script>
 </body>
 </html>
