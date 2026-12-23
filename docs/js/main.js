@@ -52,7 +52,13 @@ const TIPS = [
 ];
 let tipTimer = null;
 function startTips() { let i = Math.floor(Math.random() * TIPS.length); const show = () => { $('loadtip').textContent = 'Tip: ' + TIPS[i++ % TIPS.length]; }; show(); tipTimer = setInterval(show, 4000); }
-function finishLoading() { clearInterval(tipTimer); loadProgress('graphics', 1); $('loading').classList.add('done'); setTimeout(() => ($('loading').hidden = true), 550); }
+// The loading screen stays up at least this long so the walking pony can be enjoyed
+const LOAD_MIN_MS = 3000;
+async function finishLoading() {
+  const left = LOAD_MIN_MS - performance.now();
+  if (left > 0) { const bar = $('loadbar'); bar.style.transition = `width ${left}ms linear`; loadProgress('graphics', 1, 'Almost there…'); await new Promise(r => setTimeout(r, left)); }
+  clearInterval(tipTimer); loadProgress('graphics', 1); $('loading').classList.add('done'); setTimeout(() => ($('loading').hidden = true), 550);
+}
 startTips();
 
 async function loadJSON(url, label) {
@@ -97,9 +103,9 @@ async function boot() {
   Account.onChange((u, status) => { updateAcctLine(status); if (status === 'synced' && !$('menu').hidden) showMenu(); if (!$('home').hidden) showHome(); });
   Account.init();
   initDeckBuilder({ db, starters: decks, toast, onPlay: d => { $('builder').hidden = true; showMenu(d.id); startGame(); }, onClose: () => { $('builder').hidden = true; showHome(); } });
-  finishLoading();
   homeScene = new HomeScene($('homeScene'));
   showHome();
+  await finishLoading();
 }
 
 /* ---------- home ---------- */
