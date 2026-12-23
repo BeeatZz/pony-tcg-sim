@@ -41,6 +41,12 @@ export async function signInEmail(email, password, create = false) {
 }
 export async function resetPassword(email) { const f = await load(); try { await f.authMod.sendPasswordResetEmail(f.auth, email); } catch (e) { throw friendly(e); } }
 export async function signInGuest() { const f = await load(); try { await f.authMod.signInAnonymously(f.auth); } catch (e) { throw friendly(e); } }
+// For matchmaking: the loaded Firebase modules, with someone signed in (a guest account if needed)
+export async function firebaseSignedIn() {
+  const f = await load();
+  if (!f.auth.currentUser) await f.authMod.signInAnonymously(f.auth);
+  return f;
+}
 export async function signOut() { const f = await load(); await f.authMod.signOut(f.auth); }
 
 function friendly(e) {

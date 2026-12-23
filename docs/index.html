@@ -277,14 +277,18 @@ body.showlog #logwrap{display:block}
 <div id="online" hidden>
   <div class="sheet">
     <h1>Play online</h1>
-    <p class="muted">Play a friend directly, browser to browser. One of you opens a room, the other joins with its code.</p>
+    <p class="muted">Find a random opponent, or play a friend with a room code. Games connect browser to browser.</p>
     <label class="f" for="onName">Your name</label><input id="onName" maxlength="20" autocomplete="nickname" placeholder="Player">
     <label class="f" for="onDeck">Your deck</label><select id="onDeck"></select>
     <label class="f">Connection</label>
     <label class="opt"><input type="radio" name="ontr" value="internet" checked><span><b>Over the internet</b><small>Uses PeerJS's free service only to introduce the two browsers.</small><small id="embedNote" hidden>This won't connect inside the Claude preview, which blocks direct connections. It works once the game is hosted, for example on GitHub Pages.</small></span></label>
     <label class="opt"><input type="radio" name="ontr" value="local"><span><b>Same device, two tabs</b><small>For testing: open the game in a second tab and join there.</small></span></label>
+    <label class="f">Rules</label><div id="onRules"></div>
+    <h3>Find a match</h3>
+    <p class="muted small">Pairs you with someone else who is looking, using the same rules.</p>
+    <div class="row tight"><button id="onFind" class="go">Find a match</button><button id="onCancel" class="alt" hidden>Stop looking</button></div>
     <div class="two">
-      <div><h3>Open a room</h3><label class="f">Rules (set by the room)</label><div id="onRules"></div><button id="onHost" class="go">Open room</button><p class="code" id="onCode" aria-live="polite"></p></div>
+      <div><h3>Open a room</h3><p class="muted small">Play a friend: share the code you get.</p><button id="onHost" class="go">Open room</button><p class="code" id="onCode" aria-live="polite"></p></div>
       <div><h3>Join a room</h3><label class="f" for="onJoinCode">Room code</label><input id="onJoinCode" maxlength="8" autocomplete="off" placeholder="ABCDE"><div class="row"><button id="onJoin" class="go">Join</button></div></div>
     </div>
     <p id="onStatus" aria-live="polite"></p>

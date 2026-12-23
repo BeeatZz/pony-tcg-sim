@@ -2,6 +2,7 @@
 import { CONFIG } from './config.js';
 import { sfx, isMuted, setMuted } from './ui/sfx.js';
 import { menuBackdrop } from './ui/glass.js';
+import { Matchmaker } from './matchmaking.js';
 import { Game } from './engine/engine.js';
 import { RULESETS } from './engine/rules.js';
 import { chooseAction } from './engine/ai.js';
@@ -376,9 +377,11 @@ function onNetMessage(m) {
   }
 }
 function desync(msg) { toast(msg + ' The game was stopped to keep it fair.'); $('over').innerHTML = `<div class="sheet"><h2>Game out of sync</h2><p>${esc(msg)} This shouldn't happen; please report it with what you were doing.</p><div class="row"><button class="go" id="tomenu2">Back to menu</button></div></div>`; $('over').hidden = false; $('tomenu2').onclick = () => { leaveNet(); game = null; $('over').hidden = true; showMenu(); }; }
-function leaveNet() { if (!net) return; try { net.ch.close(); } catch (e) { /* already closed */ } try { net.server && net.server.close(); } catch (e) { /* ignore */ } net = null; $('concedeBtn').hidden = true; }
+let hostServer = null, matcher = null;
+function leaveNet() { if (matcher) { matcher.stop(false); matcher = null; } if (hostServer && (!net || net.server !== hostServer)) { try { hostServer.close(); } catch (e) { /* ignore */ } } hostServer = null; findUI(false); if (!net) return; try { net.ch.close(); } catch (e) { /* already closed */ } try { net.server && net.server.close(); } catch (e) { /* ignore */ } net = null; $('concedeBtn').hidden = true; }
 
 function attachChannel(ch, host, server) {
+  if (matcher && host) { matcher.stop(false); matcher = null; findUI(false); }
   net = { ch, host, server, queue: [], waiters: [], setup: null };
   ch.onMessage(onNetMessage);
   ch.onClose(() => { if (net && net.ch === ch) { toast('Your opponent disconnected.'); if (!host) netStatus('Connection lost. Join again with the same code to resume.'); } });
@@ -398,10 +401,11 @@ const myName = () => { const n = $('onName').value.trim().slice(0, 20) || 'Playe
 const pickedDeck = () => allDecks().find(d => d.id === $('onDeck').value);
 const transport = () => document.querySelector('input[name=ontr]:checked').value;
 
-async function hostOnline() {
-  leaveNet();
-  const code = Net.makeCode(), name = myName(), deck = pickedDeck(), rules = document.querySelector('input[name=onrules]:checked').value;
-  netStatus('Opening a room…'); $('onCode').textContent = '';
+async function hostOnline(opts = {}) {
+  if (opts instanceof Event) opts = {};
+  if (!opts.keep) leaveNet();
+  const code = opts.code || Net.makeCode(), name = myName(), deck = pickedDeck(), rules = document.querySelector('input[name=onrules]:checked').value;
+  if (!opts.quiet) { netStatus('Opening a room…'); $('onCode').textContent = ''; }
   try {
     let resolved = false;
     const onGuest = async ch => {
@@ -419,14 +423,17 @@ async function hostOnline() {
       } catch (e) { netStatus(e.message); }
     };
     const server = transport() === 'local' ? await Net.hostLocal(code, onGuest) : await Net.hostInternet(code, onGuest);
+    hostServer = server;
+    if (opts.quiet) return code;
     $('onCode').textContent = code;
     netStatus(`Share this code with your opponent. Waiting for them to join…${transport() === 'local' ? ' (open this page in another tab and join there)' : ''}`);
-  } catch (e) { netStatus(e.message); }
+  } catch (e) { if (opts.quiet) throw e; netStatus(e.message); }
 }
-
-async function joinOnline() {
-  leaveNet();
-  const code = $('onJoinCode').value.trim().toUpperCase();
+async function joinOnline(given) {
+  const fromMatch = typeof given === 'string';
+  if (!fromMatch) leaveNet();
+  else if (hostServer) { try { hostServer.close(); } catch (e) { /* ignore */ } hostServer = null; }
+  const code = (fromMatch ? given : $('onJoinCode').value).trim().toUpperCase();
   if (code.length < 4) { netStatus('Type the room code first.'); return; }
   netStatus('Connecting…');
   try {
@@ -437,13 +444,30 @@ async function joinOnline() {
     ME = 1; AI = 0;
     if (setup.t === 'resume') { net.setup = setup.setup; begin({ ...setup.setup, replay: setup.log }); toast('Rejoined the game.'); }
     else { net.setup = setup; begin(setup); }
-  } catch (e) { netStatus(e.message); leaveNet(); }
+  } catch (e) { if (fromMatch) { if (net) { try { net.ch.close(); } catch (e2) { /* ignore */ } net = null; } throw e; } netStatus(e.message); leaveNet(); }
+}
+
+/* ---------- matchmaking ---------- */
+function findUI(on) { const a = $('onFind'), b = $('onCancel'); if (a) a.hidden = on; if (b) b.hidden = !on; }
+async function findMatch() {
+  if (!Account.enabled()) { netStatus('Matchmaking needs the account service, which is turned off.'); return; }
+  if (transport() === 'local') { netStatus('Matchmaking works over the internet. Choose "Over the internet" above.'); return; }
+  leaveNet(); findUI(true); $('onCode').textContent = '';
+  const rules = document.querySelector('input[name=onrules]:checked').value;
+  matcher = new Matchmaker({
+    rules, dataHash, name: myName(), status: netStatus, connected: () => !!net,
+    host: async () => hostOnline({ code: Net.makeCode(), quiet: true, keep: true }),
+    join: code => joinOnline(code),
+  });
+  try { await matcher.start(); } catch (e) { netStatus(/permission/i.test(e.message) ? "Matchmaking isn't set up on the server yet." : "Couldn't start matchmaking: " + e.message); findUI(false); matcher = null; }
 }
 
 $('openOnline').onclick = showOnline;
 $('openCollection').onclick = () => { $('menu').hidden = true; collection.open(); };
 $('onBack').onclick = () => { leaveNet(); $('online').hidden = true; showMenu(); };
 $('onHost').onclick = hostOnline;
-$('onJoin').onclick = joinOnline;
+$('onJoin').onclick = () => joinOnline();
+$('onFind').onclick = findMatch;
+$('onCancel').onclick = () => { leaveNet(); netStatus('Stopped looking.'); };
 
 boot().catch(err => { $('loadmsg').textContent = 'Could not start: ' + err.message; console.error(err); });
