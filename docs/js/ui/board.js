@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0jddd5';
-import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0jddd5';
-import { loadMat } from './mats.js?v=my0jddd5';
-import { sfx } from './sfx.js?v=my0jddd5';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0jet1v';
+import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0jet1v';
+import { loadMat } from './mats.js?v=my0jet1v';
+import { sfx } from './sfx.js?v=my0jet1v';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -97,8 +97,8 @@ export class Board {
       L.sceneY = { me: UH * 0.875, opp: UH * 0.11 };
       L.handY = { me: UH + cw * 0.35 - this.ch * 0.47, opp: UH * 0.09 };
       L.storyX0 = Math.max(16, cw * 0.12); L.small = 0.42; L.pileS = 0.36; L.sceneS = { me: 0.52, opp: 0.41 }; L.laneS = 1;
-      L.pileX = { main: W - cw * 1.0, scene: W - cw * 0.6, retired: W - cw * 0.21 };
-      L.sceneStack = { right: W - cw * 1.36, width: cw * 1.03 };
+      L.pileX = { main: W - cw * 1.1, scene: W - cw * 0.7, retired: W - cw * 0.3 - 6 };
+      L.sceneStack = { right: W - cw * 1.46 - 6, width: cw * 1.03 };
       L.slotX = col => W / 2 + (col - 1) * gap;
     }
     this.closeTray(true);
