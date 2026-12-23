@@ -31,6 +31,9 @@ The game lives in the `docs` folder, which GitHub Pages can serve directly.
 1. In the repository, open Settings > Pages, choose "Deploy from a branch", then branch `main` and folder `/docs`.
 2. After a minute the game is at `https://<your-user>.github.io/<repo>/`. Online play and real card images work there.
 
+## Publishing changes
+Run `node tools/stamp.mjs` before pushing. It adds a version stamp to every script import, so players' browsers load the new code right away instead of a cached copy.
+
 ## Loading screen ponies
 The loading screen shows a pony walking on a little planet with its cutie mark, picked at random each load. The pictures live in `docs/assets/loading/`; to add a pony, put its walking animation (facing right, transparent background) and a square cutie mark there and add a line to `docs/assets/loading/ponies.js`.
 
