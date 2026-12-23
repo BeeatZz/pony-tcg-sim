@@ -1,27 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=mxzt994z';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzt994z';
-import { menuBackdrop } from './ui/glass.js?v=mxzt994z';
-import * as Journey from './journey.js?v=mxzt994z';
-import * as Challenge from './challenge.js?v=mxzt994z';
-import { Sparkles } from './ui/sparkles.js?v=mxzt994z';
-import { HomeScene } from './ui/scene.js?v=mxzt994z';
-import { Matchmaker } from './matchmaking.js?v=mxzt994z';
-import { Game } from './engine/engine.js?v=mxzt994z';
-import { RULESETS } from './engine/rules.js?v=mxzt994z';
-import { chooseAction, LEVELS } from './engine/ai.js?v=mxzt994z';
-import { chooseActionExpert } from './engine/search.js?v=mxzt994z';
-import { randomSeed } from './engine/rng.js?v=mxzt994z';
-import { Board } from './ui/board.js?v=mxzt994z';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzt994z';
-import { PackScreen } from './ui/packopen.js?v=mxzt994z';
-import { wait, anim } from './ui/fx.js?v=mxzt994z';
-import * as Decks from './decks.js?v=mxzt994z';
-import * as Net from './net.js?v=mxzt994z';
-import * as Store from './store.js?v=mxzt994z';
-import * as Account from './account.js?v=mxzt994z';
-import { CollectionScreen } from './ui/collection.js?v=mxzt994z';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzt994z';
+import { CONFIG } from './config.js?v=mxztiitb';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxztiitb';
+import { menuBackdrop } from './ui/glass.js?v=mxztiitb';
+import * as Journey from './journey.js?v=mxztiitb';
+import * as Challenge from './challenge.js?v=mxztiitb';
+import { Sparkles } from './ui/sparkles.js?v=mxztiitb';
+import { HomeScene } from './ui/scene.js?v=mxztiitb';
+import { Matchmaker } from './matchmaking.js?v=mxztiitb';
+import { Game } from './engine/engine.js?v=mxztiitb';
+import { RULESETS } from './engine/rules.js?v=mxztiitb';
+import { chooseAction, LEVELS } from './engine/ai.js?v=mxztiitb';
+import { chooseActionExpert } from './engine/search.js?v=mxztiitb';
+import { randomSeed } from './engine/rng.js?v=mxztiitb';
+import { Board } from './ui/board.js?v=mxztiitb';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxztiitb';
+import { PackScreen } from './ui/packopen.js?v=mxztiitb';
+import { wait, anim } from './ui/fx.js?v=mxztiitb';
+import * as Decks from './decks.js?v=mxztiitb';
+import * as Net from './net.js?v=mxztiitb';
+import * as Store from './store.js?v=mxztiitb';
+import * as Account from './account.js?v=mxztiitb';
+import { CollectionScreen } from './ui/collection.js?v=mxztiitb';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxztiitb';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -540,7 +540,18 @@ function confirmLeave() { return true; }
 $('logBtn').onclick = () => document.body.classList.toggle('showlog');
 $('soundBtn').textContent = isMuted() ? 'Muted' : 'Sound';
 $('soundBtn').onclick = e => { setMuted(!isMuted()); e.target.textContent = isMuted() ? 'Muted' : 'Sound'; if (!isMuted()) sfx.click(); };
-document.addEventListener('click', e => { if (e.target.closest('button')) sfx.click(); }, true);
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (!b.closest('#home')) return sfx.click();
+  sfx.pop();
+  const t = b.querySelector('.t') || b; if (sparkles && !b.disabled) sparkles.burst(t.getBoundingClientRect(), 12);
+}, true);
+// menu hover blips: each item a step higher than the one above it
+let hoverEl = null;
+const menuItem = el => el && el.closest && el.closest('#home button:not(:disabled), #home .jtoggle');
+const blip = el => { if (!el || el === hoverEl) return; hoverEl = el; const sib = [...el.parentElement.children].filter(x => x.matches('button, label')); sfx.hover(Math.max(0, sib.indexOf(el))); };
+document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = menuItem(e.target); if (el) blip(el); else hoverEl = null; });
+document.addEventListener('focusin', e => { const el = menuItem(e.target); if (el && el.matches(':focus-visible')) blip(el); });
 $('speedBtn').onclick = e => { anim.reduced = !anim.reduced; e.target.textContent = anim.reduced ? 'Animations off' : 'Animations on'; };
 $('credit').textContent = CONFIG.credit;
 

@@ -39,6 +39,9 @@ const CHIME = [1046.5, 1318.5, 1568, 2093];   // C6 E6 G6 C7
 
 export const sfx = {
   click: () => tone(880, { dur: 0.06, type: 'triangle', vol: 0.12 }),
+  // menus: a soft blip on hover (rising a step per item) and a bouncier pop on click
+  hover: (i = 0) => tone([1046.5, 1174.7, 1318.5, 1568, 1760][i % 5], { dur: 0.07, type: 'sine', vol: 0.045 }),
+  pop: () => { tone(620, { dur: 0.12, type: 'triangle', vol: 0.13, slide: 2 }); tone(1568, { t: 0.05, dur: 0.18, vol: 0.05 }); tone(2093, { t: 0.09, dur: 0.22, vol: 0.04 }); },
   draw: () => noise({ dur: 0.12, vol: 0.18, freq: 3500, q: 0.8 }),
   place: () => { tone(110, { dur: 0.18, type: 'sine', vol: 0.45, slide: 0.5 }); noise({ dur: 0.08, vol: 0.2, freq: 600, q: 0.7, type: 'lowpass' }); tone(1568, { t: 0.02, dur: 0.3, vol: 0.06 }); },
   flip: () => noise({ dur: 0.07, vol: 0.14, freq: 5000, q: 1.5 }),

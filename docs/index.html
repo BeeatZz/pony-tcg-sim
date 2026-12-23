@@ -193,22 +193,22 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .playhub{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:clamp(24px,6vh,64px) clamp(20px,4vw,56px) 40px;overflow:auto;
   background:radial-gradient(ellipse 80% 70% at 30% 45%,rgba(255,250,242,.82),rgba(255,250,242,.5) 60%,rgba(255,250,242,0))}
 #home .playhub[hidden]{display:none}
-#home .pback{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;width:fit-content;font:800 20px var(--h-display);color:var(--h-ink2);padding:4px 12px 4px 4px;border-radius:99px;transition:transform .18s,color .18s}
-#home .pback svg{width:22px;height:22px}
+#home .pback{all:unset;cursor:pointer;position:relative;z-index:1;display:inline-flex;align-items:center;gap:4px;width:fit-content;font:800 20px var(--h-display);color:var(--h-ink2);padding:4px 12px 4px 4px;border-radius:99px;transition:transform .18s,color .18s}
+#home .pback svg{width:22px;height:22px;pointer-events:none}
 #home .pback:hover,#home .pback:focus-visible{transform:translateX(-6px);color:var(--h-ink)}
 #home .pback:focus-visible,#home .mode:focus-visible{outline:3px solid var(--h-lav2);outline-offset:6px}
 #home .playhub h2{margin:4px 0 0;font:800 clamp(56px,7vw,96px)/.95 var(--h-display);letter-spacing:-.01em;background:var(--rainbow);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rbshift 8s linear infinite;width:fit-content}
-#home .modes{display:flex;gap:clamp(24px,4vw,64px);margin:auto 0;padding:clamp(16px,4vh,40px) 0 clamp(40px,8vh,90px);align-items:flex-start;justify-content:center;flex-wrap:wrap}
-#home .mode{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;width:clamp(220px,25vw,380px);border-radius:24px}
+#home .modes{display:flex;gap:clamp(20px,2.5vw,48px);margin:auto 0;padding:clamp(16px,4vh,40px) 0 clamp(40px,8vh,90px);align-items:flex-start;justify-content:center;flex-wrap:wrap}
+#home .mode{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;width:clamp(240px,27vw,500px);border-radius:24px}
 #home .mode .art{display:block;width:100%;aspect-ratio:4/3;border-radius:22px;overflow:hidden;position:relative;background:#efe7fb;
   box-shadow:0 0 0 6px #fff,0 18px 34px rgba(59,42,85,.28);transition:transform .25s cubic-bezier(.3,1.4,.5,1),box-shadow .25s}
 #home .mode .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;transition:transform .4s ease}
 #home .mode .art::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.5) 45%,transparent 60%);background-size:250% 100%;background-position:120% 0;transition:background-position .7s ease}
 #home .mode:nth-child(1) .art{transform:rotate(-4deg)}#home .mode:nth-child(2) .art{transform:rotate(2deg) translateY(14px)}#home .mode:nth-child(3) .art{transform:rotate(-2deg)}
 #home .mode .txt{display:flex;flex-direction:column;align-items:center}
-#home .mode .t{margin-top:22px;font:800 clamp(28px,2.8vw,40px)/1.05 var(--h-display);color:var(--h-ink)}
+#home .mode .t{margin-top:22px;font:800 clamp(30px,3vw,46px)/1.05 var(--h-display);color:var(--h-ink)}
 #home .mode:nth-child(2) .t{margin-top:36px}
-#home .mode .d{margin-top:4px;font:700 15px/1.35 Nunito,system-ui,sans-serif;color:var(--h-ink2);max-width:240px}
+#home .mode .d{margin-top:4px;font:700 16px/1.35 Nunito,system-ui,sans-serif;color:var(--h-ink2);max-width:300px;text-shadow:0 0 6px #fffaf2,0 0 12px #fffaf2}
 #home .mode:hover .art,#home .mode:focus-visible .art{transform:rotate(0) translateY(-10px) scale(1.04);box-shadow:0 0 0 6px #fff,0 0 0 10px #f5c94a,0 26px 44px rgba(59,42,85,.32)}
 #home .mode:hover .art img,#home .mode:focus-visible .art img{transform:scale(1.07)}
 #home #pCpu .art{background:radial-gradient(circle at 50% 45%,#fff,#e4f1fb 70%,#cfe4f6)}#home #pCpu .art img{object-fit:contain;padding:6% 0 2%}
@@ -412,8 +412,8 @@ body.showlog #logwrap{display:block}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=mxzt994z"></script>
-<script src="assets/loading/ponies.js?v=mxzt994z"></script>
+<script src="assets/menu/backgrounds.js?v=mxztiitb"></script>
+<script src="assets/loading/ponies.js?v=mxztiitb"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -590,6 +590,6 @@ body.showlog #logwrap{display:block}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=mxzt994z"></script>
+<script type="module" src="js/main.js?v=mxztiitb"></script>
 </body>
 </html>
