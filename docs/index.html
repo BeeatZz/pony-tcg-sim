@@ -42,7 +42,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* variant A: only the top of a large planet shows, like a little hill */
 #loading .world.cap{--p:min(130vw,90vh,620px);--w:calc(var(--p) * .3);height:calc(var(--w) * .95 + var(--p) * .2);overflow:hidden;
   -webkit-mask-image:linear-gradient(#000 calc(100% - var(--p) * .1),transparent);mask-image:linear-gradient(#000 calc(100% - var(--p) * .1),transparent)}
-#loading .world.cap .planet{bottom:auto;top:calc(var(--w) * .95 - var(--w) * var(--sink,.03))}
+#loading .world.cap .planet{bottom:auto;top:calc(var(--w) * .95 - var(--p) * .03 - var(--w) * var(--sink,.03));overflow:visible;box-shadow:none}
+#loading .world.cap .planet::after{display:none}
+#loading .planet svg{width:100%;height:100%;display:block;animation:lspin 40s linear infinite;overflow:visible}
 #loading .world.cap .pony{bottom:auto;top:calc(var(--w) * var(--sink,.03) * 0)}
 /* variant B: a tiny planet with a bigger pony; hooves sink a little so the outer ones still touch */
 #loading .world.tiny{--p:min(52vw,32vh,210px);--w:calc(var(--p) * .78);width:var(--w)}
@@ -64,7 +66,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #loading.failed .err{display:block}#loading.failed .meter,#loading.failed .tip,#loading.failed #loadmsg{display:none}
 #loading .err b{display:block;font:800 18px 'Baloo 2',Nunito,sans-serif;margin-bottom:4px}
 #loading .err button{margin-top:12px;background:linear-gradient(#a184e0,#8e6ccf);color:#fff;border-radius:14px;box-shadow:0 4px 0 #7653bd;font-family:'Baloo 2',Nunito,sans-serif;font-size:17px}
-@media (prefers-reduced-motion:reduce){#loading .cloud{animation:none;left:10%}#loading .c2{left:60%}#loading .planet img{animation:none}}
+@media (prefers-reduced-motion:reduce){#loading .cloud{animation:none;left:10%}#loading .c2{left:60%}#loading .planet img,#loading .planet svg{animation:none}}
 /* ---------- Home (new bright theme) ---------- */
 #home{--h-ink:#3b2a55;--h-ink2:#6a5a86;--h-cream:#fffaf2;--h-lav:#8e6ccf;--h-lav2:#7653bd;--h-pink:#f49ac2;--h-display:'Baloo 2',Nunito,system-ui,sans-serif;
   position:fixed;inset:0;z-index:10;color:var(--h-ink);display:flex;flex-direction:column;align-items:center;padding:clamp(28px,9vh,90px) 20px 20px;overflow:auto;touch-action:pan-y}
@@ -279,6 +281,29 @@ body.showlog #logwrap{display:block}
   w.style.setProperty('--sink', p.sink == null ? 0.03 : p.sink);
   var v = (location.search.match(/[?&]loader=(\w+)/) || [])[1] || 'cap';      // try ?loader=cap or ?loader=tiny
   if (v === 'cap' || v === 'tiny') w.classList.add(v);
+  if (v === 'cap') grassHill(w.querySelector('.planet'));
+  // A round grassy hill: tufts of grass and little flowers all the way round, so it visibly turns
+  function grassHill(el) {
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), R = 470, seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    svg.setAttribute('viewBox', '0 0 1000 1000'); svg.setAttribute('aria-hidden', 'true');
+    var h = '<defs><radialGradient id="gh" cx="50%" cy="30%" r="70%"><stop offset="0" stop-color="#b6e6bf"/><stop offset=".6" stop-color="#94d3a3"/><stop offset="1" stop-color="#7cc491"/></radialGradient></defs>';
+    h += '<circle cx="500" cy="500" r="' + R + '" fill="url(#gh)"/>';
+    // darker patches of grass just inside the edge
+    for (var i = 0; i < 26; i++) { var a = i / 26 * Math.PI * 2 + rnd() * .2, d = R - 30 - rnd() * 40;
+      h += '<ellipse cx="' + (500 + Math.cos(a) * d) + '" cy="' + (500 + Math.sin(a) * d) + '" rx="' + (30 + rnd() * 30) + '" ry="10" fill="#86cb98" opacity=".7" transform="rotate(' + (a * 180 / Math.PI + 90) + ' ' + (500 + Math.cos(a) * d) + ' ' + (500 + Math.sin(a) * d) + ')"/>'; }
+    // blades of grass sticking out of the surface
+    for (var i = 0; i < 300; i++) { var a = i / 300 * Math.PI * 2 + rnd() * .01, len = 10 + rnd() * 16, lean = (rnd() - .5) * .5;
+      var bx = 500 + Math.cos(a) * (R - 4), by = 500 + Math.sin(a) * (R - 4), tx = 500 + Math.cos(a + lean * .04) * (R + len), ty = 500 + Math.sin(a + lean * .04) * (R + len);
+      var px = -Math.sin(a) * 3, py = Math.cos(a) * 3;
+      h += '<path d="M' + (bx - px) + ' ' + (by - py) + 'L' + tx + ' ' + ty + 'L' + (bx + px) + ' ' + (by + py) + 'Z" fill="' + (rnd() < .5 ? '#7cc491' : '#8fd2a1') + '"/>'; }
+    // flowers
+    var cols = ['#f7a8cb', '#ffe08a', '#ffffff', '#c7b5f0'];
+    for (var i = 0; i < 22; i++) { var a = rnd() * Math.PI * 2, d = R + 2 + rnd() * 8, fx = 500 + Math.cos(a) * d, fy = 500 + Math.sin(a) * d, c = cols[i % cols.length];
+      for (var k = 0; k < 5; k++) { var b = k / 5 * Math.PI * 2; h += '<circle cx="' + (fx + Math.cos(b) * 5) + '" cy="' + (fy + Math.sin(b) * 5) + '" r="4.5" fill="' + c + '"/>'; }
+      h += '<circle cx="' + fx + '" cy="' + fy + '" r="3.5" fill="#f4b740"/>'; }
+    svg.innerHTML = h; el.replaceChildren(svg);
+  }
 })();
 </script>
 <canvas id="menuBg" aria-hidden="true"></canvas>
