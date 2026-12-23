@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Visual style here is temporary; the layout and animation hooks are what matter.
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=mxzqcdv6';
-import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=mxzqcdv6';
-import { boardBackdrop, PAL } from './glass.js?v=mxzqcdv6';
-import { sfx } from './sfx.js?v=mxzqcdv6';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=mxzqeqj6';
+import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=mxzqeqj6';
+import { boardBackdrop, PAL } from './glass.js?v=mxzqeqj6';
+import { sfx } from './sfx.js?v=mxzqeqj6';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;

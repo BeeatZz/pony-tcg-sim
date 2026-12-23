@@ -1,24 +1,24 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=mxzqcdv6';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzqcdv6';
-import { menuBackdrop } from './ui/glass.js?v=mxzqcdv6';
-import { HomeScene } from './ui/scene.js?v=mxzqcdv6';
-import { Matchmaker } from './matchmaking.js?v=mxzqcdv6';
-import { Game } from './engine/engine.js?v=mxzqcdv6';
-import { RULESETS } from './engine/rules.js?v=mxzqcdv6';
-import { chooseAction, LEVELS } from './engine/ai.js?v=mxzqcdv6';
-import { chooseActionExpert } from './engine/search.js?v=mxzqcdv6';
-import { randomSeed } from './engine/rng.js?v=mxzqcdv6';
-import { Board } from './ui/board.js?v=mxzqcdv6';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzqcdv6';
-import { PackScreen } from './ui/packopen.js?v=mxzqcdv6';
-import { wait, anim } from './ui/fx.js?v=mxzqcdv6';
-import * as Decks from './decks.js?v=mxzqcdv6';
-import * as Net from './net.js?v=mxzqcdv6';
-import * as Store from './store.js?v=mxzqcdv6';
-import * as Account from './account.js?v=mxzqcdv6';
-import { CollectionScreen } from './ui/collection.js?v=mxzqcdv6';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzqcdv6';
+import { CONFIG } from './config.js?v=mxzqeqj6';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzqeqj6';
+import { menuBackdrop } from './ui/glass.js?v=mxzqeqj6';
+import { HomeScene } from './ui/scene.js?v=mxzqeqj6';
+import { Matchmaker } from './matchmaking.js?v=mxzqeqj6';
+import { Game } from './engine/engine.js?v=mxzqeqj6';
+import { RULESETS } from './engine/rules.js?v=mxzqeqj6';
+import { chooseAction, LEVELS } from './engine/ai.js?v=mxzqeqj6';
+import { chooseActionExpert } from './engine/search.js?v=mxzqeqj6';
+import { randomSeed } from './engine/rng.js?v=mxzqeqj6';
+import { Board } from './ui/board.js?v=mxzqeqj6';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzqeqj6';
+import { PackScreen } from './ui/packopen.js?v=mxzqeqj6';
+import { wait, anim } from './ui/fx.js?v=mxzqeqj6';
+import * as Decks from './decks.js?v=mxzqeqj6';
+import * as Net from './net.js?v=mxzqeqj6';
+import * as Store from './store.js?v=mxzqeqj6';
+import * as Account from './account.js?v=mxzqeqj6';
+import { CollectionScreen } from './ui/collection.js?v=mxzqeqj6';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzqeqj6';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -125,11 +125,6 @@ function showHome() {
     im.src = 'assets/menu/' + pick;
   }
   if (!el.hidden) homeScene && homeScene.stop();
-}
-// Temporary: open the site with ?tune to get a slider for the menu background blur
-if (/[?&]tune\b/.test(location.search)) {
-  $('tuneBlur').hidden = false;
-  $('tuneBlurIn').oninput = e => { const v = e.target.value; $('home').style.setProperty('--blur', v + 'px'); $('tuneBlurVal').textContent = v + ' px'; };
 }
 function leaveHome() { $('home').hidden = true; homeScene && homeScene.stop(); }
 $('hPlay').onclick = () => { leaveHome(); showMenu(); };

@@ -71,9 +71,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home{--h-ink:#3b2a55;--h-ink2:#6a5a86;--h-cream:#fffaf2;--h-lav:#8e6ccf;--h-lav2:#7653bd;--h-pink:#f49ac2;--h-display:'Baloo 2',Nunito,system-ui,sans-serif;
   position:fixed;inset:0;z-index:10;color:var(--h-ink);display:flex;flex-direction:column;align-items:center;padding:clamp(28px,9vh,90px) 20px 20px;overflow:auto;touch-action:pan-y}
 #homeScene{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block}
-#home .bgimg{position:fixed;inset:-80px;z-index:-1;background:center/cover no-repeat;filter:blur(var(--blur,16px)) saturate(1.02)}
-#tuneBlur{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:30;background:#fffaf2;color:#3b2a55;border-radius:14px;padding:10px 14px;box-shadow:0 8px 24px rgba(59,42,85,.2);display:flex;gap:10px;align-items:center;font:700 15px Nunito,sans-serif}
-#tuneBlur input{width:min(260px,50vw);accent-color:#8e6ccf}
+#home .bgimg{position:fixed;inset:-30px;z-index:-1;background:center/cover no-repeat;filter:blur(5px) saturate(1.02)}
 #home .bgimg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,250,242,.28),rgba(255,250,242,.12) 45%,rgba(59,42,85,.22))}
 #home nav,#home .logo,#home .foot{position:relative;z-index:1}
 #home .logo{text-align:center;margin-bottom:clamp(20px,6vh,56px)}
@@ -276,8 +274,8 @@ body.showlog #logwrap{display:block}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=mxzqcdv6"></script>
-<script src="assets/loading/ponies.js?v=mxzqcdv6"></script>
+<script src="assets/menu/backgrounds.js?v=mxzqeqj6"></script>
+<script src="assets/loading/ponies.js?v=mxzqeqj6"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -318,7 +316,6 @@ body.showlog #logwrap{display:block}
 <div id="home" hidden>
   <canvas id="homeScene" aria-hidden="true"></canvas>
   <div class="bgimg" id="homeBg" hidden></div>
-  <label id="tuneBlur" hidden>Blur <input type="range" id="tuneBlurIn" min="0" max="40" step="1" value="16"><span id="tuneBlurVal">16 px</span></label>
   <div class="logo"><h1>Pony Sim</h1><p>A fan-made simulator for the My Little Pony card game</p></div>
   <nav aria-label="Main menu">
     <button class="play" id="hPlay">Play</button>
@@ -428,6 +425,6 @@ body.showlog #logwrap{display:block}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=mxzqcdv6"></script>
+<script type="module" src="js/main.js?v=mxzqeqj6"></script>
 </body>
 </html>
