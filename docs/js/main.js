@@ -1,28 +1,28 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0nof0h';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0nof0h';
-import { menuBackdrop } from './ui/glass.js?v=my0nof0h';
-import * as Journey from './journey.js?v=my0nof0h';
-import * as Challenge from './challenge.js?v=my0nof0h';
-import { Sparkles } from './ui/sparkles.js?v=my0nof0h';
-import { HomeScene } from './ui/scene.js?v=my0nof0h';
-import { Matchmaker } from './matchmaking.js?v=my0nof0h';
-import { Game } from './engine/engine.js?v=my0nof0h';
-import { RULESETS } from './engine/rules.js?v=my0nof0h';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0nof0h';
-import { chooseActionExpert } from './engine/search.js?v=my0nof0h';
-import { randomSeed } from './engine/rng.js?v=my0nof0h';
-import { Board } from './ui/board.js?v=my0nof0h';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0nof0h';
-import { PackScreen } from './ui/packopen.js?v=my0nof0h';
-import { wait, anim } from './ui/fx.js?v=my0nof0h';
-import * as Decks from './decks.js?v=my0nof0h';
-import * as Net from './net.js?v=my0nof0h';
-import * as Store from './store.js?v=my0nof0h';
-import * as Account from './account.js?v=my0nof0h';
-import { CollectionScreen } from './ui/collection.js?v=my0nof0h';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat } from './ui/mats.js?v=my0nof0h';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0nof0h';
+import { CONFIG } from './config.js?v=my0o6j94';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0o6j94';
+import { menuBackdrop } from './ui/glass.js?v=my0o6j94';
+import * as Journey from './journey.js?v=my0o6j94';
+import * as Challenge from './challenge.js?v=my0o6j94';
+import { Sparkles } from './ui/sparkles.js?v=my0o6j94';
+import { HomeScene } from './ui/scene.js?v=my0o6j94';
+import { Matchmaker } from './matchmaking.js?v=my0o6j94';
+import { Game } from './engine/engine.js?v=my0o6j94';
+import { RULESETS } from './engine/rules.js?v=my0o6j94';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0o6j94';
+import { chooseActionExpert } from './engine/search.js?v=my0o6j94';
+import { randomSeed } from './engine/rng.js?v=my0o6j94';
+import { Board } from './ui/board.js?v=my0o6j94';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0o6j94';
+import { PackScreen } from './ui/packopen.js?v=my0o6j94';
+import { wait, anim } from './ui/fx.js?v=my0o6j94';
+import * as Decks from './decks.js?v=my0o6j94';
+import * as Net from './net.js?v=my0o6j94';
+import * as Store from './store.js?v=my0o6j94';
+import * as Account from './account.js?v=my0o6j94';
+import { CollectionScreen } from './ui/collection.js?v=my0o6j94';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat } from './ui/mats.js?v=my0o6j94';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0o6j94';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -473,6 +473,7 @@ async function run() {
 function askHuman(pr) {
   return new Promise(res => {
     pending = pr; pending.resolve = a => { pending = null; picks.clear(); board.setHighlights([]); closePop(); closePicker(); $('choice').hidden = true; setBar(''); res(a); };
+    if (pr.kind !== 'boost' && (boost.locked || board.staged.size)) { boost.locked = false; boost.queue = []; const st = [...board.staged]; board.staged.clear(); st.forEach(x => board.place(x, 200)); }
     renderPrompt(pr);
   });
 }
@@ -498,9 +499,15 @@ function renderPrompt(pr) {
     return;
   }
   if (pr.kind === 'boost') {
-    const c = game.s.contact, mine = pr.contactChar, theirs = mine === c.a ? c.b : c.a;
-    board.setHighlights(new Map(pr.options.filter(o => o.iid).map(o => [o.iid, 0x9dffb0])));
-    setBar(`<b>Inspiration Boost</b><span class="muted">${esc(game.name(mine))} ${game.insp(mine)} vs ${esc(game.name(theirs))} ${game.insp(theirs)} · tap a glowing scene to flip it</span>${btn('No more boosts', 'done', 'go')}`);
+    // after Confirm, the flipped scenes are boosted one by one, then the step ends
+    if (boost.locked) {
+      const next = boost.queue.find(x => pr.options.some(o => o.iid === x));
+      boost.queue = boost.queue.filter(x => x !== next);
+      setTimeout(() => { if (pending === pr) answer({ key: next ? 'boost:' + next : 'done' }); }, next ? 250 : 0);
+      if (!next) { boost.locked = false; board.staged.clear(); }
+      return;
+    }
+    renderBoostBar(pr);
     return;
   }
   if (pr.kind === 'target' || pr.kind === 'discard') {
@@ -546,6 +553,7 @@ $('bar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !pending) return;
   if (b.dataset.tog && pending.multiBar) { const c = pending.multiBar.chosen; c.has(b.dataset.tog) ? c.delete(b.dataset.tog) : c.add(b.dataset.tog); pending.multiBar.draw(); return; }
   const k = b.dataset.key;
+  if (k === 'boostgo' && pending.kind === 'boost') { confirmBoost(); return; }
   if (k === '__multi' && pending.multiBar) { answer({ keys: [...pending.multiBar.chosen] }); return; }
   if (k === 'confirm') { if (picks.size >= pending.min && picks.size <= pending.max) answer({ keys: [...picks] }); return; }
   if (pending.options.some(o => o.key === k)) answer({ key: k });
@@ -566,7 +574,7 @@ function onCard(iid) {
     openPop(iid, opts);
     return;
   }
-  if (pr.kind === 'boost') { const o = pr.options.find(x => x.iid === iid); if (o) openPop(iid, [o]); else showInfo(iid); return; }
+  if (pr.kind === 'boost') { if (pr.options.some(x => x.iid === iid)) toggleBoost(iid); else if (!board.staged.has(iid)) showInfo(iid); return; }
   if ((pr.kind === 'target' || pr.kind === 'discard') && pr.options.some(o => o.iid === iid)) {
     openPop(iid, [{ key: 'pick:' + iid, label: picks.has(iid) ? 'Unchoose' : (pr.kind === 'discard' ? 'Choose to discard' : 'Choose this card') }]);
     return;
@@ -601,6 +609,24 @@ function onDrop(iid, lane) {
     return false;
   }
   board.handSel = null; answer({ key: o.key }); return true;
+}
+
+/* ---------- Inspiration Boost: tap scenes to flip them, tap again to flip back, Confirm locks them in ---------- */
+const boost = { queue: [], locked: false };
+function renderBoostBar(pr) {
+  const c = game.s.contact, mine = pr.contactChar, theirs = mine === c.a ? c.b : c.a, n = board.staged.size;
+  board.setHighlights(new Map(pr.options.filter(o => o.iid && !board.staged.has(o.iid)).map(o => [o.iid, 0x9dffb0])));
+  setBar(`<b>Inspiration Boost</b><span class="muted">${esc(game.name(mine))} ${game.insp(mine)} vs ${esc(game.name(theirs))} ${game.insp(theirs)} · tap glowing scenes to flip them, tap again to flip back</span>${btn(n ? `Confirm ${n} boost${n > 1 ? 's' : ''}` : 'No boosts', 'boostgo', 'go')}`);
+}
+function toggleBoost(iid) {
+  if (board.staged.has(iid)) { board.staged.delete(iid); sfx.flip?.(); } else { board.staged.add(iid); sfx.flip?.(); }
+  board.place(iid, 220); renderBoostBar(pending);
+}
+function confirmBoost() {
+  const order = pending.options.filter(o => o.iid && board.staged.has(o.iid)).map(o => o.iid);
+  if (!order.length) { board.staged.clear(); answer({ key: 'done' }); return; }
+  boost.queue = order.slice(1); boost.locked = true;
+  answer({ key: 'boost:' + order[0] });
 }
 
 /* ---------- small popover menu next to a card ---------- */

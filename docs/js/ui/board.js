@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0nof0h';
-import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0nof0h';
-import { loadMat } from './mats.js?v=my0nof0h';
-import { sfx } from './sfx.js?v=my0nof0h';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0o6j94';
+import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0o6j94';
+import { loadMat } from './mats.js?v=my0o6j94';
+import { sfx } from './sfx.js?v=my0o6j94';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -22,7 +22,7 @@ export class Board {
     this.labels = new PIXI.Container(); this.stage.addChild(this.labels);
     this.root = new PIXI.Container(); this.root.sortableChildren = true; this.stage.addChild(this.root);
     this.fx = new PIXI.Container(); this.stage.addChild(this.fx);
-    this.sprites = new Map(); this.faceTex = new Map(); this.artTex = new Map(); this.wide = new Set();
+    this.sprites = new Map(); this.faceTex = new Map(); this.artTex = new Map(); this.wide = new Set(); this.staged = new Set();
     this.highlight = new Map(); this.selected = new Set();
     this.T = {
       back: PIXI.Texture.from(backCanvas()),
@@ -388,6 +388,7 @@ export class Board {
   place(iid, d = 260) {
     const c = this.g.C(iid); if (!c) return Promise.resolve();
     const t = this.target(iid);
+    if (this.staged.has(iid)) t.up = false;
     if (this.wide.has(this.g.D(iid).id) && !(this.g.zoneOf(iid) === 'plan')) t.r += Math.PI / 2;
     let s = this.sprites.get(iid);
     if (!s) { if (!t.show) return Promise.resolve(); s = this.sprite(iid); }
