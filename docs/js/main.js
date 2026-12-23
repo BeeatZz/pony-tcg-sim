@@ -1,27 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=mxzubc84';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzubc84';
-import { menuBackdrop } from './ui/glass.js?v=mxzubc84';
-import * as Journey from './journey.js?v=mxzubc84';
-import * as Challenge from './challenge.js?v=mxzubc84';
-import { Sparkles } from './ui/sparkles.js?v=mxzubc84';
-import { HomeScene } from './ui/scene.js?v=mxzubc84';
-import { Matchmaker } from './matchmaking.js?v=mxzubc84';
-import { Game } from './engine/engine.js?v=mxzubc84';
-import { RULESETS } from './engine/rules.js?v=mxzubc84';
-import { chooseAction, LEVELS } from './engine/ai.js?v=mxzubc84';
-import { chooseActionExpert } from './engine/search.js?v=mxzubc84';
-import { randomSeed } from './engine/rng.js?v=mxzubc84';
-import { Board } from './ui/board.js?v=mxzubc84';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzubc84';
-import { PackScreen } from './ui/packopen.js?v=mxzubc84';
-import { wait, anim } from './ui/fx.js?v=mxzubc84';
-import * as Decks from './decks.js?v=mxzubc84';
-import * as Net from './net.js?v=mxzubc84';
-import * as Store from './store.js?v=mxzubc84';
-import * as Account from './account.js?v=mxzubc84';
-import { CollectionScreen } from './ui/collection.js?v=mxzubc84';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzubc84';
+import { CONFIG } from './config.js?v=my0ahh9k';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0ahh9k';
+import { menuBackdrop } from './ui/glass.js?v=my0ahh9k';
+import * as Journey from './journey.js?v=my0ahh9k';
+import * as Challenge from './challenge.js?v=my0ahh9k';
+import { Sparkles } from './ui/sparkles.js?v=my0ahh9k';
+import { HomeScene } from './ui/scene.js?v=my0ahh9k';
+import { Matchmaker } from './matchmaking.js?v=my0ahh9k';
+import { Game } from './engine/engine.js?v=my0ahh9k';
+import { RULESETS } from './engine/rules.js?v=my0ahh9k';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0ahh9k';
+import { chooseActionExpert } from './engine/search.js?v=my0ahh9k';
+import { randomSeed } from './engine/rng.js?v=my0ahh9k';
+import { Board } from './ui/board.js?v=my0ahh9k';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0ahh9k';
+import { PackScreen } from './ui/packopen.js?v=my0ahh9k';
+import { wait, anim } from './ui/fx.js?v=my0ahh9k';
+import * as Decks from './decks.js?v=my0ahh9k';
+import * as Net from './net.js?v=my0ahh9k';
+import * as Store from './store.js?v=my0ahh9k';
+import * as Account from './account.js?v=my0ahh9k';
+import { CollectionScreen } from './ui/collection.js?v=my0ahh9k';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0ahh9k';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -264,8 +264,8 @@ function fillMenu(pickId) {
   const opts = `<optgroup label="Starter decks">${decks.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` +
     (saved.length ? `<optgroup label="Your decks">${saved.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` : '');
   const prevMine = pickId || $('mydeck').value || pref.mine, prevOpp = $('oppdeck').value || pref.opp;
-  $('mydeck').innerHTML = opts; $('oppdeck').innerHTML = '<option value="random">Random deck</option>' + opts;
-  if (prevMine && allDecks().some(d => d.id === prevMine)) $('mydeck').value = prevMine;
+  $('mydeck').innerHTML = '<option value="random">Random deck</option>' + opts; $('oppdeck').innerHTML = '<option value="random">Random deck</option>' + opts;
+  if (prevMine && (prevMine === 'random' || allDecks().some(d => d.id === prevMine))) $('mydeck').value = prevMine; else $('mydeck').value = decks[0].id;
   if (prevOpp && (prevOpp === 'random' || allDecks().some(d => d.id === prevOpp))) $('oppdeck').value = prevOpp; else $('oppdeck').value = decks[3].id;
   const prevRules = document.querySelector('input[name=rules]:checked')?.value || pref.rules || 'v1.3';
   if (!$('first').dataset.set && pref.first) { $('first').value = pref.first; $('first').dataset.set = 1; }
@@ -290,10 +290,11 @@ function deckArt(img, deck) {
   img.src = !c ? backCanvas().toDataURL() : CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL();
 }
 const shortName = d => d.name.replace(/ starter deck$/i, '');
-const deckLists = () => ({ mine: allDecks(), opp: [RANDOM_DECK, ...allDecks()] });
+const deckLists = () => ({ mine: [RANDOM_DECK, ...allDecks()], opp: [RANDOM_DECK, ...allDecks()] });
+let segPicked = null;   // only the option just clicked gets the little pop
 function seg(el, items, value, onPick) {
-  el.innerHTML = items.map(it => `<button role="radio" aria-checked="${it.id === value}" data-id="${esc(it.id)}"${it.color ? ` style="--c:${it.color}"` : ''}>${esc(it.name)}</button>`).join('');
-  el.onclick = e => { const b = e.target.closest('button'); if (b) onPick(b.dataset.id); };
+  el.innerHTML = items.map(it => `<button role="radio" aria-checked="${it.id === value}" data-id="${esc(it.id)}"${segPicked === el.id + ':' + it.id ? ' class="pop"' : ''}${it.color ? ` style="--c:${it.color}"` : ''}>${esc(it.name)}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; segPicked = el.id + ':' + b.dataset.id; onPick(b.dataset.id); segPicked = null; el.querySelector(`[data-id="${b.dataset.id}"]`)?.focus({ preventScroll: true }); };
 }
 function renderDuel(swapped) {
   const L = deckLists();
@@ -335,7 +336,7 @@ function openDeckPicker(side) {
   const starters = decks.filter(d => L.mine.includes(d)), saved = L.mine.filter(d => !decks.includes(d));
   const tile = d => `<button class="dptile" data-id="${esc(d.id)}" aria-current="${d.id === sel.value}"><span class="art"><img alt=""></span><span class="n">${esc(shortName(d))}</span></button>`;
   $('dPickTitle').textContent = side === 'mine' ? 'Choose your deck' : "Choose the computer's deck";
-  $('dPickGrid').innerHTML = (side === 'opp' ? tile(RANDOM_DECK) : '') +
+  $('dPickGrid').innerHTML = tile(RANDOM_DECK) +
     `<h4>Starter decks</h4>${starters.map(tile).join('')}` +
     (saved.length || side === 'mine' ? `<h4>Your decks</h4>${saved.map(tile).join('')}` : '') +
     (side === 'mine' ? `<button class="dptile" data-id="__new"><span class="art new" aria-hidden="true">+</span><span class="n">Build a new deck</span></button>` : '');
@@ -360,9 +361,10 @@ $('dStart').onclick = () => startGame();
 
 
 function startGame() {
-  const mine = allDecks().find(d => d.id === $('mydeck').value) || allDecks()[0];
+  const pickRandom = notId => { const pool = allDecks().filter(d => d.id !== notId); return pool[Math.floor(Math.random() * pool.length)] || allDecks()[0]; };
+  const mine = allDecks().find(d => d.id === $('mydeck').value) || pickRandom();
   let opp = allDecks().find(d => d.id === $('oppdeck').value);
-  if (!opp) { const pool = allDecks().filter(d => d.id !== mine.id); opp = pool[Math.floor(Math.random() * pool.length)] || mine; }
+  if (!opp) opp = pickRandom(mine.id);
   leaveHome(); $('menu').hidden = true;
   const rules = document.querySelector('input[name=rules]:checked').value;
   const f = $('first').value;
@@ -694,7 +696,8 @@ function attachChannel(ch, host, server) {
 
 function showOnline() {
   const opts = $('mydeck').innerHTML;
-  $('onDeck').innerHTML = opts; $('onDeck').value = $('mydeck').value;
+  $('onDeck').innerHTML = opts; $('onDeck').querySelector('option[value=random]')?.remove();
+  $('onDeck').value = $('mydeck').value; if (!$('onDeck').value) $('onDeck').selectedIndex = 0;
   $('onRules').innerHTML = Object.values(RULESETS).map(r => `<label class="opt"><input type="radio" name="onrules" value="${r.id}" ${r.id === 'v1.3' ? 'checked' : ''}><span><b>${esc(r.name)}</b></span></label>`).join('');
   $('onName').value = Store.read('name', '') || '';
   let embedded = false; try { embedded = window.top !== window; } catch (e) { embedded = true; }

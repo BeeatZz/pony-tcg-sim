@@ -244,7 +244,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .duelsetup h2{margin:4px 0 0;font:800 clamp(44px,5.4vw,76px)/.95 var(--h-display);letter-spacing:-.01em;background:var(--rainbow);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rbshift 8s linear infinite;width:fit-content}
 #home .matchup{display:flex;align-items:center;justify-content:center;gap:clamp(16px,3vw,48px);margin:auto 0;padding:clamp(10px,2vh,24px) 0}
 #home .dside{display:flex;flex-direction:column;align-items:center;gap:10px;width:clamp(220px,24vw,360px)}
-#home .dside .who{font:800 15px Nunito,sans-serif;color:var(--h-ink2);white-space:nowrap;background:rgba(255,250,242,.9);border-radius:99px;padding:3px 12px}
+#home .dside .who{font:800 clamp(20px,1.9vw,26px)/1.1 var(--h-display);color:var(--h-ink);white-space:nowrap;background:rgba(255,250,242,.92);border-radius:99px;padding:5px 18px;box-shadow:0 2px 0 #e6d8c4}
 #home .deckbox{all:unset;cursor:var(--hand);display:block;width:100%;border-radius:24px;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
 #home .deckbox .art{display:block;aspect-ratio:5/6;border-radius:22px;overflow:hidden;position:relative;background:#efe7fb;box-shadow:0 0 0 6px #fff,0 18px 34px rgba(59,42,85,.28);transition:box-shadow .25s}
 #home .deckbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transform-origin:50% 12%;transform:scale(1.32)}
@@ -270,7 +270,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .seg{display:flex;gap:4px;padding:4px;border-radius:99px;background:rgba(255,250,242,.92);box-shadow:0 2px 0 #e6d8c4,0 4px 12px rgba(59,42,85,.12);width:fit-content}
 #home .seg button{all:unset;cursor:var(--hand);padding:7px 14px;border-radius:99px;font:800 15px var(--h-display);color:var(--h-ink2);transition:transform .15s,background .15s,color .15s}
 #home .seg button:hover{color:var(--h-ink);background:#f3ecdf}
-#home .seg button[aria-checked=true]{background:var(--c,#8e6ccf);color:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15);animation:segpop .3s cubic-bezier(.3,1.6,.5,1)}
+#home .seg button[aria-checked=true]{background:var(--c,#8e6ccf);color:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+#home .seg button.pop{animation:segpop .3s cubic-bezier(.3,1.6,.5,1)}
 #home .seg button:focus-visible{outline:3px solid var(--h-lav2);outline-offset:2px}
 @keyframes segpop{40%{transform:scale(1.12)}}
 #home .dstart{all:unset;cursor:var(--hand);position:relative;padding:14px 34px 16px;border-radius:99px;background:linear-gradient(#ff9fc6,#f472a8);box-shadow:0 0 0 5px #fff,0 6px 0 5px #c9497f,0 16px 30px rgba(201,73,127,.4);transition:transform .15s}
@@ -308,7 +309,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   #home .dside{width:auto;flex:1;min-width:0}
   #home .vs{width:52px}#home .vs span{font-size:22px}
   #home .arr{width:34px;height:34px}
-  #home .dname{font-size:17px}#home .dside .who{font-size:13px}
+  #home .dname{font-size:17px}#home .dside .who{font-size:16px;padding:4px 12px}
   #home .dbottom{flex-direction:column;align-items:stretch;gap:18px}
   #home .dopts{flex-direction:column;gap:14px}
   #home .seg{width:auto}#home .seg button{flex:1;text-align:center;padding:7px 6px}
@@ -495,8 +496,8 @@ body.showlog #logwrap{display:block}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=mxzubc84"></script>
-<script src="assets/loading/ponies.js?v=mxzubc84"></script>
+<script src="assets/menu/backgrounds.js?v=my0ahh9k"></script>
+<script src="assets/loading/ponies.js?v=my0ahh9k"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -701,6 +702,6 @@ body.showlog #logwrap{display:block}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=mxzubc84"></script>
+<script type="module" src="js/main.js?v=my0ahh9k"></script>
 </body>
 </html>
