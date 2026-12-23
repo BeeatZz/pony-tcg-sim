@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0o6j94';
-import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0o6j94';
-import { loadMat } from './mats.js?v=my0o6j94';
-import { sfx } from './sfx.js?v=my0o6j94';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0ojovu';
+import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0ojovu';
+import { loadMat } from './mats.js?v=my0ojovu';
+import { sfx } from './sfx.js?v=my0ojovu';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -390,8 +390,17 @@ export class Board {
     const t = this.target(iid);
     if (this.staged.has(iid)) t.up = false;
     if (this.wide.has(this.g.D(iid).id) && !(this.g.zoneOf(iid) === 'plan')) t.r += Math.PI / 2;
+    // the rival's cards on the table face them (turned round), but their numbers stay upright for you
+    const zn = this.g.zoneOf(iid), turned = this.side(c.owner) === 'opp' && zn !== 'hand' && t.z < 850;
+    if (turned) t.r += Math.PI;
     let s = this.sprites.get(iid);
     if (!s) { if (!t.show) return Promise.resolve(); s = this.sprite(iid); }
+    if (s.turned !== turned) {
+      s.turned = turned; const q = turned ? -1 : 1;
+      s.badge.rotation = s.tok.rotation = turned ? Math.PI : 0;
+      s.badge.x = q * (CW / 2 - 50); s.badge.y = q * (CH / 2 - 50);
+      s.tok.anchor.set(turned ? 1 : 0, 0.5); s.tok.x = q * (-CW / 2 + 10); s.tok.y = q * (-CH / 2 + 66);
+    }
     s.zIndex = t.z;
     const lift = t.lift ?? (t.z >= 900 ? 1.2 : t.z >= 150 ? 0.4 : 0.15);
     s.shadow.visible = t.up || t.z >= 150; s.shadow.x = CW * 0.04 * (1 + lift * 2); s.shadow.y = CH * 0.04 * (1 + lift * 2); s.shadow.alpha = 0.35 + lift * 0.2;
