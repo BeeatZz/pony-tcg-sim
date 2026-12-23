@@ -1,27 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=mxzsbwtf';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzsbwtf';
-import { menuBackdrop } from './ui/glass.js?v=mxzsbwtf';
-import * as Journey from './journey.js?v=mxzsbwtf';
-import * as Challenge from './challenge.js?v=mxzsbwtf';
-import { Sparkles } from './ui/sparkles.js?v=mxzsbwtf';
-import { HomeScene } from './ui/scene.js?v=mxzsbwtf';
-import { Matchmaker } from './matchmaking.js?v=mxzsbwtf';
-import { Game } from './engine/engine.js?v=mxzsbwtf';
-import { RULESETS } from './engine/rules.js?v=mxzsbwtf';
-import { chooseAction, LEVELS } from './engine/ai.js?v=mxzsbwtf';
-import { chooseActionExpert } from './engine/search.js?v=mxzsbwtf';
-import { randomSeed } from './engine/rng.js?v=mxzsbwtf';
-import { Board } from './ui/board.js?v=mxzsbwtf';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzsbwtf';
-import { PackScreen } from './ui/packopen.js?v=mxzsbwtf';
-import { wait, anim } from './ui/fx.js?v=mxzsbwtf';
-import * as Decks from './decks.js?v=mxzsbwtf';
-import * as Net from './net.js?v=mxzsbwtf';
-import * as Store from './store.js?v=mxzsbwtf';
-import * as Account from './account.js?v=mxzsbwtf';
-import { CollectionScreen } from './ui/collection.js?v=mxzsbwtf';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzsbwtf';
+import { CONFIG } from './config.js?v=mxzshefq';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzshefq';
+import { menuBackdrop } from './ui/glass.js?v=mxzshefq';
+import * as Journey from './journey.js?v=mxzshefq';
+import * as Challenge from './challenge.js?v=mxzshefq';
+import { Sparkles } from './ui/sparkles.js?v=mxzshefq';
+import { HomeScene } from './ui/scene.js?v=mxzshefq';
+import { Matchmaker } from './matchmaking.js?v=mxzshefq';
+import { Game } from './engine/engine.js?v=mxzshefq';
+import { RULESETS } from './engine/rules.js?v=mxzshefq';
+import { chooseAction, LEVELS } from './engine/ai.js?v=mxzshefq';
+import { chooseActionExpert } from './engine/search.js?v=mxzshefq';
+import { randomSeed } from './engine/rng.js?v=mxzshefq';
+import { Board } from './ui/board.js?v=mxzshefq';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzshefq';
+import { PackScreen } from './ui/packopen.js?v=mxzshefq';
+import { wait, anim } from './ui/fx.js?v=mxzshefq';
+import * as Decks from './decks.js?v=mxzshefq';
+import * as Net from './net.js?v=mxzshefq';
+import * as Store from './store.js?v=mxzshefq';
+import * as Account from './account.js?v=mxzshefq';
+import { CollectionScreen } from './ui/collection.js?v=mxzshefq';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzshefq';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -148,6 +148,7 @@ function renderDaily() {
     el.hidden = false; el.onclick = e => { if (e.target.dataset.a === 'close' || e.target === el) el.hidden = true; };
   };
   renderJourney();
+  chaosTitle();
 }
 // Reroll today's challenge once: the card flips through a few random cards like a slot machine, then lands
 async function rerollDaily() {
@@ -172,6 +173,18 @@ async function rerollDaily() {
   sparkles && sparkles.burst(card.getBoundingClientRect(), 40);
   sfx.triumph && sfx.triumph();
   await wait2(150); box.classList.remove('rolling');
+}
+// Discord's title: every letter tilted a little differently, with an occasional twitch
+function chaosTitle() {
+  const h = $('dailyTitle'); if (h.dataset.done) return; h.dataset.done = '1';
+  const text = h.textContent; h.textContent = '';
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  text.split(' ').forEach((word, i) => {
+    const w = document.createElement('span'); w.className = 'word';
+    for (const ch of word) { const sp = document.createElement('span'); sp.className = 'ch'; sp.textContent = ch; sp.style.transform = `translateY(${(rnd() - .5) * 8}px) rotate(${(rnd() - .5) * 16}deg)`; w.appendChild(sp); }
+    if (i) h.appendChild(document.createTextNode(' ')); h.appendChild(w);
+  });
+  setInterval(() => { if ($('home').hidden) return; h.classList.remove('twitch'); void h.offsetWidth; h.classList.add('twitch'); }, 3200);
 }
 function renderJourney() {
   const on = Journey.isOn(), t = Journey.tickets();
