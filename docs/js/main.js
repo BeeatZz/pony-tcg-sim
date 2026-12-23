@@ -5,7 +5,8 @@ import { menuBackdrop } from './ui/glass.js';
 import { Matchmaker } from './matchmaking.js';
 import { Game } from './engine/engine.js';
 import { RULESETS } from './engine/rules.js';
-import { chooseAction } from './engine/ai.js';
+import { chooseAction, LEVELS } from './engine/ai.js';
+import { chooseActionExpert } from './engine/search.js';
 import { randomSeed } from './engine/rng.js';
 import { Board } from './ui/board.js';
 import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js';
@@ -23,7 +24,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 let ME = 0, AI = 1;          // local player's index; the other side is the computer or an online opponent
 let net = null;              // online match: { ch, queue, waiters, host, setup }
 const autoplay = location.hash === '#autoplay';   // computer plays both sides (for testing and demos)
-let collection = null;
+let collection = null, level = 'normal';
 function updateAcctLine(status = '') {
   const el = $('acctLine'); if (!el) return;
   if (!Account.enabled()) { el.textContent = 'Playing as a guest: your collection and decks are saved in this browser.'; return; }
@@ -85,6 +86,8 @@ function showMenu(pickId) {
   if (prevMine && allDecks().some(d => d.id === prevMine)) $('mydeck').value = prevMine;
   if (prevOpp && allDecks().some(d => d.id === prevOpp)) $('oppdeck').value = prevOpp; else $('oppdeck').value = decks[3].id;
   const prevRules = document.querySelector('input[name=rules]:checked')?.value || 'v1.3';
+  const lv = $('level').value || Store.read('level', 'normal');
+  $('level').innerHTML = LEVELS.map(l => `<option value="${l.id}">${esc(l.name)}: ${esc(l.blurb)}</option>`).join(''); $('level').value = LEVELS.some(l => l.id === lv) ? lv : 'normal';
   $('rules').innerHTML = Object.values(RULESETS).map(r => `<label class="opt"><input type="radio" name="rules" value="${r.id}" ${r.id === prevRules ? 'checked' : ''}><span><b>${esc(r.name)}</b><small>${esc(r.blurb)}</small></span></label>`).join('');
   $('menu').hidden = false; $('over').hidden = true; updateAcctLine();
   document.body.dataset.screen = 'menu';
@@ -94,6 +97,7 @@ function startGame() {
   const mine = allDecks().find(d => d.id === $('mydeck').value), opp = allDecks().find(d => d.id === $('oppdeck').value);
   const rules = document.querySelector('input[name=rules]:checked').value;
   const f = $('first').value;
+  level = $('level').value || 'normal'; Store.write('level', level, { silent: true });
   leaveNet();
   ME = 0; AI = 1;
   begin({ decks: [mine, opp], names: ['You', 'Computer'], rules, seed: randomSeed(), first: f === 'me' ? 0 : f === 'opp' ? 1 : null });
@@ -108,7 +112,7 @@ function begin({ decks: dk, names, rules, seed, first, replay = null }) {
     if (e.type === 'gameover') window.__lastResult = e;
   });
   $('log').innerHTML = ''; $('menu').hidden = true; document.body.dataset.screen = 'game';
-  $('rulesTag').textContent = RULESETS[rules].name;
+  $('rulesTag').textContent = RULESETS[rules].name + (names[1] === 'Computer' ? ` · ${(LEVELS.find(l => l.id === level) || {}).name || ''} computer` : '');
   board.attach(game, ME);
   window.__dbg = { game, board, get pending() { return pending; }, get net() { return net; } };
   game.start();
@@ -134,7 +138,9 @@ async function run() {
         if (m.h && m.h !== Net.stateHash(g)) desync('The two copies of the game no longer match.');
         continue;
       }
-      setBar(`<span class="muted">Opponent is thinking…</span>`); await wait(280); if (g !== game) return; g.submit(AI, chooseAction(g, pr)); continue;
+      setBar(`<span class="muted">Opponent is thinking…</span>`); await wait(level === 'expert' ? 60 : 280); if (g !== game) return;
+      if (level === 'expert') { const act = await chooseActionExpert(g, pr); if (g !== game) return; g.submit(AI, act); continue; }
+      g.submit(AI, chooseAction(g, pr)); continue;
     }
     const act = autoplay ? (await wait(250), chooseAction(g, pr)) : await askHuman(pr);
     if (g !== game) return;

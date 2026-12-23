@@ -1,7 +1,7 @@
 // Everything a player keeps between visits lives here: opened-pack collection, real-card collection,
 // saved decks and their name. It's kept in this browser, and copied to their account when signed in.
 
-const KEYS = { collection: 'ponytcg.collection.v1', decks: 'ponytcg.decks.v1', irl: 'ponytcg.irl.v1', name: 'ponytcg.name' };
+const KEYS = { collection: 'ponytcg.collection.v1', decks: 'ponytcg.decks.v1', irl: 'ponytcg.irl.v1', name: 'ponytcg.name', level: 'ponytcg.aiLevel' };
 const mem = {};                                     // fallback when the browser blocks storage
 
 export function read(key, fallback) {

@@ -235,8 +235,10 @@ body.showlog #logwrap{display:block}
     </div>
     <label class="f">Rules</label>
     <div id="rules"></div>
-    <label class="f" for="first">Who goes first</label>
-    <select id="first"><option value="random">Random</option><option value="me">You</option><option value="opp">Computer</option></select>
+    <div class="two">
+      <div><label class="f" for="level">Computer level</label><select id="level"></select></div>
+      <div><label class="f" for="first">Who goes first</label><select id="first"><option value="random">Random</option><option value="me">You</option><option value="opp">Computer</option></select></div>
+    </div>
     <div class="row"><button id="start" class="go">Start duel</button><button id="openBuilder" class="alt">Deck builder</button><button id="openPacks" class="alt">Open packs</button><button id="openOnline" class="alt">Play online</button><button id="openCollection" class="alt">My collection</button></div>
     <p class="acctline muted" id="acctLine"></p>
     <p id="credit"></p>

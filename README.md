@@ -7,7 +7,7 @@ Not affiliated with Kayou or Hasbro. Card names, text and images belong to their
 Play it at https://beeatzz.github.io/pony-tcg-sim/
 
 - Rules engine for both rule sets: **v1.3.0** (current) and **v2.0.0 beta** (Replace, Leap, Triumph, Enlightenment, Main Character harmony, new Pre-plan rule, Active Player's abilities first). Pick one when you start a game.
-- Duel the computer with the six Friendships Begin starter decks or decks you build.
+- Duel the computer with the six Friendships Begin starter decks or decks you build, at four levels: Easy, Normal, Hard, and Expert (plays each option forward on copies of the game with the cards it can't see shuffled, so it never peeks). `node tools/ai_match.mjs expert hard 24` pits two levels against each other.
 - Deck builder: browse and filter all cards, build legal decks (50 main, 15 scenes, Main Character, 4-card Story), cost curve, saved in your browser, shareable as deck codes.
 - Every card effect is automated (all 1016 cards, including the upcoming SD02 and BP05 sets and the promos). Effects are compiled from the printed text; a few promo texts written loosely in the source data are rewritten in `docs/js/engine/overrides.js`.
 - Treat and Present tokens, abilities that react to events, Plans created by effects, and the official trigger order (the non-active player's abilities resolve first).

@@ -1,12 +1,30 @@
-// A simple computer opponent. It looks one step ahead with plain rules of thumb:
-// play the strongest affordable character where it will win or score, boost when a boost
-// changes the result, and aim removal at the biggest threat.
+// The computer opponent, at four levels.
+//   easy    makes casual choices and mistakes: plays what it likes, often ends its turn early
+//   normal  plain rules of thumb, one step ahead
+//   hard    reads the lanes: wins contacts, blocks open lanes, keeps harmony for boosts, aims removal well
+//   expert  plays out each option on hidden copies of the game (with the cards it can't see shuffled,
+//           so it never peeks) and keeps the move that turns out best on average. See search.js.
+export const LEVELS = [
+  { id: 'easy', name: 'Easy', blurb: 'Relaxed, makes mistakes.' },
+  { id: 'normal', name: 'Normal', blurb: 'Plays sensibly.' },
+  { id: 'hard', name: 'Hard', blurb: 'Fights for every lane.' },
+  { id: 'expert', name: 'Expert', blurb: 'Thinks a turn ahead. Takes a moment to move.' },
+];
 
-export function chooseAction(game, prompt) {
-  const p = prompt.player, g = game;
+// Synchronous choice. Expert falls back to Hard here; use chooseActionAsync (search.js) for the real thing.
+export function chooseAction(game, prompt, level = 'normal') {
+  if (level === 'easy') return easy(game, prompt);
+  if (level === 'hard' || level === 'expert') return hard(game, prompt);
+  return normal(game, prompt);
+}
+
+const val = (g, iid) => (g.D(iid).cost || 0) + (g.D(iid).insp || 0) * 0.5;
+const endKey = prompt => (prompt.options.find(o => o.type === 'end' || o.key === 'done') || prompt.options[0]).key;
+
+/* ---------------- Normal ---------------- */
+function normal(g, prompt) {
+  const p = prompt.player;
   const opt = k => prompt.options.find(o => o.key === k);
-  const val = iid => (g.D(iid).cost || 0) + (g.D(iid).insp || 0) * 0.5;
-
   switch (prompt.kind) {
     case 'mulligan': {
       const cheap = g.P(p).hand.filter(x => g.D(x).type === 'character' && (g.D(x).cost || 0) <= 3).length;
@@ -14,54 +32,61 @@ export function chooseAction(game, prompt) {
     }
     case 'main': case 'leap': {
       let best = null, bestScore = 0.5;
-      for (const o of prompt.options) {
-        const s = scoreMain(g, p, o);
-        if (s > bestScore) { best = o; bestScore = s; }
-      }
-      return { key: best ? best.key : prompt.options.find(o => o.type === 'end' || o.key === 'done').key };
+      for (const o of prompt.options) { const s = scoreMain(g, p, o); if (s > bestScore) { best = o; bestScore = s; } }
+      return { key: best ? best.key : endKey(prompt) };
     }
     case 'boost': {
       const c = g.s.contact; if (!c) return { key: 'done' };
       const mine = prompt.contactChar, theirs = mine === c.a ? c.b : c.a;
-      const im = g.insp(mine), it = g.insp(theirs);
-      if (im > it) return { key: 'done' };
-      const useful = prompt.options.find(o => o.iid && boostHelps(g, o.iid, mine));
+      if (g.insp(mine) > g.insp(theirs)) return { key: 'done' };
+      const useful = prompt.options.find(o => o.iid && boostGain(g, o.iid, mine) > 0);
       return { key: useful ? useful.key : 'done' };
     }
     case 'action': return { key: opt('promote') ? 'promote' : 'intervene' };
+    default: return common(g, prompt);
+  }
+}
+
+// Answers shared by all levels for small decisions
+function common(g, prompt) {
+  const p = prompt.player;
+  switch (prompt.kind) {
     case 'presents': return { keys: prompt.options.map(o => o.key) };
     case 'look': return { key: 'ok' };
-    case 'choice': return { key: (prompt.options.find(o => ['yes', 'top'].includes(o.key)) || prompt.options[0]).key };
+    case 'choice': return { key: (prompt.options.find(o => ['yes', 'top', 'swap'].includes(o.key)) || prompt.options[0]).key };
     case 'lane': return { key: prompt.options[0].key };
     case 'discard': {
-      const sorted = [...prompt.options].sort((a, b) => val(a.iid) - val(b.iid));
+      const sorted = [...prompt.options].sort((a, b) => val(g, a.iid) - val(g, b.iid));
       return { keys: sorted.slice(0, prompt.min).map(o => o.key) };
     }
-    case 'target': {
-      const st = prompt.effect || {};
-      const act = st.acts && st.acts[0];
-      let sorted = [...prompt.options];
-      const strength = iid => (g.zoneOf(iid) === 'adventure' ? g.insp(iid) : val(iid));
-      const harmful = act && (act.act === 'retire' || (act.act === 'buff' && act.n < 0));
-      const mineFirst = o => (g.C(o.iid).owner === p ? 0 : 1);
-      if (harmful) sorted.sort((a, b) => mineFirst(b) - mineFirst(a) || strength(b.iid) - strength(a.iid));
-      else if (act && act.act === 'buff') {
-        const inContact = g.s.contact ? [g.s.contact.a, g.s.contact.b] : [];
-        sorted.sort((a, b) => mineFirst(a) - mineFirst(b) || (inContact.includes(b.iid) - inContact.includes(a.iid)) || strength(b.iid) - strength(a.iid));
-      } else sorted.sort((a, b) => mineFirst(a) - mineFirst(b) || val(b.iid) - val(a.iid));
-      const n = Math.max(prompt.min, Math.min(prompt.max, sorted.length));
-      return { keys: sorted.slice(0, n).map(o => o.key) };
-    }
+    case 'target': return { keys: pickTargets(g, prompt, p) };
     default:
       if (prompt.multi) return { keys: prompt.options.slice(0, prompt.min).map(o => o.key) };
       return { key: prompt.options[0].key };
   }
 }
 
-function boostHelps(g, sceneIid, mine) {
+function pickTargets(g, prompt, p) {
+  const st = prompt.effect || {};
+  const act = st.acts && st.acts[0];
+  const sorted = [...prompt.options];
+  const strength = iid => (iid && g.s.cards[iid] && g.zoneOf(iid) === 'adventure' ? g.insp(iid) : iid && g.s.cards[iid] ? val(g, iid) : 0);
+  const owner = o => (o.iid && g.s.cards[o.iid] ? g.C(o.iid).owner : p);
+  const harmful = act && (act.act === 'retire' || (act.act === 'buff' && act.n < 0) || act.act === 'tap' || act.act === 'faceDown');
+  const mineFirst = o => (owner(o) === p ? 0 : 1);
+  if (harmful) sorted.sort((a, b) => mineFirst(b) - mineFirst(a) || strength(b.iid) - strength(a.iid));
+  else if (act && (act.act === 'buff' || act.act === 'buffIf')) {
+    const inContact = g.s.contact ? [g.s.contact.a, g.s.contact.b] : [];
+    sorted.sort((a, b) => mineFirst(a) - mineFirst(b) || (inContact.includes(b.iid) - inContact.includes(a.iid)) || strength(b.iid) - strength(a.iid));
+  } else sorted.sort((a, b) => mineFirst(a) - mineFirst(b) || strength(b.iid) - strength(a.iid));
+  const n = Math.max(prompt.min, Math.min(prompt.max, sorted.length));
+  return sorted.slice(0, n).map(o => o.key);
+}
+
+export function boostGain(g, sceneIid, mine) {
   const prog = g.boostProg(sceneIid);
-  if (!prog) return false;
-  return prog.some(st => st.op === 'contactBuff' && st.n > 0 && g.match(mine, st.filter, {}));
+  if (!prog) return 0;
+  return prog.reduce((a, st) => a + (st.op === 'contactBuff' && st.n > 0 && g.match(mine, st.filter, {}) ? st.n : st.op === 'choose' && st.acts?.some(x => x.act === 'buff' && x.n > 0) ? 1 : 0), 0);
 }
 
 function scoreMain(g, p, o) {
@@ -77,7 +102,155 @@ function scoreMain(g, p, o) {
   }
   if (o.type === 'event') return g.eventProg(o.iid).prog ? 2 : 0.6;
   if (o.type === 'adorn') { const h = me.slots[o.slot]; return 1.5 + g.insp(h) * 0.2; }
-  if (o.type === 'act' || o.type === 'itemact') return 1.4;
+  if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return 1.4;
   if (o.type === 'explore') return 1;
   return 0;
+}
+
+/* ---------------- Easy ---------------- */
+function easy(g, prompt) {
+  const r = Math.random();
+  switch (prompt.kind) {
+    case 'mulligan': return { key: 'keep' };
+    case 'main': case 'leap': {
+      const plays = prompt.options.filter(o => o.type !== 'end' && o.key !== 'done' && o.type !== 'replace');
+      if (!plays.length || r < 0.3) return { key: endKey(prompt) };
+      // usually a reasonable play, sometimes just any play
+      if (Math.random() < 0.55) { const n = normal(g, prompt); if (n.key !== endKey(prompt)) return n; }
+      return { key: plays[Math.floor(Math.random() * plays.length)].key };
+    }
+    case 'boost': return { key: 'done' };
+    case 'action': return { key: prompt.options[Math.floor(r * prompt.options.length)].key };
+    case 'target': {
+      if (r < 0.6) return common(g, prompt);
+      const shuffled = [...prompt.options].sort(() => Math.random() - 0.5);
+      return { keys: shuffled.slice(0, Math.max(prompt.min, Math.min(prompt.max, 1))).map(o => o.key) };
+    }
+    default: return common(g, prompt);
+  }
+}
+
+/* ---------------- Hard ---------------- */
+function hard(g, prompt) {
+  const p = prompt.player;
+  switch (prompt.kind) {
+    case 'mulligan': {
+      const hand = g.P(p).hand, chars = hand.filter(x => g.D(x).type === 'character');
+      const curve = new Set(chars.map(x => Math.min(4, g.D(x).cost || 0)).filter(c => c <= 4));
+      return { key: chars.length >= 3 && curve.size >= 2 ? 'keep' : chars.length >= 2 && [...curve].some(c => c <= 2) ? 'keep' : 'mulligan' };
+    }
+    case 'main': case 'leap': {
+      let best = null, bestScore = 0.25;
+      for (const o of prompt.options) { const s = scoreMainHard(g, p, o, prompt.kind === 'leap'); if (s > bestScore) { best = o; bestScore = s; } }
+      return { key: best ? best.key : endKey(prompt) };
+    }
+    case 'boost': {
+      // spend the smallest boost that turns a loss or tie into a win; never waste one
+      const c = g.s.contact; if (!c) return { key: 'done' };
+      const mine = prompt.contactChar, theirs = mine === c.a ? c.b : c.a;
+      const gap = g.insp(theirs) - g.insp(mine);
+      if (gap < 0) return { key: 'done' };
+      const opts = prompt.options.filter(o => o.iid).map(o => ({ o, n: boostGain(g, o.iid, mine) })).filter(x => x.n > 0);
+      const total = opts.reduce((a, x) => a + x.n, 0);
+      if (total <= gap - 1 && gap > 0) return { key: 'done' };      // can't save it: keep the scenes
+      opts.sort((a, b) => a.n - b.n);
+      const enough = opts.find(x => x.n > gap) || opts[opts.length - 1];
+      return { key: enough ? enough.o.key : 'done' };
+    }
+    case 'action': {
+      if (!prompt.options.some(o => o.key === 'promote')) return { key: 'intervene' };
+      return { key: 'promote' };
+    }
+    case 'discard': {
+      // keep characters that can be played soon; drop duplicates of expensive cards first
+      const h = g.harmony(p) + 1;
+      const keep = iid => (g.D(iid).type === 'character' ? 2 : 1) + ((g.D(iid).cost || 0) <= h ? 1.5 : 0) + (g.D(iid).insp || 0) * 0.2;
+      const sorted = [...prompt.options].sort((a, b) => keep(a.iid) - keep(b.iid));
+      return { keys: sorted.slice(0, prompt.min).map(o => o.key) };
+    }
+    case 'target': return { keys: pickTargetsHard(g, prompt, p) };
+    default: return common(g, prompt);
+  }
+}
+
+// Removal and weakening go where they swing a lane; boosts go where they win a contact
+function pickTargetsHard(g, prompt, p) {
+  const st = prompt.effect || {}, act = st.acts && st.acts[0];
+  const live = iid => iid && g.s.cards[iid];
+  const r = 1 - p, me = g.P(p), them = g.P(r);
+  const laneOf = iid => (live(iid) ? g.P(g.C(iid).owner).slots.indexOf(iid) : -1);
+  const harmful = act && (act.act === 'retire' || (act.act === 'buff' && act.n < 0));
+  const score = o => {
+    const iid = o.iid; if (!live(iid)) return 0;
+    const own = g.C(iid).owner === p, inPlay = g.zoneOf(iid) === 'adventure', v = inPlay ? g.insp(iid) : val(g, iid);
+    if (harmful) {
+      if (own) return -100 - v;
+      if (!inPlay) return v;
+      const k = laneOf(iid), mine = k >= 0 ? me.slots[k] : null;
+      // a rival character with nobody facing it is about to score: top priority
+      return v + (mine ? (g.insp(mine) <= v ? 4 : 1) : 8);
+    }
+    if (act && (act.act === 'buff' || act.act === 'buffIf')) {
+      if (!own) return -100;
+      const k = laneOf(iid), foe = k >= 0 ? them.slots[k] : null, n = act.n || 0;
+      if (!foe) return 1 + v * 0.1;
+      const before = g.insp(iid) - g.insp(foe), after = before + n;
+      return (before <= 0 && after > 0 ? 10 : before === 0 || after === 0 ? 5 : 2) + v * 0.1;
+    }
+    return (own ? 10 : 0) + v;
+  };
+  const sorted = [...prompt.options].sort((a, b) => score(b) - score(a));
+  let n = Math.max(prompt.min, Math.min(prompt.max, sorted.length));
+  if (harmful) n = Math.max(prompt.min, sorted.filter(o => score(o) > 0).length >= n ? n : prompt.min);
+  return sorted.slice(0, n).map(o => o.key);
+}
+
+function scoreMainHard(g, p, o, leap) {
+  const r = 1 - p, them = g.P(r), me = g.P(p);
+  if (o.type === 'end') return 0;
+  const d = o.iid ? g.D(o.iid) : null;
+  const harmonyLeft = g.harmony(p) - (o.iid && ['play', 'replace', 'event', 'adorn'].includes(o.type) ? g.cost(o.iid) : 0);
+  const myTurn = g.s.active === p && !leap;
+  if (o.type === 'play' || o.type === 'replace') {
+    const mine = g.insp(o.iid, true) || d.insp || 0;
+    const foe = them.slots[o.slot];
+    let lane;
+    if (foe) {
+      const f = g.insp(foe);
+      // on my turn the contact happens now; on theirs (Leap) it decides their attack
+      lane = mine > f ? 6 + f * 0.3 : mine === f ? 2.5 : (myTurn ? -2 : 1.5);
+    } else {
+      // open lane: I score here next contact, and it can't be ignored
+      lane = myTurn ? 4 : 2;
+      if (them.slots.filter(Boolean).length === 0) lane += 0.5;
+    }
+    let s = 1 + lane + mine * 0.5 + (d.cost || 0) * 0.15 + (abilityBonus(d));
+    if (o.type === 'replace') { const old = me.slots[o.slot]; const gain = mine - g.insp(old); if (gain < 2) return -1; s += gain * 0.5 - 2; }
+    if (harmonyLeft < 0) return -1;
+    return s;
+  }
+  if (o.type === 'event') {
+    const ev = g.eventProg(o.iid); if (!ev.prog) return 0.3;
+    // events that hurt the rival are best when the rival has characters; buffs when I do
+    const text = (d.text || '').toLowerCase();
+    let s = 2;
+    if (/rival's adventure area/.test(text)) s += them.slots.filter(Boolean).length ? 1.5 : -1.5;
+    if (/in your adventure area/.test(text)) s += me.slots.filter(Boolean).length ? 0.8 : -1.5;
+    if (/draw/.test(text)) s += 0.5;
+    if (/until the end of turn/.test(text) && g.s.turn <= 2) s -= 1.5;          // no contact on the first two turns
+    return s;
+  }
+  if (o.type === 'adorn') {
+    const h = me.slots[o.slot]; if (g.C(h).item) return 0.2;
+    const foe = them.slots[o.slot];
+    return 1.6 + g.insp(h) * 0.15 + (foe && g.insp(foe) >= g.insp(h) ? 1 : 0);
+  }
+  if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return 1.6;
+  if (o.type === 'explore') return 0.8 + (harmonyLeft <= 0 ? 0.5 : 0);
+  return 0;
+}
+
+function abilityBonus(d) {
+  const ts = (d.abilities || []).map(a => a.trigger);
+  return (ts.includes('appear') ? 0.6 : 0) + (ts.includes('passive') ? 0.4 : 0) + (ts.includes('activated') ? 0.3 : 0) + (ts.includes('farewell') ? 0.2 : 0);
 }
