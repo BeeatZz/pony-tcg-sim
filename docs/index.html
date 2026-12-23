@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Baloo+2:wght@600;700;800&family=Grandstander:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--arrow:url(assets/cursor/arrow.svg?v=1) 5 4,auto;--hand:url(assets/cursor/hand.svg?v=1) 5 4,pointer}
+:root{--arrow:url(assets/cursor/arrow.svg?v=2) 5 4,auto;--hand:url(assets/cursor/arrow.svg?v=2) 5 4,pointer}
 html{cursor:var(--arrow)}a,summary,select,[role=button]{cursor:var(--hand)}input[type=checkbox],input[type=radio]{cursor:var(--hand)}
 
 :root{color-scheme:dark;--ink:#fff3d6;--gold:#f2c14e;--night:#191338;--pane:#3a2c7a;--sky:#5fd3e6;--rose:#f06aa8;--panel:rgba(25,19,56,.94);--line:rgba(242,193,78,.28);--display:Grandstander,Nunito,system-ui,sans-serif}
@@ -138,7 +138,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .dgo:active{transform:translateX(-10px) scale(.98)}
 /* Discord's chaos theme for the challenge */
 #home .daily{--chaos:'Bangers',Impact,system-ui,sans-serif;--red:#c8102e;--red2:#7a1e2c;padding-right:clamp(16px,2vw,28px);gap:6px;padding-top:clamp(20px,4vh,48px);overflow:visible}
-#home .daily .discord{position:absolute;left:auto;right:clamp(200px,19vw,290px);top:clamp(110px,17vh,170px);width:clamp(260px,26vw,400px);z-index:-1;pointer-events:none;
+#home .daily .discord{position:absolute;left:auto;right:clamp(80px,9.5vw,170px);top:clamp(110px,17vh,170px);width:clamp(260px,26vw,400px);z-index:-1;pointer-events:none;
   -webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent);
   filter:drop-shadow(0 10px 18px rgba(80,10,20,.35));animation:dsway 5s ease-in-out infinite;transform-origin:30% 90%}
 @keyframes dsway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg) translateY(-6px)}}
@@ -415,8 +415,8 @@ body.showlog #logwrap{display:block}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=mxztt2m0"></script>
-<script src="assets/loading/ponies.js?v=mxztt2m0"></script>
+<script src="assets/menu/backgrounds.js?v=mxztx9h2"></script>
+<script src="assets/loading/ponies.js?v=mxztx9h2"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -593,6 +593,6 @@ body.showlog #logwrap{display:block}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=mxztt2m0"></script>
+<script type="module" src="js/main.js?v=mxztx9h2"></script>
 </body>
 </html>
