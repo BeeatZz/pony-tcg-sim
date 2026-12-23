@@ -1,27 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=mxztiitb';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxztiitb';
-import { menuBackdrop } from './ui/glass.js?v=mxztiitb';
-import * as Journey from './journey.js?v=mxztiitb';
-import * as Challenge from './challenge.js?v=mxztiitb';
-import { Sparkles } from './ui/sparkles.js?v=mxztiitb';
-import { HomeScene } from './ui/scene.js?v=mxztiitb';
-import { Matchmaker } from './matchmaking.js?v=mxztiitb';
-import { Game } from './engine/engine.js?v=mxztiitb';
-import { RULESETS } from './engine/rules.js?v=mxztiitb';
-import { chooseAction, LEVELS } from './engine/ai.js?v=mxztiitb';
-import { chooseActionExpert } from './engine/search.js?v=mxztiitb';
-import { randomSeed } from './engine/rng.js?v=mxztiitb';
-import { Board } from './ui/board.js?v=mxztiitb';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxztiitb';
-import { PackScreen } from './ui/packopen.js?v=mxztiitb';
-import { wait, anim } from './ui/fx.js?v=mxztiitb';
-import * as Decks from './decks.js?v=mxztiitb';
-import * as Net from './net.js?v=mxztiitb';
-import * as Store from './store.js?v=mxztiitb';
-import * as Account from './account.js?v=mxztiitb';
-import { CollectionScreen } from './ui/collection.js?v=mxztiitb';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxztiitb';
+import { CONFIG } from './config.js?v=mxztt2m0';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxztt2m0';
+import { menuBackdrop } from './ui/glass.js?v=mxztt2m0';
+import * as Journey from './journey.js?v=mxztt2m0';
+import * as Challenge from './challenge.js?v=mxztt2m0';
+import { Sparkles } from './ui/sparkles.js?v=mxztt2m0';
+import { HomeScene } from './ui/scene.js?v=mxztt2m0';
+import { Matchmaker } from './matchmaking.js?v=mxztt2m0';
+import { Game } from './engine/engine.js?v=mxztt2m0';
+import { RULESETS } from './engine/rules.js?v=mxztt2m0';
+import { chooseAction, LEVELS } from './engine/ai.js?v=mxztt2m0';
+import { chooseActionExpert } from './engine/search.js?v=mxztt2m0';
+import { randomSeed } from './engine/rng.js?v=mxztt2m0';
+import { Board } from './ui/board.js?v=mxztt2m0';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxztt2m0';
+import { PackScreen } from './ui/packopen.js?v=mxztt2m0';
+import { wait, anim } from './ui/fx.js?v=mxztt2m0';
+import * as Decks from './decks.js?v=mxztt2m0';
+import * as Net from './net.js?v=mxztt2m0';
+import * as Store from './store.js?v=mxztt2m0';
+import * as Account from './account.js?v=mxztt2m0';
+import { CollectionScreen } from './ui/collection.js?v=mxztt2m0';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxztt2m0';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -88,6 +88,7 @@ async function boot() {
   db = new Map(cards.map(c => [c.id, c]));
   app = new PIXI.Application();
   await app.init({ resizeTo: window, background: '#12062a', antialias: true, resolution: Math.min(devicePixelRatio || 1, 2), autoDensity: true });
+  Object.assign(app.renderer.events.cursorStyles, { default: 'url(assets/cursor/arrow.svg?v=1) 5 4, auto', pointer: 'url(assets/cursor/hand.svg?v=1) 5 4, pointer' });
   $('stage').appendChild(app.canvas);
   board = new Board(app, {
     onCard: iid => onCard(iid), onSlot: (o, l) => onSlot(o, l), onDrop: (iid, l) => onDrop(iid, l),
@@ -546,6 +547,20 @@ document.addEventListener('click', e => {
   sfx.pop();
   const t = b.querySelector('.t') || b; if (sparkles && !b.disabled) sparkles.burst(t.getBoundingClientRect(), 12);
 }, true);
+// clicking the menu background: a ring and a puff of sparkles; dragging leaves a sparkle trail
+let trailAt = null;
+const onBackground = e => !$('home').hidden && e.target.closest('#home') && !e.target.closest('button, label, a, input, select, .dcard');
+document.addEventListener('pointerdown', e => {
+  if (!sparkles || !onBackground(e)) return;
+  sparkles.poof(e.clientX, e.clientY); trailAt = { x: e.clientX, y: e.clientY };
+});
+document.addEventListener('pointermove', e => {
+  if (!trailAt || !sparkles || !(e.buttons & 1)) { trailAt = null; return; }
+  const dx = e.clientX - trailAt.x, dy = e.clientY - trailAt.y, d = Math.hypot(dx, dy);
+  for (let t = 14; t <= d; t += 14) sparkles.trail(trailAt.x + dx * t / d, trailAt.y + dy * t / d);
+  if (d >= 14) trailAt = { x: e.clientX, y: e.clientY };
+});
+document.addEventListener('pointerup', () => { trailAt = null; });
 // menu hover blips: each item a step higher than the one above it
 let hoverEl = null;
 const menuItem = el => el && el.closest && el.closest('#home button:not(:disabled), #home .jtoggle');

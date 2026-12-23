@@ -41,16 +41,42 @@ export class Sparkles {
     }
     if (!this.run) this.start();
   }
+  // a click: an expanding ring and sparkles flung outwards from one point
+  poof(px, py, n = 14) {
+    this.rings = this.rings || [];
+    this.rings.push({ x: px, y: py, life: 0, max: 0.55, col: COLORS[Math.floor(Math.random() * COLORS.length)] });
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.28 + Math.random() * 0.4, sp = 90 + Math.random() * 140, s = this.spawn(false);
+      Object.assign(s, { x: px / this.W, y: py / this.H, dx: Math.cos(a) * sp, dy: Math.sin(a) * sp, v: 0, s: 2.5 + Math.random() * 3, life: 0, max: 0.6 + Math.random() * 0.5, kind: Math.random() < 0.7 ? 'spark' : 'heart' });
+      this.em.push(s);
+    }
+    if (!this.run) this.start();
+  }
+  // one sparkle left behind while dragging
+  trail(px, py) {
+    const s = this.spawn(false), a = Math.random() * 6.28;
+    Object.assign(s, { x: px / this.W, y: py / this.H, dx: Math.cos(a) * 25, dy: Math.sin(a) * 25 - 15, v: 0, s: 2 + Math.random() * 3, life: 0, max: 0.5 + Math.random() * 0.5, kind: Math.random() < 0.8 ? 'spark' : 'dot' });
+    this.em.push(s); if (this.em.length > 220) this.em.splice(0, this.em.length - 220);
+  }
   draw(dt) {
     const x = this.x, W = this.W, H = this.H; x.clearRect(0, 0, W, H);
     this.emit(dt);
+    if (this.rings) for (let i = this.rings.length - 1; i >= 0; i--) {
+      const r = this.rings[i]; r.life += dt; const k = r.life / r.max; if (k >= 1) { this.rings.splice(i, 1); continue; }
+      const e = 1 - (1 - k) ** 3;
+      x.save(); x.globalAlpha = (1 - k) * 0.9; x.strokeStyle = r.col; x.shadowColor = r.col; x.shadowBlur = 10; x.lineWidth = 5 * (1 - k) + 1;
+      x.beginPath(); x.arc(r.x, r.y, 6 + e * 44, 0, 6.29); x.stroke();
+      x.globalAlpha = (1 - k) * 0.6; x.strokeStyle = '#fff'; x.lineWidth = 2 * (1 - k) + 0.5; x.beginPath(); x.arc(r.x, r.y, 4 + e * 30, 0, 6.29); x.stroke(); x.restore();
+    }
     for (let i = this.em.length - 1; i >= 0; i--) {
       const p = this.em[i]; p.life += dt; if (p.life > p.max) { this.em.splice(i, 1); continue; }
       p.y -= p.v * dt; p.sway += dt * 2; p.a += p.spin * dt * 2;
+      if (p.dx !== undefined) { p.x += p.dx * dt / W; p.y += p.dy * dt / H; const f = Math.exp(-4 * dt); p.dx *= f; p.dy = p.dy * f + 30 * dt; }
       const k = p.life / p.max, px = p.x * W + Math.sin(p.sway) * 6, py = p.y * H, sz = p.s * (1 - k * 0.5);
       x.save(); x.translate(px, py); x.rotate(p.a); x.globalAlpha = (1 - k) * 0.95; x.fillStyle = p.col; x.shadowColor = p.col; x.shadowBlur = sz * 2;
       x.beginPath();
       if (p.kind === 'spark') { x.moveTo(0, -sz * 1.6); x.quadraticCurveTo(0, 0, sz * 1.6, 0); x.quadraticCurveTo(0, 0, 0, sz * 1.6); x.quadraticCurveTo(0, 0, -sz * 1.6, 0); x.quadraticCurveTo(0, 0, 0, -sz * 1.6); }
+      else if (p.kind === 'heart') { const h = sz * 0.9; x.moveTo(0, h * 0.9); x.bezierCurveTo(-h * 1.6, -h * 0.2, -h * 0.6, -h * 1.3, 0, -h * 0.4); x.bezierCurveTo(h * 0.6, -h * 1.3, h * 1.6, -h * 0.2, 0, h * 0.9); }
       else x.arc(0, 0, sz * 0.5, 0, 6.29);
       x.fill(); x.restore();
     }
