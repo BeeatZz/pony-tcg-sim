@@ -1,28 +1,28 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0jet1v';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0jet1v';
-import { menuBackdrop } from './ui/glass.js?v=my0jet1v';
-import * as Journey from './journey.js?v=my0jet1v';
-import * as Challenge from './challenge.js?v=my0jet1v';
-import { Sparkles } from './ui/sparkles.js?v=my0jet1v';
-import { HomeScene } from './ui/scene.js?v=my0jet1v';
-import { Matchmaker } from './matchmaking.js?v=my0jet1v';
-import { Game } from './engine/engine.js?v=my0jet1v';
-import { RULESETS } from './engine/rules.js?v=my0jet1v';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0jet1v';
-import { chooseActionExpert } from './engine/search.js?v=my0jet1v';
-import { randomSeed } from './engine/rng.js?v=my0jet1v';
-import { Board } from './ui/board.js?v=my0jet1v';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0jet1v';
-import { PackScreen } from './ui/packopen.js?v=my0jet1v';
-import { wait, anim } from './ui/fx.js?v=my0jet1v';
-import * as Decks from './decks.js?v=my0jet1v';
-import * as Net from './net.js?v=my0jet1v';
-import * as Store from './store.js?v=my0jet1v';
-import * as Account from './account.js?v=my0jet1v';
-import { CollectionScreen } from './ui/collection.js?v=my0jet1v';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat } from './ui/mats.js?v=my0jet1v';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0jet1v';
+import { CONFIG } from './config.js?v=my0jvjyz';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0jvjyz';
+import { menuBackdrop } from './ui/glass.js?v=my0jvjyz';
+import * as Journey from './journey.js?v=my0jvjyz';
+import * as Challenge from './challenge.js?v=my0jvjyz';
+import { Sparkles } from './ui/sparkles.js?v=my0jvjyz';
+import { HomeScene } from './ui/scene.js?v=my0jvjyz';
+import { Matchmaker } from './matchmaking.js?v=my0jvjyz';
+import { Game } from './engine/engine.js?v=my0jvjyz';
+import { RULESETS } from './engine/rules.js?v=my0jvjyz';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0jvjyz';
+import { chooseActionExpert } from './engine/search.js?v=my0jvjyz';
+import { randomSeed } from './engine/rng.js?v=my0jvjyz';
+import { Board } from './ui/board.js?v=my0jvjyz';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0jvjyz';
+import { PackScreen } from './ui/packopen.js?v=my0jvjyz';
+import { wait, anim } from './ui/fx.js?v=my0jvjyz';
+import * as Decks from './decks.js?v=my0jvjyz';
+import * as Net from './net.js?v=my0jvjyz';
+import * as Store from './store.js?v=my0jvjyz';
+import * as Account from './account.js?v=my0jvjyz';
+import { CollectionScreen } from './ui/collection.js?v=my0jvjyz';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat } from './ui/mats.js?v=my0jvjyz';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0jvjyz';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,7 +93,7 @@ async function boot() {
   $('stage').appendChild(app.canvas);
   board = new Board(app, {
     onCard: iid => onCard(iid), onSlot: (o, l) => onSlot(o, l), onDrop: (iid, l) => onDrop(iid, l),
-    onHover: iid => (iid ? showInfo(iid, true) : hideInfo(true)), onBackground: () => { closePop(); if (board.handSel) board.selectHand(null); hideInfo(); },
+    onHover: () => {}, onBackground: () => { closePop(); if (board.handSel) board.selectHand(null); hideInfo(); },
     canDrag: iid => pending && pending.kind === 'main' && game.C(iid).owner === ME && game.zoneOf(iid) === 'hand',
     bottomInset: () => (innerHeight > innerWidth * 1.05 ? 72 : 0),
     onPhase: () => game && refreshTop(),
@@ -552,25 +552,33 @@ $('bar').addEventListener('click', e => {
 });
 
 /* ---------- board input ---------- */
+// Clicking a card: if the click can do something right now (play it, use it, choose it), a small
+// popup asks what to do; otherwise its details open straight away.
 function onCard(iid) {
+  closePop();
   if (!pending) { showInfo(iid); return; }
   const pr = pending;
   if (pr.kind === 'main' || pr.kind === 'leap') {
     const opts = pr.options.filter(o => o.iid === iid && o.type !== 'end');
+    if (!opts.length) { showInfo(iid); return; }
     if (game.zoneOf(iid) === 'hand' && game.C(iid).owner === ME) board.selectHand(board.handSel === iid ? null : iid);
     openPop(iid, opts);
     return;
   }
-  if (pr.kind === 'boost') { const o = pr.options.find(x => x.iid === iid); if (o) answer({ key: o.key }); else showInfo(iid); return; }
+  if (pr.kind === 'boost') { const o = pr.options.find(x => x.iid === iid); if (o) openPop(iid, [o]); else showInfo(iid); return; }
   if ((pr.kind === 'target' || pr.kind === 'discard') && pr.options.some(o => o.iid === iid)) {
-    const on = !picks.has(iid);
-    if (on && picks.size >= pr.max) { if (pr.max === 1) { board.toggleSelected([...picks][0], false); picks.clear(); } else return; }
-    if (on) picks.add(iid); else picks.delete(iid);
-    board.toggleSelected(iid, on); updateTargetBar(pr);
-    if (pr.max === 1 && pr.min === 1 && picks.size === 1) answer({ keys: [...picks] });
+    openPop(iid, [{ key: 'pick:' + iid, label: picks.has(iid) ? 'Unchoose' : (pr.kind === 'discard' ? 'Choose to discard' : 'Choose this card') }]);
     return;
   }
   showInfo(iid);
+}
+function togglePick(iid) {
+  const pr = pending; if (!pr) return;
+  const on = !picks.has(iid);
+  if (on && picks.size >= pr.max) { if (pr.max === 1) { board.toggleSelected([...picks][0], false); picks.clear(); } else { toast(`You can choose up to ${pr.max}.`); return; } }
+  if (on) picks.add(iid); else picks.delete(iid);
+  board.toggleSelected(iid, on); updateTargetBar(pr);
+  if (pr.max === 1 && pr.min === 1 && picks.size === 1) answer({ keys: [...picks] });
 }
 
 function onSlot(owner, lane) {
@@ -594,6 +602,7 @@ function openPop(iid, opts) {
   const pop = $('pop');
   const why = !opts.length && game.zoneOf(iid) === 'hand' ? `<p class="muted">${game.cost(iid) > game.harmony(ME) ? `Needs ${game.cost(iid)} harmony (you have ${game.harmony(ME)}).` : 'No legal way to play this now.'}</p>` : '';
   pop.innerHTML = `<h3>${esc(game.name(iid))}</h3>${why}${opts.map(o => btn(o.label, o.key, 'go')).join('')}${btn('Card details', 'info:' + iid, 'alt')}`;
+  hideInfo();
   pop.hidden = false;
 }
 function closePop() { $('pop').hidden = true; }
@@ -601,15 +610,18 @@ $('pop').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const k = b.dataset.key;
   if (k.startsWith('info:')) { showInfo(k.slice(5)); closePop(); return; }
+  if (k.startsWith('pick:')) { closePop(); togglePick(k.slice(5)); return; }
   if (pending && pending.options.some(o => o.key === k)) { board.selectHand(null); answer({ key: k }); }
 });
 
 /* ---------- card picker (hand, revealed cards, retirement area) ---------- */
-function cardImg(iid) { return faceCanvas(game.D(iid)).toDataURL(); }
+function cardImg(iid) { const d = game.D(iid); return CONFIG.useCardImages && d.img ? d.img : faceCanvas(d).toDataURL(); }
+// a card picture that can't load falls back to the drawn face
+document.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG' && im.dataset.fid && !im.dataset.fell) { im.dataset.fell = 1; const d = db.get(im.dataset.fid); if (d) im.src = faceCanvas(d).toDataURL(); } }, true);
 function openPicker(title, iids, { readOnly = false, multi = false, pr = null, buttons = '' } = {}) {
   const el = $('picker');
   const choosable = pr ? new Set(pr.options.map(o => o.iid)) : new Set();
-  el.innerHTML = `<div class="sheet"><h2>${esc(title)}</h2><div class="cards">${iids.map(x => `<button class="pc ${!readOnly && !choosable.has(x) ? 'dim' : ''}" data-iid="${x}" ${readOnly || !choosable.has(x) ? 'tabindex="-1"' : ''}><img alt="${esc(game.name(x))}" src="${cardImg(x)}"></button>`).join('')}</div>
+  el.innerHTML = `<div class="sheet"><h2>${esc(title)}</h2><div class="cards">${iids.map(x => `<button class="pc ${!readOnly && !choosable.has(x) ? 'dim' : ''}" data-iid="${x}" ${readOnly || !choosable.has(x) ? 'tabindex="-1"' : ''}><img alt="${esc(game.name(x))}" data-fid="${esc(game.D(x).id)}" class="${game.D(x).type === 'story' ? 'wide' : ''}" src="${cardImg(x)}"></button>`).join('')}</div>
     <div class="row">${buttons}${multi ? btn('Confirm', 'confirm', 'go') : ''}</div><p class="muted" id="pickcount"></p></div>`;
   el.hidden = false;
   const update = () => { if (pr) { $('pickcount').textContent = `${picks.size} of ${pr.min === pr.max ? pr.max : `${pr.min}–${pr.max}`} chosen`; el.querySelector('[data-key=confirm]').disabled = !(picks.size >= pr.min && picks.size <= pr.max); } };
@@ -638,7 +650,7 @@ function showInfo(iid, hover = false) {
     const toks = [c.treat ? 'Treat' : '', ...(c.presents || []).map(k => `${k}'s Present`)].filter(Boolean).join(', ');
     const live = zone === 'adventure' ? `<p><b>Inspiration now: ${game.insp(iid)}</b> (printed ${d.insp ?? 0})${c.tapped ? ' · tapped' : ''}${c.mods.some(m => m.protect) ? ' · protected' : ''}${toks ? ' · ' + esc(toks) : ''}${c.item ? ' · adorned with ' + esc(game.name(c.item)) : ''}</p>` : '';
     const abil = bodyText({ ...d, text: null, story: null, boost: null, explore: null }).split('\n').filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
-    el.innerHTML = `<button class="alt close" aria-label="Close">Close</button><img alt="" src="${faceCanvas(d).toDataURL()}"><h3>${esc(d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>${live}
+    el.innerHTML = `<button class="alt close" aria-label="Close">Close</button><img alt="" data-fid="${esc(d.id)}" class="${d.type === 'story' ? 'wide' : ''}" src="${cardImg(iid)}"><h3>${esc(d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>${live}
       ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}${d.story ? `<p>${esc(d.story)}</p>` : ''}${d.boost ? `<p><b>Inspo Boost</b> ${esc(d.boost)}</p>` : ''}`;
   }
   el.hidden = false; infoPinned = !hover;

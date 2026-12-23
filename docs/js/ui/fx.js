@@ -43,7 +43,7 @@ export function burst(layer, tex, x, y, n, o = {}) {
   if (anim.reduced) return;
   if (anim.parts.length > 600) n = Math.min(n, 6);
   for (let i = 0; i < n; i++) {
-    const s = new PIXI.Sprite(tex); s.anchor.set(0.5); s.blendMode = 'add';
+    const s = new PIXI.Sprite(tex); s.anchor.set(0.5); s.blendMode = o.add ? 'add' : 'normal';
     s.tint = o.colors ? o.colors[i % o.colors.length] : 0xffffff;
     const a = Math.random() * Math.PI * 2, v = (o.v || 4) * (0.35 + Math.random());
     s.x = x + (o.jx ? (Math.random() - 0.5) * o.jx : 0); s.y = y; s.scale.set((o.size || 1) * (0.4 + Math.random() * 0.8) * (o.unit || 1) * 0.6);

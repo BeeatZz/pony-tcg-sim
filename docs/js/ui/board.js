@@ -1,13 +1,15 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0jet1v';
-import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0jet1v';
-import { loadMat } from './mats.js?v=my0jet1v';
-import { sfx } from './sfx.js?v=my0jet1v';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0jvjyz';
+import { faceCanvas, backCanvas, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0jvjyz';
+import { loadMat } from './mats.js?v=my0jvjyz';
+import { sfx } from './sfx.js?v=my0jvjyz';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
+// pastel rainbow for sparkles, rings and banners
+const RAINBOW = [0xff7fae, 0xffa95e, 0xffd84f, 0x6fd98a, 0x5ab8f2, 0xa98af0];
 
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); return PIXI.Texture.from(c); }
 
@@ -100,11 +102,24 @@ export class Board {
       L.pileX = { main: W - cw * 1.1, scene: W - cw * 0.7, retired: W - cw * 0.3 - 6 };
       L.sceneStack = { right: W - cw * 1.46 - 6, width: cw * 1.03 };
       L.slotX = col => W / 2 + (col - 1) * gap;
+      L.leader = { x: W / 2 - gap - cw * 1.55, s: 0.82 };   // the main character, big, beside the lanes
     }
     this.closeTray(true);
     this.drawZones();
     for (const [iid] of this.sprites) this.place(iid, 0);
     this.updatePiles();
+  }
+
+  // a gold frame and star on the story card the main character has reached
+  markStage(sd, stage) {
+    this.stageMarks = this.stageMarks || {};
+    let m = this.stageMarks[sd];
+    if (!m) { m = new PIXI.Container(); m.zIndex = 29.5; m.g = new PIXI.Graphics(); m.addChild(m.g); m.star = new PIXI.Sprite(this.T.star); m.star.anchor.set(0.5); m.addChild(m.star); this.root.addChild(m); this.stageMarks[sd] = m; }
+    m.visible = stage >= 0 && !!this.L.leader; if (!m.visible) return;
+    const p = this.storyPos(sd, stage), cw = this.cw, w = cw * this.L.small * 1.4 + 8, h = this.ch * this.L.small / 1.4 + 8;
+    m.g.clear().roundRect(-w / 2, -h / 2, w, h, 8).stroke({ width: 4, color: 0xf5c94a }).roundRect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 10).stroke({ width: 2, color: 0xffffff, alpha: 0.9 });
+    m.star.scale.set(cw * 0.0042); m.star.x = w / 2 - 2; m.star.y = -h / 2 + 2;
+    m.x = p.x; m.y = p.y;
   }
 
   /* ---------- scene tray: every scene at a readable size while you point at a stack ---------- */
@@ -179,7 +194,8 @@ export class Board {
         this.root.addChild(hit); hit.zIndex = 1; this.slotHits.push(hit);
       }
       // story track: the main character's spot, then stages I to IV (sideways cards)
-      const p0 = this.storyPos(sd, -1); zone(p0.x, p0.y, cw * sm, ch * sm, 6);
+      if (L.leader) { zone(L.leader.x, y, cw * L.leader.s, ch * L.leader.s, cw * 0.07); }
+      else { const p0 = this.storyPos(sd, -1); zone(p0.x, p0.y, cw * sm, ch * sm, 6); }
       for (let k = 0; k < 4; k++) { const p = this.storyPos(sd, k); zone(p.x, p.y, cw * sm * 1.4, ch * sm / 1.4, 6); lab(['I', 'II', 'III', 'IV'][k], cw * 0.12, p.x, p.y + dir * (ch * sm / 2.8 + cw * 0.1), 0.85); }
       // piles
       for (const [kind, label] of [['main', 'Deck'], ['scene', 'Scenes'], ['retired', 'Retired']]) {
@@ -197,8 +213,8 @@ export class Board {
 
   storyPos(sd, k) {
     const L = this.L, cw = this.cw, sm = L.small;
-    const mcW = cw * sm, stW = cw * sm * 1.4, gap = cw * 0.07;
-    if (k < 0) return { x: L.storyX0 + mcW / 2, y: L.storyY[sd] };
+    const mcW = L.leader ? -cw * 0.07 : cw * sm, stW = cw * sm * 1.4, gap = cw * 0.07;
+    if (k < 0) return { x: L.storyX0 + Math.max(0, mcW) / 2, y: L.storyY[sd] };
     return { x: L.storyX0 + mcW + gap + stW / 2 + k * (stW + gap), y: L.storyY[sd] };
   }
 
@@ -251,7 +267,9 @@ export class Board {
     s.front = new PIXI.Sprite(this.texFor(iid)); s.front.anchor.set(0.5); s.front.width = CW; s.front.height = CH;
     s.inner.addChild(s.back, s.front);
     s.badge = new PIXI.Container(); s.badgeBg = new PIXI.Sprite(this.T.star); s.badgeBg.anchor.set(0.5); s.badgeBg.scale.set(1.05); s.badgeT = this.text('', 36, 0x2a1250, '800'); s.badgeT.style.stroke = { color: 0xfff4c2, width: 5 }; s.badgeT.y = 3;
-    s.badge.addChild(s.badgeBg, s.badgeT); s.badge.x = CW / 2 - 36; s.badge.y = CH / 2 - 36; s.badge.visible = false; s.inner.addChild(s.badge);
+    s.badgeT.style.fontSize = 50; s.badgeBg.scale.set(1.45); s.badge.addChild(s.badgeBg, s.badgeT); s.badge.x = CW / 2 - 50; s.badge.y = CH / 2 - 50; s.badge.visible = false; s.inner.addChild(s.badge);
+    s.cost = new PIXI.Container(); s.costBg = new PIXI.Graphics().circle(0, 0, 42).fill({ color: 0xf07aa5 }).stroke({ width: 7, color: 0xffffff }); s.costT = this.text('', 52, 0xffffff, '800', 0xa8355f); s.costT.y = 2;
+    s.cost.addChild(s.costBg, s.costT); s.cost.x = -CW / 2 + 46; s.cost.y = -CH / 2 + 46; s.cost.visible = false; s.inner.addChild(s.cost);
     s.tok = this.text('', 28, 0xfff3d6); s.tok.anchor.set(0, 0.5); s.tok.x = -CW / 2 + 10; s.tok.y = -CH / 2 + 66; s.tok.visible = false; s.inner.addChild(s.tok);
     s.faceUp = null; s.eventMode = 'static'; s.cursor = 'pointer';
     s.on('pointerdown', e => this.dragStart(s, e));
@@ -331,6 +349,9 @@ export class Board {
     } else if (zone === 'plan') {
       const kk = P.plans.indexOf(iid), p = this.storyPos(sd, kk);
       t.x = p.x; t.y = p.y + (sd === 'me' ? 1 : -1) * ch * L.small * 0.16; t.s = k * L.small * 0.92; t.up = false; t.z = 20 + kk; t.r = Math.PI / 2;   // tucked under the story card, peeking out toward the edge
+    } else if (iid === P.mc && L.leader) {
+      t.x = L.leader.x; t.y = L.slotY[sd]; t.s = k * L.leader.s; t.z = 45; t.r = P.mcTapped ? Math.PI / 2 : 0;
+      this.markStage(sd, P.stage);
     } else if (iid === P.mc) {
       const p = this.storyPos(sd, P.stage);
       t.x = p.x; t.y = p.y + (P.stage < 0 ? 0 : (sd === 'me' ? -ch * L.small * 0.32 : ch * L.small * 0.32)); t.s = k * L.small * (P.stage < 0 ? 1 : 0.62); t.z = 45; t.r = P.mcTapped ? Math.PI / 2 : 0;
@@ -373,6 +394,10 @@ export class Board {
       s.tok.text = tk; s.tok.visible = !!tk;
       s.badge.scale.set(v !== base ? 1.12 : 1);
     } else { s.badge.visible = false; s.tok.visible = false; }
+    // cost bubble on cards in your hand, and Inspiration on characters in your hand
+    const inHand = zone === 'hand' && c.owner === this.me, d0 = this.g.D(iid);
+    s.cost.visible = inHand && d0.cost != null; if (s.cost.visible) s.costT.text = String(this.g.cost ? this.g.cost(iid) : d0.cost);
+    if (inHand && d0.type === 'character' && d0.insp != null) { s.badge.visible = true; s.badgeT.text = String(d0.insp); s.badgeT.style.fill = 0x2a1250; s.badge.scale.set(1); }
     if (!t.show) return Promise.all(ps).then(() => { if (!s.destroyed && !this.target(iid).show) this.drop(iid); });
     return Promise.all(ps);
   }
@@ -420,14 +445,18 @@ export class Board {
 
   /* ---------- flourishes ---------- */
   ring(x, y, col, size = 2.2) {
-    const s = new PIXI.Sprite(this.T.ring); s.anchor.set(0.5); s.blendMode = 'add'; s.tint = col; s.x = x; s.y = y;
-    const k = this.cw / 128; s.scale.set(k * 0.25); this.fx.addChild(s);
-    tween(s.scale, { x: k * size, y: k * size }, 520, 'outCubic'); tween(s, { alpha: 0 }, 520, 'inQuad').then(() => s.destroy());
+    const k = this.cw / 128, start = Math.floor(Math.random() * 6);
+    [col, RAINBOW[start], RAINBOW[(start + 2) % 6]].forEach((c, i) => {
+      const s = new PIXI.Sprite(this.T.ring); s.anchor.set(0.5); s.tint = c; s.x = x; s.y = y;
+      s.scale.set(k * 0.25); this.fx.addChild(s);
+      const sz = size * (1 - i * 0.18);
+      tween(s.scale, { x: k * sz, y: k * sz }, 560, 'outCubic', i * 70); tween(s, { alpha: 0 }, 560, 'inQuad', i * 70).then(() => s.destroy());
+    });
   }
   shatter(s) {
     if (!s || anim.reduced) return;
     const col = hexN(cardColor(this.g.D(s.iid)));
-    burst(this.fx, this.T.shard, s.x, s.y, 26, { colors: [col, 0xfff3d6, 0xb9a8ff], v: 6, g: 0.22, unit: this.cw / 90, life: 900, size: 1.3, jx: this.cw * 0.7 });
+    burst(this.fx, this.T.shard, s.x, s.y, 26, { colors: [col, ...RAINBOW], v: 6, g: 0.22, unit: this.cw / 90, life: 900, size: 1.3, jx: this.cw * 0.7 });
   }
   flash(alpha = 0.5, color = 0xfff3d6) {
     if (anim.reduced) return;
@@ -441,14 +470,14 @@ export class Board {
     return wait(dur - 300).then(() => tween(r, { alpha: 0 }, 300)).then(() => r.destroy());
   }
   floatText(x, y, str, color = 0xffffff, size = 1) {
-    const t = this.text(str, this.cw * 0.24 * size, color); t.x = x; t.y = y; t.scale.set(0.5); this.fx.addChild(t);
+    const t = this.text(str, this.cw * 0.3 * size, color, '800', RAINBOW[Math.floor(Math.random() * 6)] & 0x7f7f7f); t.x = x; t.y = y; t.scale.set(0.5); this.fx.addChild(t);
     tween(t.scale, { x: 1, y: 1 }, 300, 'outBack'); tween(t, { y: y - this.cw * 0.6 }, 1100, 'outCubic').then(() => t.destroy()); tween(t, { alpha: 0 }, 350, 'linear', 800);
   }
   async banner(str, color = 0xf5a524) {
     const h = this.cw * 0.7, y = (this.L.slotY.me + this.L.slotY.opp) / 2;
     const band = new PIXI.Graphics();
     band.rect(0, -h / 2, this.W, h).fill({ color, alpha: 0.9 });
-    band.rect(0, -h / 2, this.W, 4).fill({ color: 0xffffff, alpha: 0.9 }); band.rect(0, h / 2 - 4, this.W, 4).fill({ color: 0xffffff, alpha: 0.9 });
+    RAINBOW.forEach((c, i) => { band.rect(0, -h / 2 - 3 * (6 - i), this.W, 3).fill({ color: c }); band.rect(0, h / 2 + 3 * i, this.W, 3).fill({ color: c }); });
     band.y = y; band.scale.y = 0; this.fx.addChild(band);
     const dark = ((color >> 17) & 0x7f) << 16 | ((color >> 9) & 0x7f) << 8 | ((color >> 1) & 0x7f);
     const t = this.text(str, this.cw * 0.4, 0xffffff, '800', dark); t.x = this.W / 2; t.y = y; t.alpha = 0; t.scale.set(1.4); this.fx.addChild(t);
@@ -472,14 +501,14 @@ export class Board {
           break;
         }
         case 'play': {
-          if (e.event) { sfx.event(); await this.place(e.iid, 320); this.rays(this.W / 2, this.UH * 0.46, 1000); this.ring(this.W / 2, this.UH * 0.46, 0xffe08a, 3); burst(this.fx, this.T.spark, this.W / 2, this.UH * 0.46, 24, { colors: [0xffe08a, 0xffffff], v: 4, g: 0, unit: this.cw / 110 }); await wait(500); break; }
+          if (e.event) { sfx.event(); await this.place(e.iid, 320); this.rays(this.W / 2, this.UH * 0.46, 1000); this.ring(this.W / 2, this.UH * 0.46, 0xffe08a, 3); burst(this.fx, this.T.spark, this.W / 2, this.UH * 0.46, 24, { colors: RAINBOW, v: 4, g: 0, unit: this.cw / 110 }); await wait(500); break; }
           const sp = this.sprites.get(e.iid); if (!sp) break;
           await this.place(e.iid, 280);
           const t = this.target(e.iid);
           await tween(sp.scale, { x: t.s * 1.35, y: t.s * 1.35 }, 140, 'outQuad');
           await tween(sp.scale, { x: t.s, y: t.s }, 110, 'inQuad');
           sfx.place(); shake(this.cw * 0.09); this.ring(t.x, t.y, 0xffe08a, 2.4); this.ring(t.x, t.y, 0xfff3d6, 1.4);
-          burst(this.fx, this.T.dot, t.x, t.y + this.ch * 0.4, 18, { colors: [0xffffff, 0xffe08a], v: 4, g: 0.04, up: 1.4, life: 600, jx: this.cw * 0.8, unit: this.cw / 110 });
+          burst(this.fx, this.T.dot, t.x, t.y + this.ch * 0.4, 18, { colors: RAINBOW, v: 4, g: 0.04, up: 1.4, life: 600, jx: this.cw * 0.8, unit: this.cw / 110 });
           break;
         }
         case 'adorn': await this.syncAll(260); break;
@@ -506,21 +535,21 @@ export class Board {
             const mid = (a.y + b.y) / 2, x = (a.x + b.x) / 2;
             this.floatText(a.x - this.cw * 0.35, a.y, String(e.ia), 0xffffff, 1.4); this.floatText(b.x + this.cw * 0.35, b.y, String(e.ib), 0xffffff, 1.4);
             await Promise.all([tween(a, { y: mid + (a.y > mid ? this.ch * 0.08 : -this.ch * 0.08) }, 120, 'inQuad'), tween(b, { y: mid + (b.y > mid ? this.ch * 0.08 : -this.ch * 0.08) }, 120, 'inQuad')]);
-            sfx.clash(); this.flash(0.35); shake(this.cw * 0.14); this.ring(x, mid, 0xfff3d6, 2.8); burst(this.fx, this.T.spark, x, mid, 30, { colors: [0xffffff, 0xffe08a, 0xff9ad5], v: 7, g: 0.05, unit: this.cw / 110 });
+            sfx.clash(); this.flash(0.35); shake(this.cw * 0.14); this.ring(x, mid, 0xfff3d6, 2.8); burst(this.fx, this.T.spark, x, mid, 30, { colors: RAINBOW, v: 7, g: 0.05, unit: this.cw / 110 });
             await wait(250);
           }
           break;
         }
         case 'buff': if (e.n) sfx.buff(e.n > 0); if (s && e.n) this.floatText(s.x, s.y - this.ch * 0.2, `${e.n > 0 ? '+' : ''}${e.n}`, e.n > 0 ? 0x9dffb0 : 0xff9a9a); else if (s && e.protect) this.floatText(s.x, s.y - this.ch * 0.2, 'Protected', 0x9fffd0); this.place(e.iid, 150); await wait(220); break;
         case 'token': sfx.token(); if (s) { this.floatText(s.x, s.y - this.ch * 0.3, e.removed ? 'Treat removed' : e.token === 'treat' ? 'Treat!' : `${e.kind}'s Present`, 0xffe08a, 0.8); this.ring(s.x, s.y, 0xffe08a, 1.2); } this.place(e.iid, 120); await wait(260); break;
-        case 'unwrap': sfx.token(); if (s) { burst(this.fx, this.T.spark, s.x, s.y, 26, { colors: [0xff9ad5, 0xffe08a, 0x9ad8ff, 0xffffff], v: 5, g: 0.06, unit: this.cw / 110 }); this.floatText(s.x, s.y - this.ch * 0.3, 'Unwrapped!', 0xffb3e6, 0.9); } this.place(e.iid, 120); await wait(320); break;
+        case 'unwrap': sfx.token(); if (s) { burst(this.fx, this.T.spark, s.x, s.y, 26, { colors: RAINBOW, v: 5, g: 0.06, unit: this.cw / 110 }); this.floatText(s.x, s.y - this.ch * 0.3, 'Unwrapped!', 0xffb3e6, 0.9); } this.place(e.iid, 120); await wait(320); break;
         case 'protected': if (s) { this.ring(s.x, s.y, 0x9fffd0, 1.6); this.floatText(s.x, s.y, 'Saved', 0x9fffd0); } await wait(300); break;
         case 'tap': case 'untap': this.place(e.iid, 160); await wait(e.type === 'tap' ? 60 : 20); break;
         case 'flip': sfx.flip(); await this.place(e.iid, 240); if (e.cause === 'boost' && s) { this.ring(s.x, s.y, 0x9dffb0, 1.2); } break;
         case 'promote': {
           const P = g.P(e.player), sd = this.side(e.player), m = this.sprites.get(P.mc);
           sfx.promote();
-          if (m) { const t = this.target(P.mc), y0 = m.y; await tween(m, { x: t.x, y: t.y }, 460, 'inOutCubic', 0, k2 => { m.y = y0 + (t.y - y0) * k2 - Math.sin(k2 * Math.PI) * this.cw * 0.5; }); this.ring(t.x, t.y, sd === 'me' ? 0xffcf5a : 0xff8fd0, 1.5); burst(this.fx, this.T.spark, t.x, t.y, 22, { colors: [0xffffff, 0xffcf5a], v: 4, unit: this.cw / 110 }); }
+          if (m) { const t = this.target(P.mc), y0 = m.y; await tween(m, { x: t.x, y: t.y }, 460, 'inOutCubic', 0, k2 => { m.y = y0 + (t.y - y0) * k2 - Math.sin(k2 * Math.PI) * this.cw * 0.5; }); this.ring(t.x, t.y, sd === 'me' ? 0xffcf5a : 0xff8fd0, 1.5); burst(this.fx, this.T.spark, t.x, t.y, 22, { colors: RAINBOW, v: 4, unit: this.cw / 110 }); }
           this.floatText(this.storyPos(sd, P.stage).x, this.storyPos(sd, P.stage).y - this.ch * 0.4, `Stage ${['I', 'II', 'III', 'IV'][P.stage]}`, 0xffffff, 0.8);
           await wait(250); break;
         }
@@ -533,7 +562,7 @@ export class Board {
         case 'revealTop': await this.syncAll(260); await wait(500); break;
         case 'trigger': if (e.trigger === 'triumph' || e.trigger === 'enlightenment') { sfx.triumph(); if (s) { this.rays(s.x, s.y, 900, 0.7); this.floatText(s.x, s.y - this.ch * 0.35, e.trigger === 'triumph' ? 'Triumph!' : 'Enlightenment!', 0xfff3d6, 0.9); } }
           if (s) { s.glow.tint = 0xffe08a; tween(s.glow, { alpha: 1 }, 120).then(() => tween(s.glow, { alpha: 0 }, 400)); this.ring(s.x, s.y, 0xffe08a, 1.3); } await wait(200); break;
-        case 'activate': if (s) { burst(this.fx, this.T.spark, s.x, s.y, 16, { colors: [0xffe08a, 0xffffff], v: 3, g: 0, unit: this.cw / 110 }); } break;
+        case 'activate': if (s) { burst(this.fx, this.T.spark, s.x, s.y, 16, { colors: RAINBOW, v: 3, g: 0, unit: this.cw / 110 }); } break;
         case 'turn': await this.syncAll(200); sfx.turn(e.player === this.me); this.h.onPhase?.(); await this.banner(e.player === this.me ? 'Your turn' : "Opponent's turn", e.player === this.me ? 0x4fa8e6 : 0xf07aa5); break;
         case 'phase': this.h.onPhase?.(); if (e.phase === 'contact') { sfx.clash(); await this.banner('Contact', 0xf5a524); } break;
         case 'lane': this.laneFlash(e.lane); await wait(160); break;
