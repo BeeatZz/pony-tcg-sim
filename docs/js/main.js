@@ -1,24 +1,24 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=mxzpud0r';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzpud0r';
-import { menuBackdrop } from './ui/glass.js?v=mxzpud0r';
-import { HomeScene } from './ui/scene.js?v=mxzpud0r';
-import { Matchmaker } from './matchmaking.js?v=mxzpud0r';
-import { Game } from './engine/engine.js?v=mxzpud0r';
-import { RULESETS } from './engine/rules.js?v=mxzpud0r';
-import { chooseAction, LEVELS } from './engine/ai.js?v=mxzpud0r';
-import { chooseActionExpert } from './engine/search.js?v=mxzpud0r';
-import { randomSeed } from './engine/rng.js?v=mxzpud0r';
-import { Board } from './ui/board.js?v=mxzpud0r';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzpud0r';
-import { PackScreen } from './ui/packopen.js?v=mxzpud0r';
-import { wait, anim } from './ui/fx.js?v=mxzpud0r';
-import * as Decks from './decks.js?v=mxzpud0r';
-import * as Net from './net.js?v=mxzpud0r';
-import * as Store from './store.js?v=mxzpud0r';
-import * as Account from './account.js?v=mxzpud0r';
-import { CollectionScreen } from './ui/collection.js?v=mxzpud0r';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzpud0r';
+import { CONFIG } from './config.js?v=mxzpvyc4';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzpvyc4';
+import { menuBackdrop } from './ui/glass.js?v=mxzpvyc4';
+import { HomeScene } from './ui/scene.js?v=mxzpvyc4';
+import { Matchmaker } from './matchmaking.js?v=mxzpvyc4';
+import { Game } from './engine/engine.js?v=mxzpvyc4';
+import { RULESETS } from './engine/rules.js?v=mxzpvyc4';
+import { chooseAction, LEVELS } from './engine/ai.js?v=mxzpvyc4';
+import { chooseActionExpert } from './engine/search.js?v=mxzpvyc4';
+import { randomSeed } from './engine/rng.js?v=mxzpvyc4';
+import { Board } from './ui/board.js?v=mxzpvyc4';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzpvyc4';
+import { PackScreen } from './ui/packopen.js?v=mxzpvyc4';
+import { wait, anim } from './ui/fx.js?v=mxzpvyc4';
+import * as Decks from './decks.js?v=mxzpvyc4';
+import * as Net from './net.js?v=mxzpvyc4';
+import * as Store from './store.js?v=mxzpvyc4';
+import * as Account from './account.js?v=mxzpvyc4';
+import { CollectionScreen } from './ui/collection.js?v=mxzpvyc4';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzpvyc4';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -117,6 +117,9 @@ function showHome() {
   $('hWho').textContent = u ? (u.isAnonymous ? 'Guest account' : (u.displayName || u.email)) : (Store.read('name', '') || 'Guest');
   $('hCredit').textContent = CONFIG.credit;
   homeScene && homeScene.start();
+  // the same ponies as the loading screen wander across the hills
+  const list = window.LOADING_PONIES || [], wk = $('homeWalker');
+  if (list.length && wk.hidden) { const p = list[Math.floor(Math.random() * list.length)]; wk.src = 'assets/loading/' + p.walk; wk.hidden = false; }
 }
 function leaveHome() { $('home').hidden = true; homeScene && homeScene.stop(); }
 $('hPlay').onclick = () => { leaveHome(); showMenu(); };

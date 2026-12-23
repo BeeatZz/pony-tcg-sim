@@ -71,6 +71,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home{--h-ink:#3b2a55;--h-ink2:#6a5a86;--h-cream:#fffaf2;--h-lav:#8e6ccf;--h-lav2:#7653bd;--h-pink:#f49ac2;--h-display:'Baloo 2',Nunito,system-ui,sans-serif;
   position:fixed;inset:0;z-index:10;color:var(--h-ink);display:flex;flex-direction:column;align-items:center;padding:clamp(28px,9vh,90px) 20px 20px;overflow:auto;touch-action:pan-y}
 #homeScene{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block}
+#home .walker{position:fixed;left:0;bottom:16vh;width:min(18vw,150px);z-index:0;pointer-events:none;animation:hwalk 38s linear infinite}
+@keyframes hwalk{from{transform:translateX(-25vw)}to{transform:translateX(110vw)}}
+@media (prefers-reduced-motion:reduce){#home .walker{animation:none;transform:translateX(12vw)}}
+#home nav,#home .logo,#home .foot{position:relative;z-index:1}
 #home .logo{text-align:center;margin-bottom:clamp(20px,6vh,56px)}
 #home .logo h1{margin:0;font:800 clamp(56px,13vw,112px)/.9 var(--h-display);letter-spacing:-.01em;color:#fff;
   -webkit-text-stroke:clamp(3px,.8vw,6px) var(--h-lav2);paint-order:stroke fill;text-shadow:0 6px 0 rgba(118,83,189,.25),0 14px 30px rgba(59,42,85,.18)}
@@ -269,7 +273,7 @@ body.showlog #logwrap{display:block}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/loading/ponies.js?v=mxzpud0r"></script>
+<script src="assets/loading/ponies.js?v=mxzpvyc4"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -309,6 +313,7 @@ body.showlog #logwrap{display:block}
 <canvas id="menuBg" aria-hidden="true"></canvas>
 <div id="home" hidden>
   <canvas id="homeScene" aria-hidden="true"></canvas>
+  <img class="walker" id="homeWalker" alt="" hidden>
   <div class="logo"><h1>Pony Sim</h1><p>A fan-made simulator for the My Little Pony card game</p></div>
   <nav aria-label="Main menu">
     <button class="play" id="hPlay">Play</button>
@@ -418,6 +423,6 @@ body.showlog #logwrap{display:block}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=mxzpud0r"></script>
+<script type="module" src="js/main.js?v=mxzpvyc4"></script>
 </body>
 </html>
