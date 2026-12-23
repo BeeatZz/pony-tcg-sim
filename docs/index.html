@@ -39,6 +39,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #loading .c1{top:14%;left:-30vmin}#loading .c2{top:30%;left:-30vmin;animation-duration:85s;animation-delay:-40s;transform:scale(.7)}
 @keyframes ldrift{to{left:110%}}
 #loading .world{--p:min(78vw,46vh,300px);--w:calc(var(--p) * .45);position:relative;width:var(--p);height:calc(var(--p) + var(--w) * .95)}
+/* variant A: only the top of a large planet shows, like a little hill */
+#loading .world.cap{--p:min(130vw,90vh,620px);--w:calc(var(--p) * .3);height:calc(var(--w) * .95 + var(--p) * .2);overflow:hidden;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - var(--p) * .1),transparent);mask-image:linear-gradient(#000 calc(100% - var(--p) * .1),transparent)}
+#loading .world.cap .planet{bottom:auto;top:calc(var(--w) * .95 - var(--w) * var(--sink,.03))}
+#loading .world.cap .pony{bottom:auto;top:calc(var(--w) * var(--sink,.03) * 0)}
+/* variant B: a tiny planet with a bigger pony; hooves sink a little so the outer ones still touch */
+#loading .world.tiny{--p:min(52vw,32vh,210px);--w:calc(var(--p) * .78);width:var(--w)}
+#loading .world.tiny .planet{left:50%;transform:translateX(-50%)}
+#loading .world.tiny .pony{bottom:calc(var(--p) - var(--w) * .075)}
 #loading .planet{position:absolute;left:0;bottom:0;width:var(--p);height:var(--p);border-radius:50%;overflow:hidden;
   box-shadow:0 10px 0 rgba(59,42,85,.08),0 18px 40px rgba(59,42,85,.22)}
 #loading .planet img{width:100%;height:100%;display:block;animation:lspin 14s linear infinite}
@@ -268,6 +277,8 @@ body.showlog #logwrap{display:block}
   var pony = document.getElementById('loadPony'), mark = document.getElementById('loadMark');
   pony.src = base + p.walk; mark.src = base + p.mark; pony.alt = p.name + ' walking';
   w.style.setProperty('--sink', p.sink == null ? 0.03 : p.sink);
+  var v = (location.search.match(/[?&]loader=(\w+)/) || [])[1] || 'cap';      // try ?loader=cap or ?loader=tiny
+  if (v === 'cap' || v === 'tiny') w.classList.add(v);
 })();
 </script>
 <canvas id="menuBg" aria-hidden="true"></canvas>
