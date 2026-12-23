@@ -256,15 +256,28 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .lobby[data-mode=find] .ofind{display:flex}
 #home .lobby[data-mode=friend] .ofriend{display:flex}
 #home .ofind{flex-direction:column;align-items:center;gap:16px}
-#home .radar{position:relative;width:clamp(220px,24vw,330px);aspect-ratio:1;display:grid;place-items:center}
-#home .radar .core{width:78%;aspect-ratio:1;border-radius:50%;overflow:hidden;box-shadow:0 0 0 7px #fff,0 0 0 11px #9ad3f5,0 18px 36px rgba(59,42,85,.25);animation:corebob 3s ease-in-out infinite;position:relative;z-index:1}
-#home .radar .core img{width:100%;height:100%;object-fit:cover;object-position:38% 50%}
+#home .radar{position:relative;width:clamp(220px,24vw,330px);aspect-ratio:1;display:grid;place-items:center;margin-top:clamp(70px,9vw,120px)}
+#home .radar>*{grid-area:1/1}
+#home .radar .rim{width:86%;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#fff 0 9deg,#9ad3f5 9deg 18deg);box-shadow:0 18px 36px rgba(59,42,85,.25)}
+#home .radar .core{width:76%;aspect-ratio:1;border-radius:50%;overflow:hidden;position:relative;z-index:1;background:radial-gradient(circle at 50% 40%,#e9f6ff,#bfe3fa)}
+#home .radar .core .pic{width:100%;height:100%;object-fit:cover;object-position:38% 50%;transition:opacity .3s,transform .3s}
+#home .radar .dots{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10%;opacity:0;transition:opacity .3s}
+#home .radar .dots i{width:14%;aspect-ratio:1;border-radius:50%;background:#f472a8;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12);animation:hop 1s ease-in-out infinite}
+#home .radar .dots i:nth-child(2){background:#f5c94a;animation-delay:.15s}#home .radar .dots i:nth-child(3){background:#5fb8ef;animation-delay:.3s}
+@keyframes hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-70%)}}
+#home .radar .rd{position:relative;z-index:2;width:72%;align-self:start;justify-self:center;transform:translate(-22%,-71%);pointer-events:none;filter:drop-shadow(0 6px 4px rgba(59,42,85,.18))}
+#home .radar .rd.run{display:none}
 #home .radar .ring{position:absolute;inset:11%;border-radius:50%;border:5px solid #9ad3f5;opacity:0}
-@keyframes corebob{50%{transform:translateY(-6px)}}
+#home .lobby.searching .radar .rim{animation:spin 2.2s linear infinite}
+#home .lobby.searching .radar .pic{opacity:0;transform:scale(.8)}
+#home .lobby.searching .radar .dots{opacity:1}
+#home .lobby.searching .radar .rd.stand{display:none}
+#home .lobby.searching .radar .rd.run{display:block}
 #home .lobby.searching .radar .ring{animation:ping 2.4s cubic-bezier(.2,.6,.4,1) infinite}
 #home .lobby.searching .radar .r2{animation-delay:.8s;border-color:#f7a8c8}#home .lobby.searching .radar .r3{animation-delay:1.6s;border-color:#f5d36b}
-#home .lobby.searching .radar .core{animation:corebob 1.2s ease-in-out infinite;box-shadow:0 0 0 7px #fff,0 0 0 11px #f7a8c8,0 18px 36px rgba(59,42,85,.25)}
+@keyframes spin{to{transform:rotate(-360deg)}}
 @keyframes ping{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+@media (prefers-reduced-motion:reduce){#home .lobby.searching .radar .rim,#home .radar .dots i{animation:none}}
 #home .lobby.searching .ome{pointer-events:none;opacity:.6;transition:opacity .3s}
 #home .otimer{margin:0;min-height:1.2em;font:800 22px var(--h-display);color:var(--h-ink2)}
 #home .dstart.small{padding:10px 26px 12px}#home .dstart.small span{font-size:clamp(22px,2vw,28px)}
@@ -564,8 +577,8 @@ body.showlog #logwrap{display:block}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my0by7jl"></script>
-<script src="assets/loading/ponies.js?v=my0by7jl"></script>
+<script src="assets/menu/backgrounds.js?v=my0c9gd9"></script>
+<script src="assets/loading/ponies.js?v=my0c9gd9"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -679,7 +692,7 @@ body.showlog #logwrap{display:block}
         </div>
       </div>
       <div class="ofind">
-        <div class="radar" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="ring r3"></span><span class="core"><img src="assets/menu/modes/find-match.webp?v=1" alt=""></span></div>
+        <div class="radar" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="ring r3"></span><span class="rim"></span><span class="core"><img class="pic" src="assets/menu/modes/find-match.webp?v=1" alt=""><span class="dots"><i></i><i></i><i></i></span></span><img class="rd stand" src="assets/menu/modes/rd-stand.webp?v=1" alt=""><img class="rd run" src="assets/menu/modes/rd-run.webp?v=1" alt=""></div>
         <p class="otimer" id="oTimer" aria-hidden="true"></p>
         <button class="dstart" id="oFind"><span>Find a match</span></button>
         <button class="ostop" id="oStop" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/></svg><span>Stop looking</span></button>
@@ -806,6 +819,6 @@ body.showlog #logwrap{display:block}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my0by7jl"></script>
+<script type="module" src="js/main.js?v=my0c9gd9"></script>
 </body>
 </html>
