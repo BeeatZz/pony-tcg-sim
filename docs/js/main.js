@@ -1,27 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0b84jd';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0b84jd';
-import { menuBackdrop } from './ui/glass.js?v=my0b84jd';
-import * as Journey from './journey.js?v=my0b84jd';
-import * as Challenge from './challenge.js?v=my0b84jd';
-import { Sparkles } from './ui/sparkles.js?v=my0b84jd';
-import { HomeScene } from './ui/scene.js?v=my0b84jd';
-import { Matchmaker } from './matchmaking.js?v=my0b84jd';
-import { Game } from './engine/engine.js?v=my0b84jd';
-import { RULESETS } from './engine/rules.js?v=my0b84jd';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0b84jd';
-import { chooseActionExpert } from './engine/search.js?v=my0b84jd';
-import { randomSeed } from './engine/rng.js?v=my0b84jd';
-import { Board } from './ui/board.js?v=my0b84jd';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0b84jd';
-import { PackScreen } from './ui/packopen.js?v=my0b84jd';
-import { wait, anim } from './ui/fx.js?v=my0b84jd';
-import * as Decks from './decks.js?v=my0b84jd';
-import * as Net from './net.js?v=my0b84jd';
-import * as Store from './store.js?v=my0b84jd';
-import * as Account from './account.js?v=my0b84jd';
-import { CollectionScreen } from './ui/collection.js?v=my0b84jd';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0b84jd';
+import { CONFIG } from './config.js?v=my0bj46m';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0bj46m';
+import { menuBackdrop } from './ui/glass.js?v=my0bj46m';
+import * as Journey from './journey.js?v=my0bj46m';
+import * as Challenge from './challenge.js?v=my0bj46m';
+import { Sparkles } from './ui/sparkles.js?v=my0bj46m';
+import { HomeScene } from './ui/scene.js?v=my0bj46m';
+import { Matchmaker } from './matchmaking.js?v=my0bj46m';
+import { Game } from './engine/engine.js?v=my0bj46m';
+import { RULESETS } from './engine/rules.js?v=my0bj46m';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0bj46m';
+import { chooseActionExpert } from './engine/search.js?v=my0bj46m';
+import { randomSeed } from './engine/rng.js?v=my0bj46m';
+import { Board } from './ui/board.js?v=my0bj46m';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0bj46m';
+import { PackScreen } from './ui/packopen.js?v=my0bj46m';
+import { wait, anim } from './ui/fx.js?v=my0bj46m';
+import * as Decks from './decks.js?v=my0bj46m';
+import * as Net from './net.js?v=my0bj46m';
+import * as Store from './store.js?v=my0bj46m';
+import * as Account from './account.js?v=my0bj46m';
+import { CollectionScreen } from './ui/collection.js?v=my0bj46m';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0bj46m';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -112,6 +112,11 @@ async function boot() {
   // sparkles also drift off the title text, today's challenge title, and whichever option is under the pointer
   sparkles.emitters = () => {
     const out = [], add = (el, rate) => { if (el && el.offsetParent !== null) out.push({ r: el.getBoundingClientRect(), rate }); };
+    if ($('home').classList.contains('lobby')) {
+      add($('lobTitle'), 5);
+      add(document.querySelector('#home .lobby .dstart:hover span, #home .lobby .dstart:focus-visible span'), 16);
+      return out;
+    }
     if ($('home').classList.contains('duel')) {
       add($('duelTitle'), 5);
       add(document.querySelector('#home .dstart:hover span, #home .dstart:focus-visible span'), 16);
@@ -209,7 +214,7 @@ $('hJourney').onchange = e => {
 };
 function showHome() {
   for (const id of ['menu', 'over', 'builder', 'online', 'collection', 'packs']) $(id).hidden = true;
-  $('home').hidden = false; document.body.dataset.screen = $('home').classList.contains('play') ? 'play' : $('home').classList.contains('duel') ? 'duel' : 'home';
+  $('home').hidden = false; document.body.dataset.screen = $('home').classList.contains('play') ? 'play' : $('home').classList.contains('duel') ? 'duel' : $('home').classList.contains('lobby') ? 'lobby' : 'home';
   const u = Account.current();
   $('hWho').textContent = u ? (u.isAnonymous ? 'Guest account' : (u.displayName || u.email)) : (Store.read('name', '') || 'Guest');
   $('hCredit').textContent = CONFIG.credit;
@@ -225,7 +230,7 @@ function showHome() {
   }
   if (!el.hidden) homeScene && homeScene.stop();
 }
-function leaveHome() { hidePlay(); hideDuel(); $('home').hidden = true; homeScene && homeScene.stop(); sparkles && sparkles.stop(); clearInterval(dailyTimer); }
+function leaveHome() { hidePlay(); hideDuel(); hideLobby(); $('home').hidden = true; homeScene && homeScene.stop(); sparkles && sparkles.stop(); clearInterval(dailyTimer); }
 // Play hub: slides in over the home screen, on the same background
 function showPlay(focus) {
   if ($('home').hidden) showHome();
@@ -245,12 +250,12 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || $('home').hidden) return;
   if (!$('dPicker').hidden) return closeDeckPicker();
   if ($('home').classList.contains('duel')) return $('dBack').click();
+  if ($('home').classList.contains('lobby')) return $('oBack').click();
   if ($('home').classList.contains('play')) $('pBack').click();
 });
 $('pCpu').onclick = () => showMenu();
-const playOnline = focusId => { fillMenu(); leaveHome(); showOnline(); const el = $(focusId); el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); };
-$('pFind').onclick = () => playOnline('onFind');
-$('pFriend').onclick = () => playOnline('onHost');
+$('pFind').onclick = () => showLobby('find');
+$('pFriend').onclick = () => showLobby('friend');
 $('hDecks').onclick = () => { leaveHome(); openBuilder(); };
 $('hPacks').onclick = () => { leaveHome(); packs.showPicker(); };
 $('hCollection').onclick = () => { leaveHome(); collection.open('real'); };
@@ -337,22 +342,23 @@ function hideDuel() {
 let pickerSide = null;
 function openDeckPicker(side) {
   pickerSide = side;
-  const sel = side === 'mine' ? $('mydeck') : $('oppdeck'), L = deckLists();
+  const sel = side === 'mine' ? $('mydeck') : side === 'on' ? $('onDeck') : $('oppdeck'), L = deckLists();
   const starters = decks.filter(d => L.mine.includes(d)), saved = L.mine.filter(d => !decks.includes(d));
   const tile = d => `<button class="dptile" data-id="${esc(d.id)}" aria-current="${d.id === sel.value}"><span class="art"><img alt=""></span><span class="n">${esc(shortName(d))}</span></button>`;
-  $('dPickTitle').textContent = side === 'mine' ? 'Choose your deck' : "Choose the computer's deck";
-  $('dPickGrid').innerHTML = tile(RANDOM_DECK) +
+  $('dPickTitle').textContent = side === 'opp' ? "Choose the computer's deck" : 'Choose your deck';
+  $('dPickGrid').innerHTML = (side !== 'on' ? tile(RANDOM_DECK) : '') +
     `<h4>Starter decks</h4>${starters.map(tile).join('')}` +
     (saved.length || side === 'mine' ? `<h4>Your decks</h4>${saved.map(tile).join('')}` : '') +
-    (side === 'mine' ? `<button class="dptile" data-id="__new"><span class="art new" aria-hidden="true">+</span><span class="n">Build a new deck</span></button>` : '');
+    (side !== 'opp' ? `<button class="dptile" data-id="__new"><span class="art new" aria-hidden="true">+</span><span class="n">Build a new deck</span></button>` : '');
   for (const b of $('dPickGrid').querySelectorAll('.dptile')) { const d = [RANDOM_DECK, ...L.mine].find(x => x.id === b.dataset.id); if (d) deckArt(b.querySelector('img'), d); }
   $('dPicker').hidden = false;
   ($('dPickGrid').querySelector('[aria-current=true]') || $('dPickGrid').querySelector('.dptile')).focus({ preventScroll: true });
 }
-function closeDeckPicker() { if ($('dPicker').hidden) return; $('dPicker').hidden = true; const b = $(pickerSide === 'opp' ? 'dOpp' : 'dMine'); b && b.focus({ preventScroll: true }); }
+function closeDeckPicker() { if ($('dPicker').hidden) return; $('dPicker').hidden = true; const b = $(pickerSide === 'opp' ? 'dOpp' : pickerSide === 'on' ? 'oDeck' : 'dMine'); b && b.focus({ preventScroll: true }); }
 $('dPickGrid').onclick = e => {
   const b = e.target.closest('.dptile'); if (!b) return;
   if (b.dataset.id === '__new') { closeDeckPicker(); leaveHome(); openBuilder(); return; }
+  if (pickerSide === 'on') { $('onDeck').value = b.dataset.id; $('mydeck').value = b.dataset.id; saveDuelPrefs(); closeDeckPicker(); renderLobby(true); return; }
   (pickerSide === 'mine' ? $('mydeck') : $('oppdeck')).value = b.dataset.id; saveDuelPrefs();
   closeDeckPicker(); renderDuel([pickerSide === 'mine' ? 'dMine' : 'dOpp']);
 };
@@ -380,7 +386,7 @@ function startGame() {
 }
 
 function begin({ decks: dk, names, rules, seed, first, replay = null }) {
-  $('builder').hidden = true; $('online').hidden = true;
+  $('builder').hidden = true; $('online').hidden = true; leaveHome();
   game = new Game({ db, decks: dk, names, rules, seed, first });
   game.on(e => {
     if (e.type === 'log') addLog(e.text);
@@ -709,7 +715,61 @@ function showOnline() {
   $('embedNote').hidden = !embedded;
   netStatus(''); $('menu').hidden = true; $('online').hidden = false; document.body.dataset.screen = 'online';
 }
-function netStatus(t) { $('onStatus').textContent = t; }
+function netStatus(t) { $('onStatus').textContent = t; $('oStatus').textContent = t; }
+function setRoomCode(code) {
+  $('onCode').textContent = code;
+  $('oCode').hidden = !code; $('oHost').hidden = !!code;
+  $('oCodeLetters').innerHTML = [...(code || '')].map((ch, i) => `<b style="animation-delay:${i * 0.06}s">${esc(ch)}</b>`).join('');
+}
+
+/* ---------- online lobby (find a match / play a friend) ---------- */
+function showLobby(mode) {
+  fillMenu(); showOnline(); $('online').hidden = true;
+  if (!$('onDeck').value || $('onDeck').value === 'random') $('onDeck').selectedIndex = 0;
+  if ($('home').hidden) showHome();
+  hidePlay(); hideDuel();
+  const L = $('hLobby'); L.dataset.mode = mode; L.hidden = false;
+  $('lobTitle').textContent = mode === 'find' ? 'Find a match' : 'Play a friend';
+  $('home').classList.add('lobby'); document.body.dataset.screen = 'lobby';
+  $('home').querySelector('.side').inert = true; $('hDaily').inert = true;
+  setRoomCode(''); $('oJoinCode').value = ''; findUI(false);
+  let embedded = false; try { embedded = window.top !== window; } catch (e) { embedded = true; }
+  netStatus(embedded ? "Online play won't connect inside this preview, which blocks direct connections. Open the game in its own tab." : '');
+  renderLobby();
+}
+function hideLobby() {
+  if (!$('home').classList.contains('lobby')) return;
+  $('home').classList.remove('lobby', 'searching'); $('hLobby').hidden = true; $('hLobby').classList.remove('searching');
+  $('home').querySelector('.side').inert = false; $('hDaily').inert = false;
+  if (!$('home').hidden) document.body.dataset.screen = 'home';
+}
+function renderLobby(swapped) {
+  const list = allDecks(), deck = list.find(d => d.id === $('onDeck').value) || list[0];
+  if (deck) { deckArt($('oDeck').querySelector('img'), deck); $('oDeckName').textContent = shortName(deck); }
+  if (swapped) { const b = $('oDeck'); b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); }
+  $('oName').value = $('onName').value;
+  const rules = document.querySelector('input[name=onrules]:checked')?.value || 'v1.3';
+  seg($('oRules'), Object.values(RULESETS).map(r => ({ id: r.id, name: r.name.replace(/^Rules\s*/, '').replace(/\.0$/, ''), color: '#e0679b' })), rules, id => { const r = document.querySelector(`input[name=onrules][value="${id}"]`); if (r) r.checked = true; renderLobby(); });
+  $('oLocal').checked = transport() === 'local';
+}
+function cycleOnDeck(step) {
+  const list = allDecks(), i = Math.max(0, list.findIndex(d => d.id === $('onDeck').value));
+  $('onDeck').value = list[(i + step + list.length) % list.length].id; $('mydeck').value = $('onDeck').value; saveDuelPrefs(); renderLobby(true);
+}
+$('oPrev').onclick = () => cycleOnDeck(-1); $('oNext').onclick = () => cycleOnDeck(1);
+$('oDeck').onclick = () => openDeckPicker('on');
+$('oName').oninput = () => { $('onName').value = $('oName').value; };
+$('oName').onchange = () => myName();
+$('oLocal').onchange = () => { const v = $('oLocal').checked ? 'local' : 'internet'; const r = document.querySelector(`input[name=ontr][value=${v}]`); if (r) r.checked = true; };
+$('oFind').onclick = () => findMatch();
+$('oStop').onclick = () => { leaveNet(); netStatus('Stopped looking.'); };
+$('oHost').onclick = () => hostOnline();
+$('oJoin').onclick = () => { $('onJoinCode').value = $('oJoinCode').value; joinOnline(); };
+$('oJoinCode').oninput = () => { const v = $('oJoinCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v !== $('oJoinCode').value) $('oJoinCode').value = v; };
+$('oJoinCode').onkeydown = e => { if (e.key === 'Enter') $('oJoin').click(); };
+$('oCopy').onclick = async () => { const c = $('onCode').textContent; try { await navigator.clipboard.writeText(c); netStatus('Code copied. Send it to your friend; this room stays open until they join.'); } catch (e) { netStatus(`Your code is ${c}. Send it to your friend.`); } };
+$('oBack').onclick = () => { leaveNet(); setRoomCode(''); hideLobby(); showPlay(); };
+var searchTimer = null;
 const myName = () => { const n = $('onName').value.trim().slice(0, 20) || 'Player'; Store.write('name', n); return n; };
 const pickedDeck = () => allDecks().find(d => d.id === $('onDeck').value);
 const transport = () => document.querySelector('input[name=ontr]:checked').value;
@@ -718,7 +778,7 @@ async function hostOnline(opts = {}) {
   if (opts instanceof Event) opts = {};
   if (!opts.keep) leaveNet();
   const code = opts.code || Net.makeCode(), name = myName(), deck = pickedDeck(), rules = document.querySelector('input[name=onrules]:checked').value;
-  if (!opts.quiet) { netStatus('Opening a room…'); $('onCode').textContent = ''; }
+  if (!opts.quiet) { netStatus('Opening a room…'); setRoomCode(''); }
   try {
     let resolved = false;
     const onGuest = async ch => {
@@ -738,7 +798,7 @@ async function hostOnline(opts = {}) {
     const server = transport() === 'local' ? await Net.hostLocal(code, onGuest) : await Net.hostInternet(code, onGuest);
     hostServer = server;
     if (opts.quiet) return code;
-    $('onCode').textContent = code;
+    setRoomCode(code);
     netStatus(`Share this code with your opponent. Waiting for them to join…${transport() === 'local' ? ' (open this page in another tab and join there)' : ''}`);
   } catch (e) { if (opts.quiet) throw e; netStatus(e.message); }
 }
@@ -761,11 +821,16 @@ async function joinOnline(given) {
 }
 
 /* ---------- matchmaking ---------- */
-function findUI(on) { const a = $('onFind'), b = $('onCancel'); if (a) a.hidden = on; if (b) b.hidden = !on; }
+function findUI(on) {
+  const a = $('onFind'), b = $('onCancel'); if (a) a.hidden = on; if (b) b.hidden = !on;
+  $('oFind').hidden = on; $('oStop').hidden = !on; $('hLobby').classList.toggle('searching', on);
+  clearInterval(searchTimer); $('oTimer').textContent = '';
+  if (on) { const t0 = Date.now(); const tick = () => { const sec = Math.floor((Date.now() - t0) / 1000); $('oTimer').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }; tick(); searchTimer = setInterval(tick, 1000); }
+}
 async function findMatch() {
   if (!Account.enabled()) { netStatus('Matchmaking needs the account service, which is turned off.'); return; }
   if (transport() === 'local') { netStatus('Matchmaking works over the internet. Choose "Over the internet" above.'); return; }
-  leaveNet(); findUI(true); $('onCode').textContent = '';
+  leaveNet(); findUI(true); setRoomCode('');
   const rules = document.querySelector('input[name=onrules]:checked').value;
   matcher = new Matchmaker({
     rules, dataHash, name: myName(), status: netStatus, connected: () => !!net,
