@@ -1,27 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0ahh9k';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0ahh9k';
-import { menuBackdrop } from './ui/glass.js?v=my0ahh9k';
-import * as Journey from './journey.js?v=my0ahh9k';
-import * as Challenge from './challenge.js?v=my0ahh9k';
-import { Sparkles } from './ui/sparkles.js?v=my0ahh9k';
-import { HomeScene } from './ui/scene.js?v=my0ahh9k';
-import { Matchmaker } from './matchmaking.js?v=my0ahh9k';
-import { Game } from './engine/engine.js?v=my0ahh9k';
-import { RULESETS } from './engine/rules.js?v=my0ahh9k';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0ahh9k';
-import { chooseActionExpert } from './engine/search.js?v=my0ahh9k';
-import { randomSeed } from './engine/rng.js?v=my0ahh9k';
-import { Board } from './ui/board.js?v=my0ahh9k';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0ahh9k';
-import { PackScreen } from './ui/packopen.js?v=my0ahh9k';
-import { wait, anim } from './ui/fx.js?v=my0ahh9k';
-import * as Decks from './decks.js?v=my0ahh9k';
-import * as Net from './net.js?v=my0ahh9k';
-import * as Store from './store.js?v=my0ahh9k';
-import * as Account from './account.js?v=my0ahh9k';
-import { CollectionScreen } from './ui/collection.js?v=my0ahh9k';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0ahh9k';
+import { CONFIG } from './config.js?v=my0b35b2';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0b35b2';
+import { menuBackdrop } from './ui/glass.js?v=my0b35b2';
+import * as Journey from './journey.js?v=my0b35b2';
+import * as Challenge from './challenge.js?v=my0b35b2';
+import { Sparkles } from './ui/sparkles.js?v=my0b35b2';
+import { HomeScene } from './ui/scene.js?v=my0b35b2';
+import { Matchmaker } from './matchmaking.js?v=my0b35b2';
+import { Game } from './engine/engine.js?v=my0b35b2';
+import { RULESETS } from './engine/rules.js?v=my0b35b2';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0b35b2';
+import { chooseActionExpert } from './engine/search.js?v=my0b35b2';
+import { randomSeed } from './engine/rng.js?v=my0b35b2';
+import { Board } from './ui/board.js?v=my0b35b2';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0b35b2';
+import { PackScreen } from './ui/packopen.js?v=my0b35b2';
+import { wait, anim } from './ui/fx.js?v=my0b35b2';
+import * as Decks from './decks.js?v=my0b35b2';
+import * as Net from './net.js?v=my0b35b2';
+import * as Store from './store.js?v=my0b35b2';
+import * as Account from './account.js?v=my0b35b2';
+import { CollectionScreen } from './ui/collection.js?v=my0b35b2';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0b35b2';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -282,8 +282,13 @@ function saveDuelPrefs() {
   try { localStorage.setItem('ponytcg.duel', JSON.stringify({ mine: $('mydeck').value, opp: $('oppdeck').value, rules: document.querySelector('input[name=rules]:checked')?.value, first: $('first').value })); } catch (e) { /* private mode */ }
 }
 const RANDOM_DECK = { id: 'random', name: 'Random deck' };
+// Where to frame each deck's picture: focus point (percent) and zoom. A built deck may carry its own `art`.
+const STARTER_ART = { 'sd01-twilight': { x: 56, y: 46 }, 'sd01-fluttershy': { x: 50, y: 46 }, 'sd01-pinkie': { x: 60, y: 46 }, 'sd01-applejack': { x: 60, y: 46 }, 'sd01-rainbow': { x: 50, y: 46 }, 'sd01-rarity': { x: 52, y: 50 } };
 function deckArt(img, deck) {
   img.classList.toggle('back', deck.id === 'random');
+  const f = deck.art || STARTER_ART[deck.id];
+  if (f) { img.style.setProperty('--fx', f.x + '%'); img.style.setProperty('--fy', f.y + '%'); img.style.setProperty('--z', f.zoom || 1.6); }
+  else for (const k of ['--fx', '--fy', '--z']) img.style.removeProperty(k);
   const c = deck.id === 'random' ? null : db.get(deck.mainCharacter);
   img.alt = c ? c.name : '';
   img.onerror = () => { img.onerror = null; img.src = faceCanvas(c).toDataURL(); };

@@ -244,10 +244,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .duelsetup h2{margin:4px 0 0;font:800 clamp(44px,5.4vw,76px)/.95 var(--h-display);letter-spacing:-.01em;background:var(--rainbow);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rbshift 8s linear infinite;width:fit-content}
 #home .matchup{display:flex;align-items:center;justify-content:center;gap:clamp(16px,3vw,48px);margin:auto 0;padding:clamp(10px,2vh,24px) 0}
 #home .dside{display:flex;flex-direction:column;align-items:center;gap:10px;width:clamp(220px,24vw,360px)}
-#home .dside .who{font:800 clamp(20px,1.9vw,26px)/1.1 var(--h-display);color:var(--h-ink);white-space:nowrap;background:rgba(255,250,242,.92);border-radius:99px;padding:5px 18px;box-shadow:0 2px 0 #e6d8c4}
+#home .dside .who{font:800 clamp(20px,1.9vw,26px)/1.1 var(--h-display);color:var(--h-ink);white-space:nowrap;background:rgba(255,250,242,.92);border-radius:99px;padding:5px 18px;box-shadow:0 2px 0 #e6d8c4;margin-bottom:14px}
 #home .deckbox{all:unset;cursor:var(--hand);display:block;width:100%;border-radius:24px;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
 #home .deckbox .art{display:block;aspect-ratio:5/6;border-radius:22px;overflow:hidden;position:relative;background:#efe7fb;box-shadow:0 0 0 6px #fff,0 18px 34px rgba(59,42,85,.28);transition:box-shadow .25s}
-#home .deckbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transform-origin:50% 12%;transform:scale(1.32)}
+#home .deckbox img,#home .dptile .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transform-origin:var(--fx,50%) var(--fy,12%);transform:scale(var(--z,1.32))}
 #home .deckbox img.back{object-position:50% 50%;transform:none}
 #home #dMine{transform:rotate(-3deg)}#home #dOpp{transform:rotate(3deg)}
 #home .deckbox:hover,#home .deckbox:focus-visible{transform:rotate(0) translateY(-8px) scale(1.03)}
@@ -296,7 +296,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .dpgrid h4{grid-column:1/-1;margin:8px 0 -6px;font:800 16px Nunito,sans-serif;color:var(--h-ink2)}
 #home .dptile{all:unset;cursor:var(--hand);display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;border-radius:18px;padding:6px}
 #home .dptile .art{display:block;width:100%;aspect-ratio:5/6;border-radius:16px;overflow:hidden;position:relative;background:#efe7fb;box-shadow:0 0 0 4px #fff,0 8px 18px rgba(59,42,85,.2);transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
-#home .dptile .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transform-origin:50% 12%;transform:scale(1.32)}
 #home .dptile .art img.back{object-position:50% 50%;transform:none}
 #home .dptile .art.new{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#f6efff,#f6efff 10px,#efe5fb 10px,#efe5fb 20px);font:800 54px var(--h-display);color:var(--h-lav)}
 #home .dptile span.n{font:800 16px/1.2 var(--h-display);color:var(--h-ink)}
@@ -496,8 +495,8 @@ body.showlog #logwrap{display:block}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my0ahh9k"></script>
-<script src="assets/loading/ponies.js?v=my0ahh9k"></script>
+<script src="assets/menu/backgrounds.js?v=my0b35b2"></script>
+<script src="assets/loading/ponies.js?v=my0b35b2"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -702,6 +701,6 @@ body.showlog #logwrap{display:block}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my0ahh9k"></script>
+<script type="module" src="js/main.js?v=my0b35b2"></script>
 </body>
 </html>
