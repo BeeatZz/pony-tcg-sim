@@ -4,7 +4,8 @@
 //   name:  shown to screen readers
 //   walk:  the walking animation
 //   mark:  the cutie mark, drawn on the little planet
-//   feet:  how far up from the bottom of the walk picture the hooves touch the ground (0 to 1)
+//   sink:  how far the hooves sit into the planet, as a share of the pony's width (0.03 is a good start)
+// Crop the walk picture so the hooves touch its bottom edge, with no ground shadow.
 window.LOADING_PONIES = [
-  { name: 'Twilight Sparkle', walk: 'twilight-walk.webp', mark: 'twilight-mark.webp', feet: 0.08 },
+  { name: 'Twilight Sparkle', walk: 'twilight-walk.webp', mark: 'twilight-mark.webp', sink: 0.03 },
 ];
