@@ -31,6 +31,9 @@ The game lives in the `docs` folder, which GitHub Pages can serve directly.
 1. In the repository, open Settings > Pages, choose "Deploy from a branch", then branch `main` and folder `/docs`.
 2. After a minute the game is at `https://<your-user>.github.io/<repo>/`. Online play and real card images work there.
 
+## Loading screen ponies
+The loading screen shows a pony walking on a little planet with its cutie mark, picked at random each load. The pictures live in `docs/assets/loading/`; to add a pony, put its walking animation (facing right, transparent background) and a square cutie mark there and add a line to `docs/assets/loading/ponies.js`.
+
 ## Card pictures
 Card data and pictures come from PonyRec. The battlefield draws cards on the GPU, which only accepts images sent with CORS headers; PonyRec's image host doesn't send them, so board pictures are fetched through wsrv.nl, a free image cache that adds the headers and shrinks the files. Set `boardImageUrl` in `docs/js/config.js` to change this.
 

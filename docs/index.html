@@ -38,7 +38,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #loading .cloud::after{width:14vmin;height:14vmin;left:10vmin;top:-8vmin}
 #loading .c1{top:14%;left:-30vmin}#loading .c2{top:30%;left:-30vmin;animation-duration:85s;animation-delay:-40s;transform:scale(.7)}
 @keyframes ldrift{to{left:110%}}
-#loading .hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:34vh}
+#loading .world{--p:min(38vmin,230px);position:relative;width:var(--p);height:calc(var(--p) * 1.8)}
+#loading .planet{position:absolute;left:0;bottom:0;width:var(--p);height:var(--p);border-radius:50%;overflow:hidden;
+  box-shadow:0 10px 0 rgba(59,42,85,.08),0 18px 40px rgba(59,42,85,.22)}
+#loading .planet img{width:100%;height:100%;display:block;animation:lspin 14s linear infinite}
+#loading .planet::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.45),rgba(255,255,255,0) 38%),radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 62%,rgba(59,42,85,.28) 100%)}
+#loading .pony{position:absolute;left:50%;width:calc(var(--p) * .92);transform:translateX(-50%);bottom:calc(var(--p) - var(--p) * .92 * .923 * var(--feet,.05) - 4px);z-index:1;pointer-events:none}
+@keyframes lspin{to{transform:rotate(-360deg)}}
 #loading .logo{font:800 clamp(52px,12vw,96px)/.9 'Baloo 2',Nunito,system-ui,sans-serif;color:#fff;-webkit-text-stroke:clamp(3px,.8vw,6px) #7653bd;paint-order:stroke fill;text-shadow:0 6px 0 rgba(118,83,189,.25);position:relative}
 #loading .meter{position:relative;width:min(360px,80vw);height:16px;border-radius:99px;background:#fffaf2;box-shadow:0 3px 0 #d9cde6,inset 0 1px 3px rgba(59,42,85,.12);overflow:hidden}
 #loading .meter span{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#a184e0,#8e6ccf);transition:width .25s ease}
@@ -48,7 +55,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #loading.failed .err{display:block}#loading.failed .meter,#loading.failed .tip,#loading.failed #loadmsg{display:none}
 #loading .err b{display:block;font:800 18px 'Baloo 2',Nunito,sans-serif;margin-bottom:4px}
 #loading .err button{margin-top:12px;background:linear-gradient(#a184e0,#8e6ccf);color:#fff;border-radius:14px;box-shadow:0 4px 0 #7653bd;font-family:'Baloo 2',Nunito,sans-serif;font-size:17px}
-@media (prefers-reduced-motion:reduce){#loading .cloud{animation:none;left:10%}#loading .c2{left:60%}}
+@media (prefers-reduced-motion:reduce){#loading .cloud{animation:none;left:10%}#loading .c2{left:60%}#loading .planet img{animation:none}}
 /* ---------- Home (new bright theme) ---------- */
 #home{--h-ink:#3b2a55;--h-ink2:#6a5a86;--h-cream:#fffaf2;--h-lav:#8e6ccf;--h-lav2:#7653bd;--h-pink:#f49ac2;--h-display:'Baloo 2',Nunito,system-ui,sans-serif;
   position:fixed;inset:0;z-index:10;color:var(--h-ink);display:flex;flex-direction:column;align-items:center;padding:clamp(28px,9vh,90px) 20px 20px;overflow:auto;touch-action:pan-y}
@@ -244,17 +251,25 @@ body.showlog #logwrap{display:block}
 </style>
 <div id="loading" role="status" aria-live="polite">
   <div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
-  <svg class="hills" viewBox="0 0 1000 340" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 120 Q150 60 300 110 T620 100 T1000 90 V340 H0Z" fill="#a9dcb8"/>
-    <path d="M0 190 Q180 130 380 180 T760 170 T1000 160 V340 H0Z" fill="#92cfa4"/>
-    <path d="M0 270 Q220 220 480 260 T1000 250 V340 H0Z" fill="#7fc193"/>
-  </svg>
   <div class="logo">Pony TCG</div>
+  <div class="world" id="loadWorld"><img class="pony" id="loadPony" alt=""><div class="planet"><img id="loadMark" alt=""></div></div>
   <div class="meter" aria-hidden="true"><span id="loadbar"></span></div>
   <p id="loadmsg">Getting ready…</p>
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
+<script src="assets/loading/ponies.js"></script>
+<script>
+// pick today's walker as early as possible, before the game's own code arrives
+(function () {
+  var list = window.LOADING_PONIES || [], w = document.getElementById('loadWorld');
+  if (!list.length) { w.hidden = true; return; }
+  var p = list[Math.floor(Math.random() * list.length)], base = 'assets/loading/';
+  var pony = document.getElementById('loadPony'), mark = document.getElementById('loadMark');
+  pony.src = base + p.walk; mark.src = base + p.mark; pony.alt = p.name + ' walking';
+  w.style.setProperty('--feet', p.feet == null ? 0.05 : p.feet);
+})();
+</script>
 <canvas id="menuBg" aria-hidden="true"></canvas>
 <div id="home" hidden>
   <canvas id="homeScene" aria-hidden="true"></canvas>
