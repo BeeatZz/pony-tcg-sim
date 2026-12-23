@@ -1,8 +1,9 @@
 // Pack opening: pick a set, open packs, flip cards, celebrate the rare ones. Pulls go to your collection.
-import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=mxzqzs7v';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=mxzqzs7v';
-import { CONFIG } from '../config.js?v=mxzqzs7v';
-import { PRODUCTS, TIER, RARITY_NAME, openPack, loadCollection, addPulls, ownedById } from '../packs.js?v=mxzqzs7v';
+import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=mxzs3ky0';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=mxzs3ky0';
+import { CONFIG } from '../config.js?v=mxzs3ky0';
+import * as Journey from '../journey.js?v=mxzs3ky0';
+import { PRODUCTS, TIER, RARITY_NAME, openPack, loadCollection, addPulls, ownedById } from '../packs.js?v=mxzs3ky0';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -61,13 +62,16 @@ export class PackScreen {
   /* ---------- the set picker (HTML) ---------- */
   showPicker() {
     const col = loadCollection(), owned = ownedById(col);
+    const jOn = Journey.isOn(), tix = Journey.tickets();
+    const can = n => !jOn || tix >= n;
     $('packs').innerHTML = `<div class="sheet"><h2>Open packs</h2><p class="muted">Pull rates follow Kayou's published ratios (BP03 and BP04 use BP01's). You've opened ${col.packs} pack${col.packs === 1 ? '' : 's'}.</p>
+      ${jOn ? `<p class="jline"><b>Journey:</b> you have ${tix} pack${tix === 1 ? '' : 's'} to open. Win daily challenges to earn more.</p>` : ''}
       <div class="products">${PRODUCTS.filter(p => this.pools[p.set]).map(p => {
         const ids = new Set(Object.values(this.pools[p.set]).flat().map(x => x.id));
         const have = [...ids].filter(id => owned[id]).length;
         return `<div class="prod" style="--a:${hex(p.color[0])};--b:${hex(p.color[1])}"><div class="pk"><b>${esc(p.name)}</b><span>${esc(p.set)}</span></div>
           <p class="muted">${have}/${ids.size} cards collected · ${col.opened[p.set] || 0} opened</p>
-          <div class="row"><button class="go" data-set="${p.set}" data-n="1">Open 1</button><button class="alt" data-set="${p.set}" data-n="10">Open 10</button></div></div>`;
+          <div class="row"><button class="go" data-set="${p.set}" data-n="1" ${can(1) ? '' : 'disabled'}>Open 1</button><button class="alt" data-set="${p.set}" data-n="${jOn ? Math.min(10, Math.max(tix, 1)) : 10}" ${can(2) ? '' : 'disabled'}>Open ${jOn ? Math.min(10, Math.max(tix, 1)) : 10}</button></div></div>`;
       }).join('')}</div>
       <div class="row"><button class="alt" id="packsBack">Back</button><button class="alt" id="packsCollection">View collection</button><label class="ck"><input type="checkbox" id="packSound" ${PackScreen.sound ? 'checked' : ''}> Sound</label></div></div>`;
     $('packs').hidden = false; document.body.dataset.screen = 'packs';
@@ -131,6 +135,8 @@ export class PackScreen {
   }
 
   async nextPack() {
+    // Journey: each pack uses one pack ticket
+    if (Journey.isOn() && !Journey.spend(1)) { this.o.toast && this.o.toast('Journey: no packs left to open. Win a daily challenge to earn 3 more.'); this.close(); return; }
     this.clearCards();
     const { W, H, pw } = this.layoutSize();
     const ps = this.pack = new PIXI.Sprite(this.packTexture(this.product)); ps.anchor.set(0.5);
@@ -244,7 +250,7 @@ export class PackScreen {
   async onBar(a) {
     if (a === 'all') this.revealAll();
     else if (a === 'next') await this.nextPack();
-    else if (a === 'more') { this.left = Math.max(this.left, 0) + 1; await this.nextPack(); }
+    else if (a === 'more') { if (Journey.isOn() && Journey.tickets() < 1) { this.o.toast && this.o.toast('Journey: no packs left to open.'); return; } this.left = Math.max(this.left, 0) + 1; await this.nextPack(); }
     else if (a === 'done') this.close();
   }
 

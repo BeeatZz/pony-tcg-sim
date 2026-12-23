@@ -1,0 +1,51 @@
+// Journey: an optional progression mode, just for fun.
+// With Journey on, decks may only use cards you've unlocked: the starter decks' cards plus what
+// you've pulled from packs. Packs then cost one pack ticket each; tickets come from a welcome gift
+// and from daily challenges (3 per challenge). With Journey off, everything is open and packs are free.
+//
+// Tickets are kept as "earned" and "spent" totals so two devices can be merged without losing or
+// duplicating any (the larger of each total wins).
+import * as Store from './store.js?v=mxzs3ky0';
+import { loadCollection } from './packs.js?v=mxzs3ky0';
+
+export const WELCOME_PACKS = 5, DAILY_PACKS = 3;
+
+function state() { return Store.read('journey', null) || { on: false, earned: 0, spent: 0, welcomed: false }; }
+function save(s) { Store.write('journey', s); }
+
+export const isOn = () => state().on;
+export const tickets = () => { const s = state(); return Math.max(0, (s.earned || 0) - (s.spent || 0)); };
+
+export function setOn(on) {
+  const s = state(); s.on = !!on;
+  if (on && !s.welcomed) { s.welcomed = true; s.earned = (s.earned || 0) + WELCOME_PACKS; }
+  save(s);
+}
+export function earn(n) { const s = state(); s.earned = (s.earned || 0) + n; save(s); }
+export function spend(n = 1) { const s = state(); if (tickets() < n) return false; s.spent = (s.spent || 0) + n; save(s); return true; }
+
+// How many copies of each card you may use: starter decks (the most copies any one starter has) plus pulls
+export function unlocked(starters) {
+  const out = {};
+  for (const d of starters) {
+    const add = (id, n) => { out[id] = Math.max(out[id] || 0, n); };
+    for (const x of [...d.main, ...d.scenes]) add(x.id, x.count);
+    if (d.mainCharacter) add(d.mainCharacter, 1);
+    for (const id of d.story || []) add(id, 1);
+  }
+  const pulled = loadCollection().byId || {};
+  for (const [id, n] of Object.entries(pulled)) out[id] = (out[id] || 0) + n;
+  return out;
+}
+
+// Cards in a deck that go beyond what's unlocked: [{ id, need, have }]
+export function missing(deck, starters, db) {
+  const have = unlocked(starters), need = {};
+  for (const x of [...(deck.main || []), ...(deck.scenes || [])]) need[x.id] = (need[x.id] || 0) + x.count;
+  if (deck.mainCharacter) need[deck.mainCharacter] = (need[deck.mainCharacter] || 0) + 1;
+  for (const id of deck.story || []) need[id] = (need[id] || 0) + 1;
+  return Object.entries(need)
+    .filter(([id, n]) => { const d = db.get(id); const h = have[id] || 0; return d && d.everyday ? h === 0 : h < n; })
+    .map(([id, n]) => ({ id, need: n, have: have[id] || 0 }));
+}
+export const deckAllowed = (deck, starters, db) => missing(deck, starters, db).length === 0;

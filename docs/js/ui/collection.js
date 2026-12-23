@@ -1,10 +1,11 @@
 // "My collection": track the real cards you own, see what you've pulled from packs,
 // sign in to sync, and make or restore backup codes.
-import { CONFIG } from '../config.js?v=mxzqzs7v';
-import { faceCanvas, bodyText } from './cardart.js?v=mxzqzs7v';
-import * as Store from '../store.js?v=mxzqzs7v';
-import * as Account from '../account.js?v=mxzqzs7v';
-import { loadCollection, ownedById, loadIrl, setIrl, addIrlDeck, clearIrl } from '../packs.js?v=mxzqzs7v';
+import { CONFIG } from '../config.js?v=mxzs3ky0';
+import { faceCanvas, bodyText } from './cardart.js?v=mxzs3ky0';
+import * as Store from '../store.js?v=mxzs3ky0';
+import * as Journey from '../journey.js?v=mxzs3ky0';
+import * as Account from '../account.js?v=mxzs3ky0';
+import { loadCollection, ownedById, loadIrl, setIrl, addIrlDeck, clearIrl } from '../packs.js?v=mxzs3ky0';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -120,8 +121,16 @@ export class CollectionScreen {
         <div class="row"><button class="go" data-a="emailIn">Sign in</button><button class="alt" data-a="emailNew">Create account</button><button class="alt" data-a="reset">Forgot password</button></div></details>
         <p class="bad" id="acErr"></p><p class="muted small">Signing in merges what's in this browser with your account; nothing is lost. Sign-in may not work inside the Claude preview; it works on the hosted game.</p>`}
       </section>
+      <section class="card2"><h3>Journey</h3><p>A just-for-fun progression mode. With Journey on, your decks can only use cards you've unlocked: the starter decks' cards plus what you pull from packs. Each pack costs one pack ticket; you get ${Journey.WELCOME_PACKS} to start and ${Journey.DAILY_PACKS} for every daily challenge you complete.</p>
+        <label class="ck"><input type="checkbox" id="acJourney" ${Journey.isOn() ? 'checked' : ''}> Journey on</label><p class="muted small">Pack tickets: ${Journey.tickets()}</p></section>
       <section class="card2"><h3>Backup code</h3><p>A code that holds your whole collection (real cards and opened packs) and your saved decks. Copy it somewhere safe, or paste it on another device or browser to bring everything over. No account needed.</p>
         <div class="row"><button class="go" data-a="export">Copy backup code</button><button class="alt" data-a="import">Restore from a code</button></div></section>`;
+    this.bindJourney();
+  }
+
+  bindJourney() {
+    const cb = $('acJourney'); if (!cb) return;
+    cb.onchange = () => { Journey.setOn(cb.checked); this.renderAccount(); this.toast(cb.checked ? "Journey on: decks use only cards you've unlocked." : 'Journey off: every card is available and packs are free.'); };
   }
 
   async exportCode() {

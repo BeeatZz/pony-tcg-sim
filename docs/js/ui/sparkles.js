@@ -6,6 +6,7 @@ export class Sparkles {
     this.c = canvas; this.x = canvas.getContext('2d'); this.run = false;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.p = Array.from({ length: n }, () => this.spawn(true));
+    this.em = []; this.emitters = null;      // short-lived sparkles that drift off text on screen
     addEventListener('resize', () => this.size()); this.size();
   }
   size() { const k = Math.min(devicePixelRatio || 1, 2); this.W = innerWidth; this.H = innerHeight; this.c.width = this.W * k; this.c.height = this.H * k; this.x.setTransform(k, 0, 0, k, 0, 0); }
@@ -17,8 +18,32 @@ export class Sparkles {
   start() { if (this.run || this.reduced) { this.draw(0); return; } this.run = true; let last = performance.now();
     const f = now => { if (!this.run) return; this.draw(Math.min(50, now - last) / 1000); last = now; requestAnimationFrame(f); }; requestAnimationFrame(f); }
   stop() { this.run = false; }
+  emit(dt) {
+    if (!this.emitters || !dt) return;
+    for (const { r, rate } of this.emitters()) {
+      let n = rate * dt; while (n > 0) { if (n < 1 && Math.random() > n) break; n--;
+        const top = Math.random() < 0.7;
+        const s = this.spawn(false);
+        s.x = (r.left + Math.random() * r.width) / this.W; s.y = (top ? r.top + r.height * (0.1 + Math.random() * 0.4) : r.top + Math.random() * r.height) / this.H;
+        s.v = 0.03 + Math.random() * 0.04; s.s = 2 + Math.random() * 3.5; s.life = 0; s.max = 1 + Math.random() * 1.2; s.kind = Math.random() < 0.75 ? 'spark' : 'dot';
+        this.em.push(s);
+      }
+    }
+    if (this.em.length > 160) this.em.splice(0, this.em.length - 160);
+  }
   draw(dt) {
     const x = this.x, W = this.W, H = this.H; x.clearRect(0, 0, W, H);
+    this.emit(dt);
+    for (let i = this.em.length - 1; i >= 0; i--) {
+      const p = this.em[i]; p.life += dt; if (p.life > p.max) { this.em.splice(i, 1); continue; }
+      p.y -= p.v * dt; p.sway += dt * 2; p.a += p.spin * dt * 2;
+      const k = p.life / p.max, px = p.x * W + Math.sin(p.sway) * 6, py = p.y * H, sz = p.s * (1 - k * 0.5);
+      x.save(); x.translate(px, py); x.rotate(p.a); x.globalAlpha = (1 - k) * 0.95; x.fillStyle = p.col; x.shadowColor = p.col; x.shadowBlur = sz * 2;
+      x.beginPath();
+      if (p.kind === 'spark') { x.moveTo(0, -sz * 1.6); x.quadraticCurveTo(0, 0, sz * 1.6, 0); x.quadraticCurveTo(0, 0, 0, sz * 1.6); x.quadraticCurveTo(0, 0, -sz * 1.6, 0); x.quadraticCurveTo(0, 0, 0, -sz * 1.6); }
+      else x.arc(0, 0, sz * 0.5, 0, 6.29);
+      x.fill(); x.restore();
+    }
     for (let i = 0; i < this.p.length; i++) {
       const p = this.p[i];
       p.y -= p.v * dt; p.sway += dt * 0.8; p.a += p.spin * dt; p.tw += dt * 2.2;

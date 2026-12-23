@@ -16,6 +16,8 @@ Play it at https://beeatzz.github.io/pony-tcg-sim/
 - Online play with a friend: one player opens a room, the other joins with a 5-letter code. Browsers connect directly (WebRTC via PeerJS's free broker), both run the same engine with a seed agreed by commit-reveal, every move carries a state fingerprint to catch desyncs, and a dropped player can rejoin with the same code. A "same device, two tabs" mode is there for testing.
 - Accounts (optional): play as a guest with everything saved in the browser, or sign in with Google, email and password, or a guest account to sync your collection and decks across devices (Firebase, free Spark plan). Backup codes export and restore everything without an account.
 - Real-card tracker: record the physical cards you own (or add a whole deck you own at once), see set progress, and filter the deck builder to your real cards; the builder lists which cards you need more real copies of.
+- Daily challenge on the main menu, the same for everyone each day: a featured card (play 4), a featured keyword (12 or more), one set only, beat Expert, a speed run (Stage IV by turn 10), no events, or a featured story. Each completed challenge gives 3 packs. Add new kinds in `docs/js/challenge.js`.
+- Journey (optional, switch on the main menu or in Settings): decks may only use unlocked cards, meaning the starter decks' cards plus your pulls, and each pack costs a pack ticket. You start with 5 and earn 3 per daily challenge.
 - Look: a stained-glass battlefield (Canterlot at moonrise), real card art on the board, card shadows, clash and shatter effects, banners and synthesized sound effects (mute with the Sound button).
 - Not yet: hiding the deck order from a determined cheater (both browsers hold the full game state).
 

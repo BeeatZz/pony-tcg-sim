@@ -1,7 +1,7 @@
 // Everything a player keeps between visits lives here: opened-pack collection, real-card collection,
 // saved decks and their name. It's kept in this browser, and copied to their account when signed in.
 
-const KEYS = { collection: 'ponytcg.collection.v1', decks: 'ponytcg.decks.v1', irl: 'ponytcg.irl.v1', name: 'ponytcg.name', level: 'ponytcg.aiLevel', challenge: 'ponytcg.challenge.v1' };
+const KEYS = { collection: 'ponytcg.collection.v1', decks: 'ponytcg.decks.v1', irl: 'ponytcg.irl.v1', name: 'ponytcg.name', level: 'ponytcg.aiLevel', challenge: 'ponytcg.challenge.v1', journey: 'ponytcg.journey.v1' };
 const mem = {};                                     // fallback when the browser blocks storage
 
 export function read(key, fallback) {
@@ -23,6 +23,8 @@ export function snapshot() {
     irl: read('irl', { byId: {} }),
     decks: read('decks', []),
     name: read('name', ''),
+    journey: read('journey', null),
+    challenge: read('challenge', null),
   };
 }
 
@@ -37,6 +39,9 @@ export function merge(a, b) {
     collection: { cards: maxMap(ca.cards, cb.cards), byId: maxMap(ca.byId, cb.byId), packs: Math.max(ca.packs || 0, cb.packs || 0), opened: maxMap(ca.opened, cb.opened) },
     irl: { byId: maxMap((a.irl || {}).byId, (b.irl || {}).byId) },
     decks, name: a.name || b.name || '',
+    journey: (a.journey || b.journey) ? { on: !!((a.journey || {}).on || (b.journey || {}).on), welcomed: !!((a.journey || {}).welcomed || (b.journey || {}).welcomed),
+      earned: Math.max((a.journey || {}).earned || 0, (b.journey || {}).earned || 0), spent: Math.max((a.journey || {}).spent || 0, (b.journey || {}).spent || 0) } : null,
+    challenge: [a.challenge, b.challenge].filter(Boolean).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.done - x.done))[0] || null,
   };
 }
 
@@ -45,6 +50,8 @@ export function restore(s, { silent = false } = {}) {
   if (s.irl) write('irl', s.irl, { silent: true });
   if (s.decks) write('decks', s.decks, { silent: true });
   if (s.name != null) write('name', s.name, { silent: true });
+  if (s.journey) write('journey', s.journey, { silent: true });
+  if (s.challenge) write('challenge', s.challenge, { silent: true });
   if (!silent) dispatchEvent(new CustomEvent('ponytcg:changed', { detail: { key: 'all' } }));
 }
 

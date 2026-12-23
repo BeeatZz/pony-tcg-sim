@@ -1,9 +1,10 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { CONFIG } from '../config.js?v=mxzqzs7v';
-import { faceCanvas, bodyText } from './cardart.js?v=mxzqzs7v';
-import { scriptStatus } from '../engine/engine.js?v=mxzqzs7v';
-import * as Decks from '../decks.js?v=mxzqzs7v';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=mxzqzs7v';
+import { CONFIG } from '../config.js?v=mxzs3ky0';
+import { faceCanvas, bodyText } from './cardart.js?v=mxzs3ky0';
+import { scriptStatus } from '../engine/engine.js?v=mxzs3ky0';
+import * as Journey from '../journey.js?v=mxzs3ky0';
+import * as Decks from '../decks.js?v=mxzs3ky0';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=mxzs3ky0';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,6 +35,7 @@ export function initDeckBuilder(opts) {
 let fromPacks = {}, real = {}, owned = {};
 function ownedMap() {
   const m = $('fOwned').value;
+  if (m === 'journey') return Journey.unlocked(starters);
   if (m === 'real') return real;
   if (m === 'packs') return fromPacks;
   const o = { ...fromPacks }; for (const [k, v] of Object.entries(real)) o[k] = Math.max(o[k] || 0, v); return o;
@@ -42,6 +44,11 @@ export function openBuilder(d, opts = {}) {
   $('builder').hidden = false; document.body.dataset.screen = 'builder';
   fromPacks = ownedById(loadCollection()); real = loadIrl().byId;
   if (opts.owned) $('fOwned').value = opts.owned === true ? 'either' : opts.owned;
+  // Journey: only unlocked cards (starter decks plus pulls) can go in a deck
+  const jOn = Journey.isOn(), sel = $('fOwned');
+  if (!sel.querySelector('option[value=journey]')) sel.insertAdjacentHTML('beforeend', '<option value="journey">Unlocked in Journey</option>');
+  if (jOn) sel.value = 'journey'; else if (sel.value === 'journey') sel.value = '';
+  sel.disabled = jOn; sel.title = jOn ? 'Journey is on: only cards you have unlocked can be used.' : '';
   openDeck(d ? JSON.parse(JSON.stringify(d)) : Decks.loadSaved()[0] || Decks.cloneDeck(starters[0], 'My first deck'));
 }
 
@@ -117,11 +124,14 @@ function onGridClick(e) {
 
 function addCard(id) {
   const c = db.get(id);
+  const unl = Journey.isOn() ? Journey.unlocked(starters) : null;
+  if (unl && (c.type === 'main-character' || c.type === 'story') && !unl[id]) { toastFn(`Journey: you haven't unlocked ${c.name} yet.`); return; }
   if (c.type === 'main-character') { deck.mainCharacter = id; }
   else if (c.type === 'story') {
     const set = cards.filter(x => x.type === 'story' && x.title === c.title);
     const byStage = ['I', 'II', 'III', 'IV'].map(s => set.find(x => x.stage === s));
     if (byStage.some(x => !x)) { toastFn(`The "${c.title}" story isn't complete in the card data.`); return; }
+    if (unl && byStage.some(x => !unl[x.id])) { toastFn(`Journey: unlock all four "${c.title}" story cards first.`); return; }
     deck.story = byStage.map(x => x.id);
     toastFn(`Story set to ${c.title}.`);
   } else {
@@ -131,6 +141,7 @@ function addCard(id) {
     const row = list.find(x => x.id === id);
     if (total >= cap) { toastFn(isScene ? 'The scene deck is full (15).' : 'The main deck is full (50).'); return; }
     if (row && !c.everyday && row.count >= Decks.LIMITS.copies) { toastFn(`You can have at most ${Decks.LIMITS.copies} copies of ${c.name}.`); return; }
+    if (Journey.isOn() && !c.everyday) { const have = Journey.unlocked(starters)[id] || 0; if ((row ? row.count : 0) >= have) { toastFn(have ? `Journey: you've unlocked ${have} ${c.name}.` : `Journey: you haven't unlocked ${c.name} yet. Open packs to find it.`); return; } }
     if (row) row.count++; else list.push({ id, count: 1 });
   }
   renderDeck(); updateCounts();

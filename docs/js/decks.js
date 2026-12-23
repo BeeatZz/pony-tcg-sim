@@ -1,7 +1,7 @@
 // Saved decks, deck checking and deck codes. Decks use the same shape as starter-decks.json:
 // { id, name, mainCharacter, story: [4 ids], scenes: [{id,count}], main: [{id,count}] }
 
-import * as Store from './store.js?v=mxzqzs7v';
+import * as Store from './store.js?v=mxzs3ky0';
 
 export const LIMITS = { main: 50, scenes: 15, copies: 4 };
 

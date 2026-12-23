@@ -1,26 +1,27 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=mxzqzs7v';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzqzs7v';
-import { menuBackdrop } from './ui/glass.js?v=mxzqzs7v';
-import * as Challenge from './challenge.js?v=mxzqzs7v';
-import { Sparkles } from './ui/sparkles.js?v=mxzqzs7v';
-import { HomeScene } from './ui/scene.js?v=mxzqzs7v';
-import { Matchmaker } from './matchmaking.js?v=mxzqzs7v';
-import { Game } from './engine/engine.js?v=mxzqzs7v';
-import { RULESETS } from './engine/rules.js?v=mxzqzs7v';
-import { chooseAction, LEVELS } from './engine/ai.js?v=mxzqzs7v';
-import { chooseActionExpert } from './engine/search.js?v=mxzqzs7v';
-import { randomSeed } from './engine/rng.js?v=mxzqzs7v';
-import { Board } from './ui/board.js?v=mxzqzs7v';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzqzs7v';
-import { PackScreen } from './ui/packopen.js?v=mxzqzs7v';
-import { wait, anim } from './ui/fx.js?v=mxzqzs7v';
-import * as Decks from './decks.js?v=mxzqzs7v';
-import * as Net from './net.js?v=mxzqzs7v';
-import * as Store from './store.js?v=mxzqzs7v';
-import * as Account from './account.js?v=mxzqzs7v';
-import { CollectionScreen } from './ui/collection.js?v=mxzqzs7v';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzqzs7v';
+import { CONFIG } from './config.js?v=mxzs3ky0';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=mxzs3ky0';
+import { menuBackdrop } from './ui/glass.js?v=mxzs3ky0';
+import * as Journey from './journey.js?v=mxzs3ky0';
+import * as Challenge from './challenge.js?v=mxzs3ky0';
+import { Sparkles } from './ui/sparkles.js?v=mxzs3ky0';
+import { HomeScene } from './ui/scene.js?v=mxzs3ky0';
+import { Matchmaker } from './matchmaking.js?v=mxzs3ky0';
+import { Game } from './engine/engine.js?v=mxzs3ky0';
+import { RULESETS } from './engine/rules.js?v=mxzs3ky0';
+import { chooseAction, LEVELS } from './engine/ai.js?v=mxzs3ky0';
+import { chooseActionExpert } from './engine/search.js?v=mxzs3ky0';
+import { randomSeed } from './engine/rng.js?v=mxzs3ky0';
+import { Board } from './ui/board.js?v=mxzs3ky0';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=mxzs3ky0';
+import { PackScreen } from './ui/packopen.js?v=mxzs3ky0';
+import { wait, anim } from './ui/fx.js?v=mxzs3ky0';
+import * as Decks from './decks.js?v=mxzs3ky0';
+import * as Net from './net.js?v=mxzs3ky0';
+import * as Store from './store.js?v=mxzs3ky0';
+import * as Account from './account.js?v=mxzs3ky0';
+import { CollectionScreen } from './ui/collection.js?v=mxzs3ky0';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=mxzs3ky0';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -107,6 +108,13 @@ async function boot() {
   initDeckBuilder({ db, starters: decks, toast, onPlay: d => { $('builder').hidden = true; showMenu(d.id); startGame(); }, onClose: () => { $('builder').hidden = true; showHome(); } });
   homeScene = new HomeScene($('homeScene'));
   sparkles = new Sparkles($('homeSparkles'));
+  // sparkles also drift off the title text, today's challenge title, and whichever option is under the pointer
+  sparkles.emitters = () => {
+    const out = [], add = (el, rate) => { if (el && el.offsetParent !== null) out.push({ r: el.getBoundingClientRect(), rate }); };
+    add(document.querySelector('#home .logo h1'), 6); add($('dailyTitle'), 4);
+    add(document.querySelector('#home nav button:hover .t, #home nav button:focus-visible .t'), 14);
+    return out;
+  };
   showHome();
   await finishLoading();
 }
@@ -118,25 +126,36 @@ function renderDaily() {
   const ch = Challenge.daily(db), c = db.get(ch.card), done = Challenge.isDone(ch), p = Challenge.progress();
   $('dailyKind').textContent = ch.title;
   $('dailyText').textContent = Challenge.describe(ch, db);
-  $('dailyState').textContent = done ? `Completed today${p.streak > 1 ? ` · ${p.streak}-day streak` : ''}` : p.streak && p.done ? `Keep your ${p.streak}-day streak going` : '';
-  $('dailyGo').textContent = done ? 'Play again' : 'Build a deck for it';
+  $('dailyState').textContent = done ? `Completed today${p.streak > 1 ? `, ${p.streak}-day streak` : ''}` : p.streak && p.done ? `Keep your ${p.streak}-day streak going` : '';
+  $('dailyGo').textContent = done ? 'Play' : ch.deckBased ? 'Build a deck for it' : ch.kind === 'expert' ? 'Play Expert' : 'Play';
   const img = $('dailyImg'); img.alt = c.name;
   img.onerror = () => { img.onerror = null; img.src = faceCanvas(c).toDataURL(); };
-  img.src = CONFIG.useCardImages && c.thumb ? c.img || c.thumb : faceCanvas(c).toDataURL();
+  img.src = CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL();
   const tick = () => { const ms = Challenge.msToTomorrow(), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60; $('dailyTime').textContent = `New challenge in ${h}h ${m}m`; if (ms < 1000) renderDaily(); };
   clearInterval(dailyTimer); tick(); dailyTimer = setInterval(tick, 30000);
   $('dailyGo').onclick = () => {
     leaveHome();
-    if (done) { showMenu(); return; }
-    const d = Decks.blankDeck(); d.name = `Daily: ${c.name}`; d.main = [{ id: c.id, count: 4 }];
-    openBuilder(d); toast(`Add 46 more cards around 4× ${c.name}, then save and play it.`);
+    if (done || !ch.deckBased) { showMenu(); if (!done && ch.kind === 'expert') $('level').value = 'expert'; return; }
+    const d = Challenge.starterDeck(ch, Decks.blankDeck()); d.name = `Daily: ${ch.title}`;
+    openBuilder(d); toast(`Build a 50-card deck that fits: ${Challenge.describe(ch, db)}`);
   };
   $('dailyCard').onclick = () => {
     const el = $('cardModal');
     el.innerHTML = `<div class="sheet small"><img alt="" src="${esc(img.src)}"><h2>${esc(c.name)}</h2><p>${esc(bodyText(c)).replace(/\n/g, '<br>')}</p><div class="row"><button class="alt" data-a="close">Close</button></div></div>`;
     el.hidden = false; el.onclick = e => { if (e.target.dataset.a === 'close' || e.target === el) el.hidden = true; };
   };
+  renderJourney();
 }
+function renderJourney() {
+  const on = Journey.isOn(), t = Journey.tickets();
+  $('hJourney').checked = on;
+  $('hTickets').textContent = on ? `${t} pack${t === 1 ? '' : 's'}` : '';
+}
+$('hJourney').onchange = e => {
+  const first = !Journey.isOn() && e.target.checked && !(Store.read('journey', null) || {}).welcomed;
+  Journey.setOn(e.target.checked); renderJourney();
+  toast(e.target.checked ? `Journey on: decks use only cards you've unlocked (starter decks plus your pulls).${first ? ` Here are ${Journey.WELCOME_PACKS} packs to start.` : ''}` : 'Journey off: every card is available and packs are free.');
+};
 function showHome() {
   for (const id of ['menu', 'over', 'builder', 'online', 'collection', 'packs']) $(id).hidden = true;
   $('home').hidden = false; document.body.dataset.screen = 'home';
@@ -163,9 +182,9 @@ $('hCollection').onclick = () => { leaveHome(); collection.open('real'); };
 $('hSettings').onclick = () => { leaveHome(); collection.open('account'); };
 
 /* ---------- new game screen ---------- */
-function allDecks() { return [...decks, ...Decks.loadSaved().filter(d => !Decks.validate(d, db).length)]; }
+function allDecks() { return [...decks, ...Decks.loadSaved().filter(d => !Decks.validate(d, db).length && (!Journey.isOn() || Journey.deckAllowed(d, decks, db)))]; }
 function showMenu(pickId) {
-  const saved = Decks.loadSaved().filter(d => !Decks.validate(d, db).length);
+  const saved = Decks.loadSaved().filter(d => !Decks.validate(d, db).length && (!Journey.isOn() || Journey.deckAllowed(d, decks, db)));
   const opts = `<optgroup label="Starter decks">${decks.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` +
     (saved.length ? `<optgroup label="Your decks">${saved.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` : '');
   const prevMine = pickId || $('mydeck').value, prevOpp = $('oppdeck').value;
@@ -437,7 +456,10 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false
 function showOver() {
   const s = game.s, won = s.winner === ME;
   (won ? sfx.win : sfx.lose)();
-  try { if (Challenge.recordGame(Challenge.daily(db), game._deckSpecs[ME], won)) setTimeout(() => toast('Daily challenge complete!'), 600); } catch (e) { /* not important enough to break the game-over screen */ }
+  try {
+    const result = { deck: game._deckSpecs[ME], won, level, online: !!net, turn: s.turn, storyWin: won && game.P(ME).stage >= 3 };
+    if (Challenge.recordGame(Challenge.daily(db), result, db)) setTimeout(() => toast(`Daily challenge complete! You earned ${Journey.DAILY_PACKS} packs.`), 600);
+  } catch (e) { /* not important enough to break the game-over screen */ }
   $('over').innerHTML = `<div class="sheet"><h2>${won ? 'You win!' : 'You lose'}</h2><p>${esc(s.reason)}.</p><div class="row">${net ? '' : '<button class="go" id="again">Play again</button>'}<button class="${net ? 'go' : 'alt'}" id="tomenu">${net ? 'Back to menu' : 'New game'}</button></div></div>`;
   $('over').hidden = false;
   if (!net) $('again').onclick = () => { $('over').hidden = true; startGame(); };
