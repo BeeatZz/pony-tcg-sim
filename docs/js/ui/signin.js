@@ -1,7 +1,7 @@
 // The welcome sign-in window: shown when the sim opens and nobody is signed in (a guest account counts as
 // not signed in). Google, or email and password (sign in or create an account), or carry on as a guest.
 // "Don't ask again" is remembered on this device.
-import * as Account from '../account.js?v=my1rx1pe';
+import * as Account from '../account.js?v=my1sfwoe';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,7 +32,7 @@ export function open(toast) {
     </form>
     <p class="sierr" id="siErr" role="alert"></p>
     <div class="sifoot"><button class="silink strong" data-a="guest">Play as a guest</button><label><input type="checkbox" id="siSkip"> Don't ask again on this device</label></div>
-    <p class="sinote">As a guest everything is saved in this browser only. You can sign in any time from Settings.</p></div>`;
+    <p class="sinote">As a guest everything is saved in this browser only. To move it to another device or keep a copy, go to Settings and use <b>Copy backup code</b>: it holds your decks and both collections, and <b>Restore from a code</b> brings them back. You can also sign in any time from Settings.</p></div>`;
   el.hidden = false;
   const err = t => { $('siErr').textContent = t || ''; };
   const busy = on => el.querySelectorAll('button').forEach(b => { b.disabled = on; });
