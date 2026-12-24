@@ -1,11 +1,12 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1ufjyi';
-import { CONFIG } from '../config.js?v=my1ufjyi';
-import { faceCanvas, bodyText, richText } from './cardart.js?v=my1ufjyi';
-import { scriptStatus } from '../engine/engine.js?v=my1ufjyi';
-import * as Journey from '../journey.js?v=my1ufjyi';
-import * as Decks from '../decks.js?v=my1ufjyi';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1ufjyi';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1ulei6';
+import { CONFIG } from '../config.js?v=my1ulei6';
+import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my1ulei6';
+import { faceCanvas, bodyText, richText } from './cardart.js?v=my1ulei6';
+import { scriptStatus } from '../engine/engine.js?v=my1ulei6';
+import * as Journey from '../journey.js?v=my1ulei6';
+import * as Decks from '../decks.js?v=my1ulei6';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1ulei6';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,7 +24,9 @@ export function initDeckBuilder(opts) {
   const SHORT = { '': 'All', 'main-character': 'Leaders' };
   $('fTypeChips').innerHTML = TYPES.map(([v, l]) => `<button type="button" data-t="${v}" aria-pressed="${v === ''}">${SHORT[v] || l}</button>`).join('');
   $('fTypeChips').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; $('fType').value = b.dataset.t; for (const x of $('fTypeChips').children) x.setAttribute('aria-pressed', x === b); renderGrid(); };
-  for (const id of ['fText', 'fSet', 'fType', 'fCost', 'fScripted', 'fUpcoming', 'fOwned']) $(id).addEventListener('input', renderGrid);
+  $('fSort').innerHTML = sortOptions(savedSort('editor'));
+  $('fSort').addEventListener('input', () => saveSort('editor', $('fSort').value));
+  for (const id of ['fText', 'fSet', 'fType', 'fCost', 'fScripted', 'fUpcoming', 'fOwned', 'fSort']) $(id).addEventListener('input', renderGrid);
   $('grid').addEventListener('click', onGridClick);
   $('grid').addEventListener('contextmenu', e => { const t = e.target.closest('[data-id]'); if (t) { e.preventDefault(); removeCard(t.dataset.id); } });
   $('deckList').addEventListener('click', onListClick);
@@ -117,6 +120,7 @@ function renderGrid() {
     if (seen.has(c.title)) return [];
     seen.add(c.title); return [firstOf[c.title] || c];
   });
+  filtered = sortCards(filtered, $('fSort').value, c => c, c => ({ owned: (real[c.id] || 0) + (fromPacks[c.id] || 0) }));
   const grid = $('grid');
   grid.innerHTML = filtered.map(c => `<button class="tile" data-id="${esc(c.id)}" aria-label="${esc(c.type === 'story' ? c.title + ' story, stages I to IV' : c.name)} ${esc(c.id)}"><span class="art"></span><span class="cnt" hidden></span>${scripted(c) ? '' : '<span class="warn" title="Some of this card\'s effects are not scripted yet">!</span>'}${real[c.id] || fromPacks[c.id] ? `<span class="own" title="Real cards / from packs">${real[c.id] ? 'real ' + real[c.id] : ''}${real[c.id] && fromPacks[c.id] ? ' · ' : ''}${fromPacks[c.id] ? 'pack ' + fromPacks[c.id] : ''}</span>` : ''}<span class="info" aria-hidden="true" title="Card details">i</span><span class="nm">${c.type === 'story' ? `${esc(c.title)}<small>Story I–IV</small>` : esc(c.name)}</span></button>`).join('') || '<p class="muted">No cards match.</p>';
   $('gridCount').textContent = type === 'story' ? `${filtered.length} stor${filtered.length === 1 ? 'y' : 'ies'}` : `${filtered.length} card${filtered.length === 1 ? '' : 's'}`;

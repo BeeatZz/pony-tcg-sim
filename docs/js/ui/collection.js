@@ -2,16 +2,17 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my1ufjyi';
-import { faceCanvas, bodyText } from './cardart.js?v=my1ufjyi';
-import * as Store from '../store.js?v=my1ufjyi';
-import * as Journey from '../journey.js?v=my1ufjyi';
-import * as Account from '../account.js?v=my1ufjyi';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my1ufjyi';
-import { anim, setAnimations } from './fx.js?v=my1ufjyi';
-import { musicCtl } from './music.js?v=my1ufjyi';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my1ufjyi';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my1ufjyi';
+import { CONFIG } from '../config.js?v=my1ulei6';
+import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my1ulei6';
+import { faceCanvas, bodyText } from './cardart.js?v=my1ulei6';
+import * as Store from '../store.js?v=my1ulei6';
+import * as Journey from '../journey.js?v=my1ulei6';
+import * as Account from '../account.js?v=my1ulei6';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my1ulei6';
+import { anim, setAnimations } from './fx.js?v=my1ulei6';
+import { musicCtl } from './music.js?v=my1ulei6';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my1ulei6';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my1ulei6';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,7 +24,7 @@ const RANK = r => { const i = RANKS.indexOf(r); return i < 0 ? 99 : i; };
 export class CollectionScreen {
   constructor({ db, pools = {}, starters, toast, onClose, savedDecks, details, onPacks, onBuild, levels = [], randomName, onProfile, onMat, onLog }) {
     Object.assign(this, { db, pools, starters, toast, onClose, savedDecks, details, onPacks, onBuild, levels, randomName, onProfile, onMat, onLog });
-    this.mode = 'real'; this.view = 'cards'; this.f = { q: '', set: '', type: '', rar: '', show: 'all', print: 'all' }; this.collapsed = new Set();
+    this.mode = 'real'; this.view = 'cards'; this.f = { q: '', set: '', type: '', rar: '', show: 'all', print: 'all', sort: savedSort('collection') }; this.collapsed = new Set();
     // every printing: each card as printed, plus the Shining parallel arts that only exist in the pack lists
     const out = new Map();
     for (const c of db.values()) if (c.set !== 'TK' && c.status === 'released') out.set(c.id, { num: c.id, id: c.id, set: c.set, rarity: c.rarity || 'C', img: c.thumb || c.img, shining: String(c.rarity).startsWith('※') });
@@ -31,7 +32,7 @@ export class CollectionScreen {
     this.prints = [...out.values()].sort((a, b) => (SET_ORDER.indexOf(a.set) + 1 || 99) - (SET_ORDER.indexOf(b.set) + 1 || 99) || a.id.localeCompare(b.id, undefined, { numeric: true }) || a.shining - b.shining || a.num.localeCompare(b.num));
     const el = $('collection');
     el.addEventListener('click', e => this.onClick(e));
-    el.addEventListener('input', e => { const k = e.target.dataset.f; if (k) { this.f[k] = e.target.value; this.renderGrid(); } });
+    el.addEventListener('input', e => { const k = e.target.dataset.f; if (k) { this.f[k] = e.target.value; if (k === 'sort') saveSort('collection', e.target.value); this.renderGrid(); } });
     el.addEventListener('change', e => { if (e.target.id === 'cAddDeck') this.addDeck(e.target.value); if (e.target.id === 'cCsvFile') this.importCsv(e.target.files[0]); });
     this.io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { this.paint(en.target); this.io.unobserve(en.target); } }), { rootMargin: '400px' });
     Account.onChange((user, status) => { if (!$('collection').hidden && this.view === 'account') this.renderAccount(status); if (status === 'synced' && !$('collection').hidden && this.view === 'cards') this.renderGrid(); });
@@ -78,6 +79,7 @@ export class CollectionScreen {
         <select data-f="type" aria-label="Type">${[['', 'All types'], ['character', 'Characters'], ['event', 'Events'], ['item', 'Items'], ['scene', 'Scenes'], ['story', 'Story'], ['main-character', 'Leaders']].map(([v, l]) => `<option value="${v}" ${this.f.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <select data-f="rar" aria-label="Rarity"><option value="">All rarities</option>${['C', 'U', 'SPR', 'ER', 'SR', 'GR', 'CR', 'RR', 'PR'].map(r => `<option value="${r}" ${this.f.rar === r ? 'selected' : ''}>${RARITY_NAME[r]}</option>`).join('')}</select>
         <select data-f="print" aria-label="Printings">${[['all', 'All printings'], ['regular', 'Regular only'], ['shining', 'Shining only']].map(([v, l]) => `<option value="${v}" ${this.f.print === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <select data-f="sort" aria-label="Sort cards">${sortOptions(this.f.sort)}</select>
         <select data-f="show" aria-label="Show">${[['all', 'Have and missing'], ['have', 'Only ones I have'], ['missing', 'Only missing'], ['dupes', 'Spares (2 or more)']].map(([v, l]) => `<option value="${v}" ${this.f.show === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
       </div>
       <div class="cgrid2" id="cGrid"></div>`}`;
@@ -100,8 +102,14 @@ export class CollectionScreen {
   }
 
   renderGrid() {
-    const own = this.counts(), real = this.mode === 'real', list = this.prints.filter(p => this.match(p, own));
+    const own = this.counts(), real = this.mode === 'real', sort = this.f.sort || 'set';
+    const list = sortCards(this.prints.filter(p => this.match(p, own)), sort, p => this.db.get(p.id), p => ({ set: p.set, num: p.num, rarity: p.rarity, shining: p.shining, owned: own[p.num] || 0 }));
     this.renderSum(own);
+    const grid0 = $('cGrid');
+    if (sort !== 'set' && grid0) {   // any other order: one list across every set
+      grid0.innerHTML = list.length ? `<section class="cset" data-set="all"><div class="ctiles">${list.map(p => this.tile(p, own[p.num] || 0, real)).join('')}</div></section>` : '<p class="cempty">No cards match these filters.</p>';
+      grid0.querySelectorAll('.ctile').forEach(t => this.io.observe(t)); return;
+    }
     const bySet = new Map(); for (const p of list) (bySet.get(p.set) || bySet.set(p.set, []).get(p.set)).push(p);
     const grid = $('cGrid'); if (!grid) return;
     grid.innerHTML = [...bySet].map(([set, ps]) => {
@@ -166,7 +174,7 @@ export class CollectionScreen {
       const n = loadIrl().byNum[num] || 0;
       return [{ label: 'Add one real copy', go: true, fn: () => { this.bump(num, 1); this.showCard(num); } }, { label: `Remove one (you have ${n})`, off: !n, fn: () => { this.bump(num, -1); this.showCard(num); } }];
     };
-    const own = this.counts(), list = this.prints.filter(x => this.match(x, own)).map(x => x.num), at = list.indexOf(num);
+    const own = this.counts(), list = sortCards(this.prints.filter(x => this.match(x, own)), this.f.sort || 'set', x => this.db.get(x.id), x => ({ set: x.set, num: x.num, rarity: x.rarity, shining: x.shining, owned: own[x.num] || 0 })).map(x => x.num), at = list.indexOf(num);   // arrows follow the order on screen
     this.details({ ...c, img: p.img || c.img }, src, acts(), `${RARITY_NAME[p.rarity] || p.rarity} · ${p.num}${p.alt ? ' (' + p.alt + ' version)' : ''}`, at < 0 ? null : { list, at, open: x => this.showCard(x) });
   }
 
