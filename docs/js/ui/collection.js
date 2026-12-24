@@ -1,11 +1,11 @@
 // "My collection": track the real cards you own, see what you've pulled from packs,
 // sign in to sync, and make or restore backup codes.
-import { CONFIG } from '../config.js?v=my14c0wd';
-import { faceCanvas, bodyText } from './cardart.js?v=my14c0wd';
-import * as Store from '../store.js?v=my14c0wd';
-import * as Journey from '../journey.js?v=my14c0wd';
-import * as Account from '../account.js?v=my14c0wd';
-import { loadCollection, ownedById, loadIrl, setIrl, addIrlDeck, clearIrl } from '../packs.js?v=my14c0wd';
+import { CONFIG } from '../config.js?v=my15a075';
+import { faceCanvas, bodyText } from './cardart.js?v=my15a075';
+import * as Store from '../store.js?v=my15a075';
+import * as Journey from '../journey.js?v=my15a075';
+import * as Account from '../account.js?v=my15a075';
+import { loadCollection, ownedById, loadIrl, setIrl, addIrlDeck, clearIrl } from '../packs.js?v=my15a075';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

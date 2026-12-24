@@ -925,7 +925,7 @@ body.showlog #logwrap{display:block}
 #packs .gtopr{display:flex;align-items:center;gap:10px}
 #packs .gback,#packs .gpill{all:unset;cursor:var(--hand);display:inline-flex;align-items:center;gap:4px;font:800 17px 'Baloo 2',Nunito,sans-serif;color:var(--gink);background:#fff;border-radius:99px;padding:7px 18px;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7;transition:transform .15s;white-space:nowrap}
 #packs .gback{padding-left:10px}
-#packs .gback svg{width:20px;height:20px}
+#packs .gback svg,#packs .gpill svg{width:20px;height:20px}
 #packs .gback:hover,#packs .gpill:hover{transform:translateY(-2px)}
 #packs .gtix{display:inline-flex;align-items:center;gap:6px;font:800 16px 'Baloo 2',Nunito,sans-serif;color:var(--gink);background:#fff3c4;border-radius:99px;padding:6px 14px;box-shadow:0 3px 0 #e6c98a}
 #packs .gtix svg{width:20px;height:20px;color:#e8a33c}
@@ -934,7 +934,14 @@ body.showlog #logwrap{display:block}
 #packs .gslide.fromr{animation:gIn .45s cubic-bezier(.2,.8,.2,1) both;--gx:70px}
 #packs .gslide.froml{animation:gIn .45s cubic-bezier(.2,.8,.2,1) both;--gx:-70px}
 @keyframes gIn{from{opacity:0;transform:translateX(var(--gx))}to{opacity:1;transform:none}}
-#packs .ghero{all:unset;cursor:var(--hand);justify-self:center;position:relative;height:min(100%,600px);max-height:calc(100vh - 200px);aspect-ratio:5/7;border-radius:4.5%/3.2%;overflow:hidden;transform:rotate(-4deg);box-shadow:0 0 0 4px rgba(255,255,255,.85),0 18px 40px rgba(20,8,40,.5),0 0 70px var(--sa);transition:transform .25s}
+#packs .gheroWrap{justify-self:center;position:relative;height:min(100%,600px);max-height:calc(100vh - 200px);aspect-ratio:5/7;perspective:1200px}
+#packs .ghero{all:unset;cursor:var(--hand);display:block;position:relative;height:100%;aspect-ratio:5/7;border-radius:4.5%/3.2%;overflow:hidden;transform:rotate(-4deg);box-shadow:0 0 0 4px rgba(255,255,255,.85),0 18px 40px rgba(20,8,40,.5),0 0 70px var(--rc,var(--sa));transition:transform .25s,box-shadow .4s}
+#packs .ghero.spin-out{animation:gSpinOut .26s ease-in forwards}
+#packs .ghero.spin-in{animation:gSpinIn .42s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes gSpinOut{to{transform:rotate(-4deg) rotateY(90deg) scale(.96)}}
+@keyframes gSpinIn{from{transform:rotate(-4deg) rotateY(-90deg) scale(.96)}to{transform:rotate(-4deg)}}
+#packs .gherotag{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%) rotate(-4deg);white-space:nowrap;font:800 15px 'Baloo 2',Nunito,sans-serif;color:#fff;background:var(--rc);border-radius:99px;padding:3px 14px;box-shadow:0 3px 10px rgba(20,8,40,.35),inset 0 0 0 2px rgba(255,255,255,.6);text-shadow:0 1px 2px rgba(20,8,40,.5);transition:opacity .2s}
+#packs .gherotag.out{opacity:0}
 #packs .ghero:hover{transform:rotate(-2deg) scale(1.02)}
 #packs .ghero:focus-visible,#packs .ghit:focus-visible,#packs .gopen:focus-visible,#packs .gback:focus-visible,#packs .gpill:focus-visible,#packs .garrow:focus-visible{outline:3px solid #fff;outline-offset:4px}
 #packs .ghero img{display:block;width:100%;height:100%;object-fit:cover}
@@ -948,9 +955,12 @@ body.showlog #logwrap{display:block}
 #packs .gprog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#fff,#ffe08a)}
 #packs .ghits{background:rgba(255,250,255,.86);backdrop-filter:blur(10px);color:var(--gink);border-radius:22px;padding:12px 16px 14px;box-shadow:0 12px 30px rgba(20,8,40,.35),inset 0 0 0 2px #fff}
 #packs .ghits h3{margin:0 0 10px;font:800 18px 'Baloo 2',Nunito,sans-serif;color:var(--gink)}
-#packs .ghitrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#packs .ghitrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 #packs .ghit{all:unset;cursor:var(--hand);display:flex;flex-direction:column;gap:2px;min-width:0;transition:transform .15s}
 #packs .ghit:hover{transform:translateY(-3px)}
+#packs .ghit{opacity:.72;transition:transform .15s,opacity .2s}
+#packs .ghit.on{opacity:1;transform:translateY(-4px)}
+#packs .ghit.on img{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--rc),0 0 22px var(--rc)}
 #packs .ghit img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:7px;box-shadow:0 0 0 3px var(--rc),0 0 16px var(--rc);margin-bottom:6px}
 #packs .ghit b{font:800 14px/1.15 'Baloo 2',Nunito,sans-serif;color:var(--gink)}
 #packs .ghit small{font:700 12px Nunito,sans-serif;color:var(--gink2)}
@@ -975,6 +985,18 @@ body.showlog #logwrap{display:block}
 #packs .gopen[disabled]{cursor:default;opacity:.55;transform:none;filter:grayscale(.6)}
 #packs .gmodal{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(30,18,48,.6);backdrop-filter:blur(3px)}
 #packs .gmodal[hidden]{display:none}
+#packs .gsets{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:14px}
+#packs .gset{all:unset;cursor:var(--hand);position:relative;overflow:hidden;display:flex;align-items:flex-end;gap:12px;min-height:150px;padding:14px;border-radius:18px;color:#fff;box-shadow:0 6px 18px rgba(59,42,85,.25);transition:transform .15s}
+#packs .gset:hover{transform:translateY(-3px)}
+#packs .gset:focus-visible{outline:3px solid #8e6ccf;outline-offset:3px}
+#packs .gset.on{box-shadow:0 0 0 4px #ff8fbf,0 6px 18px rgba(59,42,85,.25)}
+#packs .gsbg{position:absolute;inset:0;background:var(--bg) center/cover;filter:var(--bgf)}
+#packs .gsbg::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(32,16,60,.85),rgba(32,16,60,.1) 70%)}
+#packs .gset .gsc{position:relative;width:74px;aspect-ratio:5/7;object-fit:cover;border-radius:6px;box-shadow:0 0 0 3px #fff,0 6px 14px rgba(20,8,40,.4);transform:rotate(-4deg)}
+#packs .gst{position:relative;display:flex;flex-direction:column;min-width:0}
+#packs .gst small{font:800 12px Nunito,sans-serif;opacity:.9}
+#packs .gst b{font:800 24px/1.05 'Baloo 2',Nunito,sans-serif;text-shadow:0 2px 0 rgba(42,18,80,.55)}
+#packs .gst em{font:700 12px Nunito,sans-serif;font-style:normal;opacity:.9}
 #packs .gsheet,#packres .prsheet{background:#fffaf3;color:var(--gink,#3b2a55);border-radius:26px;box-shadow:0 20px 60px rgba(20,8,40,.45),inset 0 0 0 3px #fff;width:min(900px,94vw);max-height:88vh;overflow:auto;padding:20px 24px 24px}
 #packs .gsheet header{display:flex;align-items:flex-start;gap:12px}
 #packs .gsheet header div{flex:1}
@@ -1001,10 +1023,12 @@ body.showlog #logwrap{display:block}
 #packs .rc .rn{position:absolute;top:4px;right:4px;font:800 12px Nunito,sans-serif;color:#fff;background:#7653bd;border-radius:99px;padding:1px 7px}
 @media (max-width:820px),(max-aspect-ratio:1/1){
   #packs .gtop{padding:10px 12px;gap:8px}#packs .gtop h2{font-size:24px}
-  #packs .gtopr .gpill{display:none}
+  #packs .gtopr .gcol{display:none}
+  #packs .gtopr .gpill span{display:none}#packs .gtopr .gpill{padding:7px 10px}
   #packs .gstage{inset:58px 0 128px 0;overflow-y:auto}
   #packs .gslide{grid-template-columns:1fr;gap:12px;padding:4px 18px 12px;align-content:start;text-align:center}
-  #packs .ghero{height:auto;width:min(44vw,230px);max-height:none}
+  #packs .gheroWrap{height:auto;width:min(42vw,220px);max-height:none}
+  #packs .ghitrow{gap:8px}#packs .ghit b{font-size:12px}#packs .ghit small{font-size:11px}
   #packs .ginfo{justify-self:center}
   #packs .gname{font-size:clamp(34px,9vw,52px)}
   #packs .gprog{margin:0 auto 12px}
@@ -1025,7 +1049,7 @@ body.showlog #logwrap{display:block}
   #packs .gsheet{padding:16px}
 }
 @media (max-width:600px){body #packbar{border-radius:22px;padding:8px 8px 8px 16px;flex-wrap:nowrap;width:max-content;max-width:94vw}body #packbar .pbhint{font-size:14px;line-height:1.2}}
-@media (prefers-reduced-motion:reduce){#packs .gslide,#packs .ghero .shine{animation:none}#packs .gbgimg{transition:none}}
+@media (prefers-reduced-motion:reduce){#packs .gslide,#packs .ghero .shine,#packs .ghero.spin-in,#packs .ghero.spin-out{animation:none}#packs .gbgimg{transition:none}}
 #packbar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:13;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:rgba(255,250,243,.96);color:#3b2a55;border-radius:99px;padding:8px 8px 8px 22px;max-width:96vw;box-shadow:0 10px 30px rgba(20,8,40,.45),inset 0 0 0 2px #fff}
 #packbar .pbhint{font:800 16px 'Baloo 2',Nunito,sans-serif}
 #packbar button{all:unset;cursor:var(--hand);font:800 15px 'Baloo 2',Nunito,sans-serif;color:#3b2a55;background:#fff;border-radius:99px;padding:6px 16px;box-shadow:0 2px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
@@ -1142,8 +1166,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my14c0wd"></script>
-<script src="assets/loading/ponies.js?v=my14c0wd"></script>
+<script src="assets/menu/backgrounds.js?v=my15a075"></script>
+<script src="assets/loading/ponies.js?v=my15a075"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1420,7 +1444,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my14c0wd"></script>
+<script type="module" src="js/main.js?v=my15a075"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
