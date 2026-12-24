@@ -1,11 +1,11 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my15rzy9';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my15rzy9';
-import { sfx } from './sfx.js?v=my15rzy9';
-import { CONFIG } from '../config.js?v=my15rzy9';
-import * as Journey from '../journey.js?v=my15rzy9';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my15rzy9';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my15ymi3';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my15ymi3';
+import { sfx } from './sfx.js?v=my15ymi3';
+import { CONFIG } from '../config.js?v=my15ymi3';
+import * as Journey from '../journey.js?v=my15ymi3';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my15ymi3';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,7 +20,7 @@ const GRID = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM1
 // Every rarity's look follows its name: ruby red, emerald green, sapphire blue, gold, silver, colorful = rainbow.
 const BASE = r => String(r).replace('※', '');
 const RCOL = { C: 0xe9e0ff, U: 0xd2e4ff, SPR: 0x3f82ff, ER: 0x22d07f, SR: 0xdfe7f3, GR: 0xffc531, CR: null, RR: 0xff2848 };
-const SHAPE = { C: 'dot', U: 'dot', SPR: 'gem', ER: 'gem', RR: 'gem', SR: 'spark', GR: 'coin', CR: 'confetti' };
+const SHAPE = { C: 'dot', U: 'dot', SPR: 'gem', ER: 'gem', RR: 'gem', SR: 'spark', GR: 'shoe', CR: 'confetti' };
 const rcol = (r, t = 0, i = 0) => RCOL[BASE(r)] ?? hsv((t * 0.5 + i * 0.13) % 1, 0.65);
 
 const DEV = (() => { try { const q = new URLSearchParams(location.search).get('dev'); if (q === '1') localStorage.setItem('ponytcg.dev', '1'); if (q === '0') localStorage.removeItem('ponytcg.dev'); return localStorage.getItem('ponytcg.dev') === '1'; } catch (e) { return false; } })();
@@ -47,6 +47,10 @@ export class PackScreen {
       dot: canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
       gem: canvasTex(48, 64, x => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(24, 0); x.lineTo(46, 22); x.lineTo(24, 64); x.lineTo(2, 22); x.closePath(); x.fill(); x.fillStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.moveTo(24, 0); x.lineTo(46, 22); x.lineTo(24, 64); x.closePath(); x.fill(); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.moveTo(12, 20); x.lineTo(24, 8); x.lineTo(20, 26); x.closePath(); x.fill(); }),
       coin: canvasTex(48, 48, x => { x.fillStyle = '#fff'; x.beginPath(); x.arc(24, 24, 22, 0, 7); x.fill(); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 4; x.beginPath(); x.arc(24, 24, 15, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.ellipse(17, 15, 5, 3, -0.6, 0, 7); x.fill(); }),
+      // a little golden horseshoe, with nail holes and a shine
+      shoe: canvasTex(56, 60, x => { x.lineCap = 'round'; x.strokeStyle = '#fff'; x.lineWidth = 13; x.beginPath(); x.arc(28, 26, 18, Math.PI * 0.95, Math.PI * 2.05); x.lineTo(46, 52); x.moveTo(10, 26); x.lineTo(10, 52); x.stroke();
+        x.fillStyle = 'rgba(0,0,0,.3)'; for (const [hx, hy] of [[10, 34], [10, 45], [46, 34], [46, 45], [15, 15], [41, 15]]) { x.beginPath(); x.arc(hx, hy, 1.8, 0, 7); x.fill(); }
+        x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 3; x.beginPath(); x.arc(28, 26, 22, Math.PI * 1.15, Math.PI * 1.55); x.stroke(); }),
       confetti: canvasTex(16, 28, x => { x.fillStyle = '#fff'; x.fillRect(0, 0, 16, 28); }),
       ring: canvasTex(256, 256, x => { x.shadowColor = '#fff'; x.shadowBlur = 18; x.strokeStyle = '#fff'; x.lineWidth = 10; x.beginPath(); x.arc(128, 128, 100, 0, 7); x.stroke(); }),
       rays: canvasTex(512, 512, x => { const g = x.createRadialGradient(256, 256, 20, 256, 256, 256); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; x.beginPath(); x.moveTo(256, 256); x.arc(256, 256, 256, a, a + Math.PI / 26); x.closePath(); x.fill(); } }),
@@ -639,7 +643,8 @@ export class PackScreen {
     if (L >= 4.5) { const halo = new PIXI.Sprite(this.T.soft); halo.anchor.set(0.5); halo.blendMode = 'add'; halo.x = cx; halo.y = cy; halo.tint = col; halo.rainbow = rainbow; halo.scale.set(Math.max(W, H) / 200); halo.alpha = 0; halo.pulse = true; this.raysL.addChild(halo); c.rays.push(halo); tween(halo, { alpha: 0.6 }, 400); }
     await this.flip(c, 80);
     const pc = Math.min(320, Math.round(40 * Math.max(1, fx.P) ** 0.6));
-    const cols = rainbow ? [0xff7ab6, 0xffcf5a, 0x7dffb0, 0x6fd3ff, 0xb98cff] : fx.shining ? [col, col, 0xffffff, col] : [col, 0xffffff, col];
+    const lite = (((col >> 16 & 255) + 255) >> 1) << 16 | (((col >> 8 & 255) + 255) >> 1) << 8 | (((col & 255) + 255) >> 1), deep = ((col >> 16 & 255) * 0.8 | 0) << 16 | ((col >> 8 & 255) * 0.8 | 0) << 8 | ((col & 255) * 0.8 | 0);
+    const cols = rainbow ? [0xff7ab6, 0xffcf5a, 0x7dffb0, 0x6fd3ff, 0xb98cff] : [col, lite, deep, col];
     burst(this.backFx, shapeT, cx, cy, pc, { colors: cols, v: 9 + L * 1.5, g: 0.07, life: 1500 + L * 150, size: 1.1, add: fx.shape === 'spark', unit: k * 2.4 });
     burst(this.backFx, this.T.spark, cx, cy, Math.round(pc / 2), { colors: [0xffffff, col], v: 6 + L, g: 0.02, life: 1300, size: 0.9, add: true, unit: k * 2.4 });
     burst(this.fx, this.T.spark, cx, cy, Math.min(24, 8 + Math.round(L * 3)), { colors: fx.shining ? [0xffffff, col, hsv(0.1), hsv(0.5)] : [0xffffff, col], v: 7 + L, g: 0.03, life: 900, size: 0.6, add: true, unit: k * 2.4 });
