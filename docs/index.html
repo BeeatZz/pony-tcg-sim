@@ -491,6 +491,18 @@ body[data-screen=packs] #top{display:none}
 @keyframes jitter{50%{transform:translate(2px,-1px) rotate(-2deg)}}
 #home .dgo span{display:inline-block}
 #home .dstate{color:#2f8a4f}
+/* bigger, louder challenge: sized by both width and height so it always fits above the credits */
+#home .daily{gap:min(10px,1.1vh);padding-bottom:64px}
+#home .daily h2{font-size:clamp(38px,min(5.4vw,7.6vh),82px)}
+#home .daily .discord{width:clamp(300px,min(33vw,52vh),520px);right:clamp(110px,13vw,240px);top:clamp(110px,18vh,200px)}
+#home .dtime{font-size:16px}
+#home .dreroll{font-size:21px;padding:6px 14px}#home .dreroll svg{width:20px;height:20px}
+#home .dcard{width:clamp(140px,min(16.5vw,21vh),260px);margin:min(12px,1.2vh) 8px 4px}
+#home .dkind{font-size:clamp(19px,2.6vh,23px);padding:3px 16px}
+#home .dtext{font-size:clamp(22px,min(2.4vw,3.5vh),36px);max-width:min(560px,40vw)}
+#home .dreward{font-size:19px}#home .dreward svg{width:22px;height:22px}
+#home .dstate{font-size:16px}
+#home .dgo span{font-size:clamp(32px,min(3.9vw,5.4vh),58px)}
 @media (max-width:820px){#home aside.daily{padding-right:16px;padding-top:150px}#home .daily h2{max-width:none;text-align:center}
   #home .daily .discord{width:170px;right:auto;left:50%;top:0;transform:translateX(-50%);animation:none}}
 @media (prefers-reduced-motion:reduce){#home .daily .discord,#home .daily h2.twitch .ch,#home .dgo:hover span{animation:none}}
@@ -1464,8 +1476,8 @@ body[data-screen=game] #mChatBtn:focus-visible{outline:3px solid #7653bd;outline
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my1a6f0v"></script>
-<script src="assets/loading/ponies.js?v=my1a6f0v"></script>
+<script src="assets/menu/backgrounds.js?v=my1abhpi"></script>
+<script src="assets/loading/ponies.js?v=my1abhpi"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1745,7 +1757,7 @@ body[data-screen=game] #mChatBtn:focus-visible{outline:3px solid #7653bd;outline
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my1a6f0v"></script>
+<script type="module" src="js/main.js?v=my1abhpi"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
