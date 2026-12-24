@@ -1,12 +1,12 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1ulei6';
-import { CONFIG } from '../config.js?v=my1ulei6';
-import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my1ulei6';
-import { faceCanvas, bodyText, richText } from './cardart.js?v=my1ulei6';
-import { scriptStatus } from '../engine/engine.js?v=my1ulei6';
-import * as Journey from '../journey.js?v=my1ulei6';
-import * as Decks from '../decks.js?v=my1ulei6';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1ulei6';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1veydx';
+import { CONFIG } from '../config.js?v=my1veydx';
+import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my1veydx';
+import { faceCanvas, bodyText, richText } from './cardart.js?v=my1veydx';
+import { scriptStatus } from '../engine/engine.js?v=my1veydx';
+import * as Journey from '../journey.js?v=my1veydx';
+import * as Decks from '../decks.js?v=my1veydx';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1veydx';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -49,7 +49,7 @@ export function initDeckBuilder(opts) {
   // keep the preview on a card while you work with its art
   $('bPreview').addEventListener('mouseover', e => e.stopPropagation());
   $('dName').addEventListener('input', () => { deck.name = $('dName').value.slice(0, 60); });
-  $('bSave').onclick = save; $('bCopy').onclick = copyCode; $('bImport').onclick = importCode; $('bPlay').onclick = play;
+  $('bSave').onclick = save; $('bCopy').onclick = copyCode; $('bPonyRec').onclick = copyPonyRec; $('bImport').onclick = importCode; $('bPlay').onclick = play;
   $('bNew').onclick = () => openDeck(Decks.blankDeck()); $('bDelete').onclick = del; $('bClose').onclick = () => onClose();
   $('bFrom').addEventListener('change', e => { const v = e.target.value; e.target.value = ''; if (!v) return; const src = [...starters, ...Decks.loadSaved()].find(d => d.id === v); if (src) openDeck(Decks.cloneDeck(src, src.name.replace(/ starter deck$/, '') + ' (custom)')); });
   $('deckSum').addEventListener('click', () => document.body.classList.toggle('deckopen'));
@@ -325,6 +325,23 @@ async function copyCode() {
   const code = Decks.encode(deck);
   try { await navigator.clipboard.writeText(code); toastFn('Deck code copied.'); }
   catch (e) { showText('Deck code', code); }
+}
+// A list PonyRec's deck builder can read: copy it, then say where to paste it
+async function copyPonyRec() {
+  const text = Decks.toPonyRecText(deck, db);
+  if (!text) { toastFn('Add some cards first.'); return; }
+  let copied = false; try { await navigator.clipboard.writeText(text); copied = true; } catch (e) { /* shown below to copy by hand */ }
+  const el = $('cardModal');
+  el.innerHTML = `<div class="sheet small"><h2>${copied ? 'Copied for PonyRec' : 'Deck list for PonyRec'}</h2>
+    <ol class="prsteps"><li>On <a href="https://ponyrec.net/decks" target="_blank" rel="noopener">ponyrec.net</a>, sign in and start a new deck.</li><li>In the deck builder, press <b>Import / Export</b> and choose <b>Plain Text</b>.</li><li>Paste the list and press <b>Add to this deck</b>.</li></ol>
+    <textarea readonly rows="7">${esc(text)}</textarea>${copied ? '' : '<p class="muted">Select the list and copy it.</p>'}
+    <div class="row"><button class="go" data-a="copy">${copied ? 'Copy again' : 'Copy'}</button><button class="alt" data-a="close">Close</button></div></div>`;
+  el.hidden = false;
+  el.onclick = async e => {
+    const a = e.target.dataset.a;
+    if (a === 'copy') { try { await navigator.clipboard.writeText(text); toastFn('Deck list copied.'); } catch (err) { el.querySelector('textarea').select(); } }
+    else if (a === 'close' || e.target === el) el.hidden = true;
+  };
 }
 function showText(title, text) {
   const el = $('cardModal');

@@ -1,7 +1,7 @@
 // Saved decks, deck checking and deck codes. Decks use the same shape as starter-decks.json:
 // { id, name, mainCharacter, story: [4 ids], scenes: [{id,count}], main: [{id,count}] }
 
-import * as Store from './store.js?v=my1ulei6';
+import * as Store from './store.js?v=my1veydx';
 
 export const LIMITS = { main: 50, scenes: 15, copies: 4 };
 
@@ -74,6 +74,18 @@ export async function importAny(text, db) {
   if (r.status === 404) throw new Error("PonyRec has no public deck with that code. Private decks can't be imported.");
   if (!r.ok) throw new Error(`PonyRec answered with an error (${r.status}). Try again in a moment.`);
   return { ...fromPonyRec(await r.json(), db), source: 'ponyrec' };
+}
+// PonyRec's "Plain Text" decklist (Import / Export in its deck builder): one line per card, "count number name".
+// Leader first, then the four story cards, the main deck and the scenes.
+export function toPonyRecText(deck, db) {
+  const line = (id, n) => `${n} ${id} ${(db.get(id) || {}).name || ''}`.trim();
+  const sum = list => { const m = new Map(); for (const e of list || []) m.set(e.id, (m.get(e.id) || 0) + (e.count || 1)); return [...m]; };
+  return [
+    ...(deck.mainCharacter ? [line(deck.mainCharacter, 1)] : []),
+    ...(deck.story || []).filter(Boolean).map(id => line(id, 1)),
+    ...sum(deck.main).map(([id, n]) => line(id, n)),
+    ...sum(deck.scenes).map(([id, n]) => line(id, n)),
+  ].join('\n');
 }
 export function fromPonyRec(j, db) {
   const missing = [];
