@@ -2,16 +2,16 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my1sfwoe';
-import { faceCanvas, bodyText } from './cardart.js?v=my1sfwoe';
-import * as Store from '../store.js?v=my1sfwoe';
-import * as Journey from '../journey.js?v=my1sfwoe';
-import * as Account from '../account.js?v=my1sfwoe';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my1sfwoe';
-import { anim, setAnimations } from './fx.js?v=my1sfwoe';
-import { musicCtl } from './music.js?v=my1sfwoe';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my1sfwoe';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my1sfwoe';
+import { CONFIG } from '../config.js?v=my1sxcsu';
+import { faceCanvas, bodyText } from './cardart.js?v=my1sxcsu';
+import * as Store from '../store.js?v=my1sxcsu';
+import * as Journey from '../journey.js?v=my1sxcsu';
+import * as Account from '../account.js?v=my1sxcsu';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my1sxcsu';
+import { anim, setAnimations } from './fx.js?v=my1sxcsu';
+import { musicCtl } from './music.js?v=my1sxcsu';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my1sxcsu';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my1sxcsu';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
