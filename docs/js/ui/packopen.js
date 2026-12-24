@@ -1,9 +1,9 @@
 // Pack opening: pick a set, open packs, flip cards, celebrate the rare ones. Pulls go to your collection.
-import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=my104ku8';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my104ku8';
-import { CONFIG } from '../config.js?v=my104ku8';
-import * as Journey from '../journey.js?v=my104ku8';
-import { PRODUCTS, TIER, RARITY_NAME, openPack, loadCollection, addPulls, ownedById } from '../packs.js?v=my104ku8';
+import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=my10hp29';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my10hp29';
+import { CONFIG } from '../config.js?v=my10hp29';
+import * as Journey from '../journey.js?v=my10hp29';
+import { PRODUCTS, TIER, RARITY_NAME, openPack, loadCollection, addPulls, ownedById } from '../packs.js?v=my10hp29';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

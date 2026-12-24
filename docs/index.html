@@ -188,6 +188,57 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #info .iacts button:disabled{opacity:.5;cursor:default}
 #info .iacts button:focus-visible{outline:3px solid #7653bd;outline-offset:3px}
 #info .inote{color:#b4580e!important;font-weight:800}
+
+/* deck editor: preview · deck as cards · browser */
+#builder .bbody{grid-template-columns:clamp(230px,18vw,300px) minmax(0,1fr) clamp(380px,31vw,540px);gap:14px}
+#builder .bpreview,#builder .deckview,#builder .browse{background:rgba(255,250,242,.92);border-radius:22px;box-shadow:0 0 0 4px rgba(255,255,255,.7),0 10px 30px rgba(59,42,85,.12);min-height:0}
+#builder .bpreview{padding:16px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#builder .bpreview img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:14px;box-shadow:0 0 0 4px #fff,0 8px 20px rgba(59,42,85,.22);background:#efe7fb}
+#builder .bpreview img.wide{aspect-ratio:7/5}
+#builder .bpreview h3{margin:6px 0 0;font:800 21px/1.15 'Baloo 2',Nunito,sans-serif;color:var(--ink)}
+#builder .bpreview .meta{font:700 12px/1.4 Nunito,sans-serif;color:var(--ink2)}
+#builder .bpreview .txt{font:700 14px/1.45 Nunito,sans-serif;color:var(--ink);white-space:pre-line}
+#builder .bpreview .warnp{font:800 12px/1.4 Nunito,sans-serif;color:#b4580e}
+#builder .bpreview .pacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+#builder .bpreview .pacts button{font-size:14px!important;padding:7px 14px!important}
+#builder .bpreview .incount{font:800 13px Nunito,sans-serif;color:var(--lav2)}
+#builder .deckview{display:flex;flex-direction:column;padding:14px 16px 12px}
+#builder .dvtop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#builder .dvtop .bstat{margin:0}
+#builder .dvtop .dtools{margin:0}
+#builder .dvbody{flex:1;min-height:0;overflow:auto;padding:10px 6px 6px 2px}
+#builder .dcards{grid-auto-rows:max-content}
+#builder .dvsec{margin-bottom:14px}
+#builder .dvsec h4{margin:0 0 8px;font:800 15px 'Baloo 2',Nunito,sans-serif;color:var(--ink);display:flex;gap:8px;align-items:baseline}
+#builder .dvsec h4 small{font:800 12px Nunito,sans-serif}
+#builder .dvhead{display:flex;gap:18px;flex-wrap:wrap}
+#builder .dcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px 6px}
+#builder .dcards.fixed{display:flex;gap:6px}
+#builder .dcards.fixed .dc{width:66px}
+#builder .dc{all:unset;position:relative;cursor:var(--hand);display:block;border-radius:6px;transition:transform .15s}
+#builder .dc img{display:block;width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:6px;box-shadow:0 2px 6px rgba(59,42,85,.25);background:#efe7fb}
+#builder .dc:hover{transform:translateY(-3px)}
+#builder .dc:focus-visible{outline:3px solid var(--lav2);outline-offset:2px}
+#builder .dc .x{position:absolute;right:-5px;top:-5px;background:linear-gradient(135deg,#ff8fbf,#e86aa6);color:#fff;font:800 12px/1 'Baloo 2',Nunito,sans-serif;padding:4px 6px;border-radius:99px;box-shadow:0 2px 0 #c74f8a}
+#builder .dc.slot{display:grid;place-items:center;aspect-ratio:5/7;border-radius:6px;background:repeating-linear-gradient(45deg,#faf5ff,#faf5ff 6px,#f2e9fc 6px,#f2e9fc 12px);box-shadow:inset 0 0 0 2px #eadff7;cursor:default;font:800 11px Nunito,sans-serif;color:var(--ink2);text-align:center;padding:4px}
+#builder .dc.slot:hover{transform:none}
+#builder .dvbar{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;border-top:2px dashed #eadff7;padding-top:10px}
+#builder .dvbar .curve{width:220px;height:58px;margin:0}
+#builder .dvbar .counts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#builder .dvbar .counts span{font:800 12px Nunito,sans-serif;padding:5px 10px;border-radius:99px;background:#f1e6ff;color:var(--lav2)}
+#builder .dvbar .fix{flex:1 1 100%;font:800 12px/1.4 Nunito,sans-serif;color:#b4580e;margin:0}
+#builder .dvbar .fix.ok{color:#2f8a52}
+#builder .browse{display:flex;flex-direction:column;padding:14px}
+#builder .browse .filters select{flex:1 1 30%}
+#builder .browse .ftypes{margin-top:8px;align-self:stretch;border-radius:18px}
+#builder .browse .ftypes button{padding:5px 10px;font-size:13px}
+#builder .browse #grid{flex:1;min-height:0;overflow:auto;grid-auto-rows:max-content;align-content:start;margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px 8px;padding:6px 6px 10px 2px}
+#builder .browse .tile .nm{font-size:12px}
+#builder .browse .tile .info{width:22px;height:22px;font-size:13px;line-height:22px;bottom:26px}
+#builder .browse .tile .own{bottom:26px}
+#builder .browse .frow{margin-top:8px}
+@media (max-width:1100px){#builder .bbody{grid-template-columns:minmax(0,1fr) 360px}#builder .bpreview{display:none}}
+@media (max-width:820px){#builder .bbody{grid-template-columns:1fr;overflow:auto}#builder .deckview{order:2}#builder .browse #grid{max-height:60vh}}
 #cardModal{background:rgba(59,42,85,.4);backdrop-filter:blur(3px)}
 #cardModal .sheet{background:#fffaf2;color:#3b2a55;border:0;border-radius:24px;box-shadow:0 0 0 5px #fff,0 24px 60px rgba(20,10,40,.4)}
 #cardModal .sheet h2{font-family:'Baloo 2',Nunito,sans-serif;color:#3b2a55}
@@ -936,8 +987,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my104ku8"></script>
-<script src="assets/loading/ponies.js?v=my104ku8"></script>
+<script src="assets/menu/backgrounds.js?v=my10hp29"></script>
+<script src="assets/loading/ponies.js?v=my10hp29"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1160,6 +1211,14 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
     </div>
   </header>
   <div class="bbody">
+    <aside class="bpreview" id="bPreview" aria-live="polite"></aside>
+    <section class="deckview" aria-label="Your deck">
+      <div class="dvtop"><div class="bstat" id="bStat"></div><div class="dtools"><button id="bCopy" class="alt">Copy code</button><button id="bImport" class="alt">Import</button><button id="bDelete" class="alt danger">Delete</button></div></div>
+      <button id="deckSum" class="sum"></button>
+      <div id="deckList" class="dvbody"></div>
+      <div class="dvbar" id="dvBar"></div>
+      <div id="bSaved" hidden></div>
+    </section>
     <section class="browse">
       <div class="filters">
         <div class="fsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="fText" type="search" placeholder="Search name, text or keyword" aria-label="Search cards" autocomplete="off"></div>
@@ -1167,23 +1226,16 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
         <select id="fCost" aria-label="Cost"><option value="">Any cost</option><option value="0">Cost 0</option><option value="1">Cost 1</option><option value="2">Cost 2</option><option value="3">Cost 3</option><option value="4">Cost 4</option><option value="5">Cost 5+</option></select>
         <select id="fOwned" aria-label="Collection filter"><option value="">All cards</option><option value="real">Only my real cards</option><option value="packs">Only cards from my packs</option><option value="either">Real or from packs</option></select>
       </div>
+      <div class="ftypes" id="fTypeChips" role="group" aria-label="Card type"></div>
+      <select id="fType" aria-label="Card type" hidden></select>
       <div class="frow">
-        <div class="ftypes" id="fTypeChips" role="group" aria-label="Card type"></div>
-        <select id="fType" aria-label="Card type" hidden></select>
         <label class="fchip"><input type="checkbox" id="fScripted"><span>Fully scripted only</span></label>
         <label class="fchip"><input type="checkbox" id="fUpcoming"><span>Upcoming sets</span></label>
+        <label class="fchip"><input type="checkbox" id="fDetails"><span>Click shows details</span></label>
         <span id="gridCount" class="gcount"></span>
       </div>
-      <p class="hint"><span class="hover-only">Click a card to add it, right-click to remove it, or press <b>i</b> for details.</span><span class="touch-only">Tap a card to add it; tap <b>i</b> for details.</span> A <b>!</b> means some of its effects aren't scripted yet. <label class="fchip sm"><input type="checkbox" id="fDetails"><span>Clicking shows details</span></label></p>
       <div id="grid"></div>
     </section>
-    <aside class="deck">
-      <div class="bstat" id="bStat" aria-live="polite"></div>
-      <button id="deckSum" class="sum"></button>
-      <div id="deckList"></div>
-      <div class="dtools"><button id="bCopy" class="alt">Copy deck code</button><button id="bImport" class="alt">Import</button><button id="bDelete" class="alt danger">Delete</button></div>
-      <div class="dsaved"><h3>Switch deck</h3><div id="bSaved" class="chips"></div></div>
-    </aside>
   </div>
 </div>
 <div id="cardModal" hidden></div>
@@ -1212,7 +1264,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my104ku8"></script>
+<script type="module" src="js/main.js?v=my10hp29"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

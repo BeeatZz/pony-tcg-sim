@@ -1,8 +1,8 @@
 // Optional account so a collection follows the player between devices.
 // Guest play needs nothing: everything stays in this browser. Signing in (Google, email, or a guest
 // account) copies the save to Firebase, where database rules let each player reach only their own data.
-import { CONFIG } from './config.js?v=my104ku8';
-import * as Store from './store.js?v=my104ku8';
+import { CONFIG } from './config.js?v=my10hp29';
+import * as Store from './store.js?v=my10hp29';
 
 const listeners = [];
 let fb = null, user = null, saving = null, lastPushed = '';

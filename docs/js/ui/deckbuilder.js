@@ -1,10 +1,10 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { CONFIG } from '../config.js?v=my104ku8';
-import { faceCanvas, bodyText } from './cardart.js?v=my104ku8';
-import { scriptStatus } from '../engine/engine.js?v=my104ku8';
-import * as Journey from '../journey.js?v=my104ku8';
-import * as Decks from '../decks.js?v=my104ku8';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my104ku8';
+import { CONFIG } from '../config.js?v=my10hp29';
+import { faceCanvas, bodyText } from './cardart.js?v=my10hp29';
+import { scriptStatus } from '../engine/engine.js?v=my10hp29';
+import * as Journey from '../journey.js?v=my10hp29';
+import * as Decks from '../decks.js?v=my10hp29';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my10hp29';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,6 +26,11 @@ export function initDeckBuilder(opts) {
   $('grid').addEventListener('click', onGridClick);
   $('grid').addEventListener('contextmenu', e => { const t = e.target.closest('[data-id]'); if (t) { e.preventDefault(); removeCard(t.dataset.id); } });
   $('deckList').addEventListener('click', onListClick);
+  $('deckList').addEventListener('contextmenu', e => { const t = e.target.closest('[data-card]'); if (t) { e.preventDefault(); addCard(t.dataset.card); preview(t.dataset.card); } });
+  const hov = e => { const t = e.target.closest('[data-card],.tile[data-id]'); if (t) preview(t.dataset.card || t.dataset.id); };
+  $('deckList').addEventListener('mouseover', hov); $('grid').addEventListener('mouseover', hov);
+  $('deckList').addEventListener('focusin', hov); $('grid').addEventListener('focusin', hov);
+  $('bPreview').addEventListener('click', e => { const a = e.target.closest('[data-padd]'), r = e.target.closest('[data-prem]'); if (a) { addCard(a.dataset.padd); preview(a.dataset.padd); } if (r) { removeCard(r.dataset.prem); preview(r.dataset.prem); } });
   $('dName').addEventListener('input', () => { deck.name = $('dName').value.slice(0, 60); });
   $('bSave').onclick = save; $('bCopy').onclick = copyCode; $('bImport').onclick = importCode; $('bPlay').onclick = play;
   $('bNew').onclick = () => openDeck(Decks.blankDeck()); $('bDelete').onclick = del; $('bClose').onclick = () => onClose();
@@ -122,7 +127,7 @@ function updateCounts() {
 
 function onGridClick(e) {
   const t = e.target.closest('[data-id]'); if (!t) return;
-  if (e.target.closest('.info') || $('fDetails').checked) showCard(t.dataset.id); else addCard(t.dataset.id);
+  if (e.target.closest('.info') || $('fDetails').checked) showCard(t.dataset.id); else { addCard(t.dataset.id); preview(t.dataset.id); }
 }
 
 function addCard(id) {
@@ -162,33 +167,54 @@ function removeCard(id) {
   renderDeck(); updateCounts();
 }
 
-/* ---------- deck panel ---------- */
+/* ---------- deck panel: the deck shown as cards ---------- */
+const cardImg = (c, cls = '') => `<img alt="${esc(c.name)}" data-fb="${esc(c.id)}" decoding="async" class="${cls}" src="${esc(thumbOf(c))}">`;
 function renderDeck() {
   const main = Decks.count(deck.main), sc = Decks.count(deck.scenes);
   const problems = Decks.validate(deck, db);
-  const row = (id, n) => { const c = db.get(id); return `<li><button class="mini" data-dec="${esc(id)}" aria-label="Remove one">−</button><span class="q">${n}</span><span class="nm" data-info="${esc(id)}">${esc(c ? c.name : id)}</span><span class="muted id">${esc(id)}</span>${c && c.cost != null ? `<span class="cost">${c.cost}</span>` : ''}<button class="mini" data-inc="${esc(id)}" aria-label="Add one">+</button></li>`; };
-  const mainSorted = [...deck.main].sort((a, b) => { const A = db.get(a.id) || {}, B = db.get(b.id) || {}; return (TYPE_ORDER[A.type] ?? 9) - (TYPE_ORDER[B.type] ?? 9) || (A.cost ?? 0) - (B.cost ?? 0) || String(A.name).localeCompare(B.name); });
+  const mainSorted = [...deck.main].sort((a, b) => { const A = db.get(a.id) || {}, B = db.get(b.id) || {}; return (TYPE_ORDER[A.type] ?? 9) - (TYPE_ORDER[B.type] ?? 9) || (A.cost ?? 0) - (B.cost ?? 0) || String(A.name).localeCompare(B.name) || String(a.id).localeCompare(b.id); });
   const mc = deck.mainCharacter && db.get(deck.mainCharacter), st = deck.story.map(id => db.get(id)).filter(Boolean);
-  const curve = [0, 0, 0, 0, 0, 0, 0];
-  for (const { id, count } of deck.main) { const c = db.get(id); if (c) curve[Math.min(6, c.cost ?? 0)] += count; }
+  const curve = [0, 0, 0, 0, 0, 0, 0], byType = { character: 0, event: 0, item: 0 };
+  for (const { id, count } of deck.main) { const c = db.get(id); if (c) { curve[Math.min(6, c.cost ?? 0)] += count; byType[c.type] = (byType[c.type] || 0) + count; } }
   const peak = Math.max(1, ...curve);
-  const GRP = { character: 'Characters', event: 'Events', item: 'Items' };
-  let lastT = null;
-  const mainRows = mainSorted.map(x => { const t = (db.get(x.id) || {}).type; const h = t !== lastT ? `<li class="grp">${GRP[t] || 'Other'} · ${deck.main.filter(y => (db.get(y.id) || {}).type === t).reduce((a, y) => a + y.count, 0)}</li>` : ''; lastT = t; return h + row(x.id, x.count); }).join('');
+  const one = (c, extra = '') => `<button class="dc" data-card="${esc(c.id)}" aria-label="${esc(c.name)} ${esc(c.id)}, click to remove">${cardImg(c)}${extra}</button>`;
+  // each copy of a main deck card is shown on its own, like a laid-out deck
+  const mainCards = mainSorted.flatMap(x => { const c = db.get(x.id); return c ? Array.from({ length: x.count }, () => one(c)) : []; }).join('');
+  const sceneCards = deck.scenes.map(x => { const c = db.get(x.id); return c ? one(c, `<span class="x">×${x.count}</span>`) : ''; }).join('');
   $('deckList').innerHTML = `
-    <section><h3>Leader</h3>${mc ? `<div class="lead"><img alt="${esc(mc.name)}" data-info="${esc(mc.id)}" src="${esc(thumbOf(mc))}"><span class="t"><b data-info="${esc(mc.id)}">${esc(mc.name)}</b><small>${esc(mc.id)} · Main Character</small></span></div>` : '<p class="empty">Pick <b>Leaders</b> above and click one to lead this deck.</p>'}</section>
-    <section><h3>Story</h3>${st.length ? `<div class="lead"><img alt="${esc(st[0].title)}" data-info="${esc(st[0].id)}" src="${esc(thumbOf(st[0]))}"><span class="t"><b data-info="${esc(st[0].id)}">${esc(st[0].title)}</b><span class="stages">${st.map(c => `<span title="${esc(c.subtitle || c.name)}">${esc(c.stage)}</span>`).join('')}</span></span></div>` : '<p class="empty">Click any <b>Story</b> card to use its whole four-part story.</p>'}</section>
-    <section><h3>Main deck <span class="${main === 50 ? 'ok' : 'bad'}">${main}/50</span></h3>
-      <div class="curve" aria-label="Cost curve">${curve.map((n, i) => `<div><span style="height:${Math.round((n / peak) * 100)}%"></span><b>${i === 6 ? '6+' : i}</b><small>${n}</small></div>`).join('')}</div>
-      <ul>${mainRows || '<li class="empty">Click Characters, Events and Items to add them.</li>'}</ul></section>
-    <section><h3>Scene deck <span class="${sc === 15 ? 'ok' : 'bad'}">${sc}/15</span></h3><ul>${deck.scenes.map(x => row(x.id, x.count)).join('') || '<li class="empty">Click Scenes to add them.</li>'}</ul></section>
-    ${shortage(deck)}
-    <section class="problems">${problems.length ? `<h3>To fix</h3><ul>${problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '<p class="ok">This deck is legal and ready to play.</p>'}</section>`;
-  $('deckSum').innerHTML = `<b>${esc(deck.name)}</b> <span class="${main === 50 ? 'ok' : 'bad'}">Main ${main}/50</span> <span class="${sc === 15 ? 'ok' : 'bad'}">Scenes ${sc}/15</span> <span class="${mc ? 'ok' : 'bad'}">MC ${mc ? '✓' : '–'}</span> <span class="${st.length === 4 ? 'ok' : 'bad'}">Story ${st.length === 4 ? '✓' : '–'}</span>`;
-  for (const im of $('deckList').querySelectorAll('.lead img')) im.onerror = () => { im.onerror = null; im.src = faceCanvas(db.get(im.dataset.info)).toDataURL('image/webp', 0.8); };
+    <div class="dvhead">
+      <div class="dvsec"><h4>Leader</h4><div class="dcards fixed">${mc ? one(mc) : '<span class="dc slot">Pick a Leader</span>'}</div></div>
+      <div class="dvsec"><h4>Story ${st.length ? `<small class="muted">${esc(st[0].title)}</small>` : ''}</h4><div class="dcards fixed">${st.length ? st.map(c => one(c)).join('') : ['I', 'II', 'III', 'IV'].map(r => `<span class="dc slot">${r}</span>`).join('')}</div></div>
+    </div>
+    <div class="dvsec"><h4>Main deck <small class="${main === 50 ? 'ok' : 'bad'}">${main}/50</small></h4><div class="dcards">${mainCards || '<span class="dc slot">Click cards on the right to add them</span>'}</div></div>
+    <div class="dvsec"><h4>Scene deck <small class="${sc === 15 ? 'ok' : 'bad'}">${sc}/15</small></h4><div class="dcards">${sceneCards || '<span class="dc slot">Add 15 Scenes</span>'}</div></div>
+    ${shortage(deck)}`;
+  for (const im of $('deckList').querySelectorAll('img[data-fb]')) im.onerror = () => { im.onerror = null; im.src = faceCanvas(db.get(im.dataset.fb)).toDataURL('image/webp', 0.8); };
+  $('dvBar').innerHTML = `<div class="curve" aria-label="Cost curve">${curve.map((n, i) => `<div><span style="height:${Math.round((n / peak) * 100)}%"></span><b>${i === 6 ? '6+' : i}</b><small>${n}</small></div>`).join('')}</div>
+    <div class="counts"><span>Characters ${byType.character}</span><span>Events ${byType.event}</span><span>Items ${byType.item}</span></div>
+    <p class="fix ${problems.length ? '' : 'ok'}">${problems.length ? esc(problems[0]) + (problems.length > 1 ? ` (and ${problems.length - 1} more)` : '') : 'This deck is legal and ready to play.'}</p>`;
+  $('deckSum').innerHTML = `<b>${esc(deck.name)}</b> <span class="${main === 50 ? 'ok' : 'bad'}">Main ${main}/50</span> <span class="${sc === 15 ? 'ok' : 'bad'}">Scenes ${sc}/15</span>`;
   $('bStat').innerHTML = `<span class="${main === 50 ? 'ok' : ''}">Main ${main}/50</span><span class="${sc === 15 ? 'ok' : ''}">Scenes ${sc}/15</span><span class="${mc ? 'ok' : ''}">Leader ${mc ? '✓' : '–'}</span><span class="${st.length === 4 ? 'ok' : ''}">Story ${st.length === 4 ? '✓' : '–'}</span>`;
   $('bPlay').disabled = problems.length > 0;
   $('bPlay').title = problems.length ? problems[0] : 'Play with this deck';
+  if (!previewId || !db.get(previewId)) preview(deck.mainCharacter || (deck.main[0] || {}).id); else preview(previewId);
+}
+
+// The big card on the left: whatever the pointer is over, or the leader
+let previewId = null;
+function preview(id) {
+  const c = id && db.get(id), el = $('bPreview'); if (!el) return;
+  previewId = id || null;
+  if (!c) { el.innerHTML = '<p class="muted">Hover a card to see it here.</p>'; return; }
+  const n = inDeck(id), wide = c.type === 'story';
+  el.innerHTML = `<img alt="${esc(c.name)}" class="${wide ? 'wide' : ''}" src="${esc((CONFIG.useCardImages && c.img) || thumbOf(c))}">
+    <h3>${esc(c.title || c.name)}</h3>
+    <div class="meta">${esc(c.id)} · ${esc(c.type === 'main-character' ? 'Leader' : c.type)}${c.cost != null ? ' · cost ' + c.cost : ''}${c.insp != null ? ' · Inspiration ' + c.insp : ''}${(c.kw || []).length ? ' · ' + esc(c.kw.join(', ')) : ''}</div>
+    <div class="txt">${esc(bodyText(c) || 'No ability.')}</div>
+    ${scripted(c) ? '' : `<div class="warnp">Some of this card's effects aren't scripted yet.</div>`}
+    <div class="incount">${n ? `In this deck: ${['main-character', 'story'].includes(c.type) ? 'yes' : '×' + n}` : 'Not in this deck'}</div>
+    <div class="pacts"><button class="go" data-padd="${esc(id)}">Add</button><button class="alt" data-prem="${esc(id)}" ${n ? '' : 'disabled'}>Remove one</button></div>`;
+  const im = el.querySelector('img'); im.onerror = () => { im.onerror = null; im.src = faceCanvas(c).toDataURL(); };
 }
 
 // Which cards the deck needs more real copies of (information only)
@@ -204,6 +230,7 @@ function shortage(dk) {
 }
 
 function onListClick(e) {
+  const dc = e.target.closest('[data-card]'); if (dc) { removeCard(dc.dataset.card); preview(dc.dataset.card); return; }
   const b = e.target.closest('button,[data-info]'); if (!b) return;
   if (b.dataset.dec) removeCard(b.dataset.dec);
   else if (b.dataset.inc) addCard(b.dataset.inc);
