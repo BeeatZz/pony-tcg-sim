@@ -74,6 +74,128 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #home .dlerr{margin:0;min-height:1.2em;font:800 14px/1.4 Nunito,sans-serif;color:#c0392b}
 #home .dlerr.ok{color:#2f8a52}
 #home .dlimprow{display:flex;justify-content:flex-end}
+
+/* ---------- deck editor (cream, like the menus) ---------- */
+#builder{background:#f3ecfb url("assets/menu/meadow.webp") center/cover;color:#3b2a55;font-family:Nunito,system-ui,sans-serif;--ink:#3b2a55;--ink2:#6a5a86;--lav:#8e6ccf;--lav2:#7653bd}
+#builder::before{content:"";position:absolute;inset:0;background:rgba(250,245,255,.72);backdrop-filter:blur(10px);pointer-events:none}
+#builder>*{position:relative}
+#builder .bhead{gap:14px;padding:14px 20px 12px;border:0;align-items:center}
+#builder .bback{all:unset;cursor:var(--hand);display:inline-flex;align-items:center;gap:4px;font:800 19px 'Baloo 2',Nunito,sans-serif;color:var(--ink2);padding:4px 12px 4px 4px;border-radius:99px;transition:transform .15s,color .15s}
+#builder .bback svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#builder .bback:hover{transform:translateX(-4px);color:var(--ink)}
+#builder .bback:focus-visible{outline:3px solid var(--lav2);outline-offset:3px}
+#builder .bname{position:relative;flex:1 1 220px;min-width:180px;display:flex;align-items:center}
+#builder .bname input{all:unset;width:100%;font:800 clamp(24px,2.4vw,34px)/1.15 'Baloo 2',Nunito,sans-serif;color:var(--ink);padding:2px 34px 2px 10px;border-radius:12px;transition:background .15s;text-overflow:ellipsis}
+#builder .bname input:hover{background:rgba(255,255,255,.6)}
+#builder .bname input:focus{background:#fff;box-shadow:0 0 0 3px #d9c8f5}
+#builder .bname svg{position:absolute;right:8px;width:20px;height:20px;fill:none;stroke:var(--ink2);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;opacity:.6}
+#builder .bstat{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+#builder .bstat span{font:800 13px/1 Nunito,sans-serif;padding:7px 11px;border-radius:99px;background:#fff;box-shadow:0 2px 0 #e6d8c4;color:#b4580e;white-space:nowrap}
+#builder .bstat span.ok{color:#2f8a52}
+#builder .bacts{display:flex;gap:8px;align-items:center}
+#builder .bacts select{width:150px;flex:none;text-overflow:ellipsis;overflow:hidden}
+#builder button.alt,#builder button.go,#builder .bacts select{all:unset;cursor:var(--hand);font:800 16px 'Baloo 2',Nunito,sans-serif;padding:8px 18px;border-radius:99px;transition:transform .15s;white-space:nowrap;min-height:auto}
+#builder button.alt,#builder .bacts select{color:var(--ink);background:#fff;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
+#builder button.go{color:#fff;background:linear-gradient(135deg,#ff8fbf,#e86aa6);box-shadow:0 4px 0 #c74f8a}
+#builder button.alt:hover,#builder button.go:hover{transform:translateY(-2px)}
+#builder button.alt:active,#builder button.go:active{transform:translateY(2px)}
+#builder button:disabled{opacity:.5;cursor:default;transform:none}
+#builder button.danger:hover{color:#c0392b}
+#builder button:focus-visible,#builder select:focus-visible{outline:3px solid var(--lav2);outline-offset:3px}
+#builder .bacts select{padding-right:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%236a5a86' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") right 9px center/16px no-repeat}
+#builder .bbody{grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:0 20px 18px}
+#builder .browse{background:rgba(255,250,242,.9);border-radius:24px;padding:16px 18px;box-shadow:0 0 0 4px rgba(255,255,255,.7),0 10px 30px rgba(59,42,85,.12)}
+#builder .filters{gap:8px}
+#builder .fsearch{flex:1 1 260px;display:flex;align-items:center;gap:6px;background:#fff;border-radius:99px;padding:0 14px;box-shadow:inset 0 0 0 2px #eadff7}
+#builder .fsearch:focus-within{box-shadow:inset 0 0 0 2px #b48cf0}
+#builder .fsearch svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ink2);stroke-width:2.4;stroke-linecap:round}
+#builder .fsearch input{all:unset;flex:1;font:700 15px Nunito,sans-serif;color:var(--ink);padding:10px 0}
+#builder .filters select{all:unset;cursor:var(--hand);font:800 14px Nunito,sans-serif;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%236a5a86' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") right 10px center/15px no-repeat;padding:10px 32px 10px 14px;border-radius:99px;box-shadow:inset 0 0 0 2px #eadff7;min-height:auto}
+#builder .frow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+#builder .ftypes{display:flex;flex-wrap:wrap;gap:4px;background:#fff;border-radius:99px;padding:4px;box-shadow:inset 0 0 0 2px #eadff7}
+#builder .ftypes button{all:unset;cursor:var(--hand);font:800 14px Nunito,sans-serif;color:var(--ink2);padding:6px 12px;border-radius:99px;transition:background .15s,color .15s}
+#builder .ftypes button:hover{color:var(--ink);background:#f6efff}
+#builder .ftypes button[aria-pressed=true]{color:#fff;background:linear-gradient(135deg,#b48cf0,#8e6ccf)}
+#builder .ftypes button:focus-visible{outline:3px solid var(--lav2);outline-offset:2px}
+#builder .fchip{display:inline-flex;align-items:center;cursor:var(--hand);font:800 13px Nunito,sans-serif;color:var(--ink2)}
+#builder .fchip input{position:absolute;opacity:0;pointer-events:none}
+#builder .fchip span{padding:7px 12px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 2px #eadff7;transition:background .15s,color .15s}
+#builder .fchip input:checked+span{background:#f1e6ff;color:var(--lav2);box-shadow:inset 0 0 0 2px #b48cf0}
+#builder .fchip input:focus-visible+span{outline:3px solid var(--lav2);outline-offset:2px}
+#builder .fchip.sm span{padding:4px 10px;font-size:12px}
+#builder .gcount{margin-left:auto;font:800 13px Nunito,sans-serif;color:var(--ink2)}
+#builder .hint{font:700 13px/1.5 Nunito,sans-serif;color:var(--ink2);margin:10px 0 12px}
+#builder #grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:14px 12px}
+#builder .tile{background:none;border:0;border-radius:12px;color:var(--ink);cursor:var(--hand);transition:transform .18s cubic-bezier(.3,1.4,.5,1);contain-intrinsic-size:128px 210px}
+#builder .tile .art{border-radius:10px;background:#efe7fb;box-shadow:0 3px 10px rgba(59,42,85,.18)}
+#builder .tile:hover{transform:translateY(-4px)}
+#builder .tile:focus-visible{outline:3px solid var(--lav2);outline-offset:3px}
+#builder .tile .nm{font:800 13px 'Baloo 2',Nunito,sans-serif;padding:5px 2px 0;color:var(--ink)}
+#builder .tile.picked .art{box-shadow:0 0 0 3px #fff,0 0 0 6px #ff8fbf,0 3px 10px rgba(59,42,85,.18)}
+#builder .tile .cnt{top:-6px;right:-6px;background:linear-gradient(135deg,#ff8fbf,#e86aa6);color:#fff;font:800 14px/1 'Baloo 2',Nunito,sans-serif;padding:6px 9px;box-shadow:0 2px 0 #c74f8a;z-index:1}
+#builder .tile .warn{background:#ffe3c2;color:#b4580e;box-shadow:0 1px 0 rgba(0,0,0,.1)}
+#builder .tile .info{position:absolute;right:6px;top:calc(var(--h, 0px) + 6px);width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.95);color:var(--lav2);font:800 15px/26px 'Baloo 2',Nunito,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(59,42,85,.25);opacity:0;transition:opacity .15s,transform .15s;bottom:auto}
+#builder .tile .info{top:auto;bottom:30px}
+#builder .tile:hover .info,#builder .tile:focus-visible .info{opacity:1}
+#builder .tile .info:hover{transform:scale(1.12)}
+@media (hover:none){#builder .tile .info{opacity:1}}
+#builder .tile .own{background:rgba(255,255,255,.95);color:#2f8a52;bottom:30px;left:6px;right:auto}
+#builder .deck{background:rgba(255,250,242,.94);border:0;border-radius:24px;padding:16px 18px;box-shadow:0 0 0 4px rgba(255,255,255,.7),0 10px 30px rgba(59,42,85,.12)}
+#builder .deck h3{font:800 18px 'Baloo 2',Nunito,sans-serif;color:var(--ink);margin:16px 0 8px;align-items:baseline}
+#builder .deck section:first-child h3{margin-top:0}
+#builder .deck h3 .ok,#builder .deck h3 .bad{font:800 14px Nunito,sans-serif}
+#builder .ok{color:#2f8a52}#builder .bad{color:#b4580e}
+#builder .lead{display:flex;gap:12px;align-items:center}
+#builder .lead img{width:62px;aspect-ratio:5/7;object-fit:cover;border-radius:8px;box-shadow:0 0 0 3px #fff,0 3px 8px rgba(59,42,85,.2);cursor:var(--hand)}
+#builder .lead .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+#builder .lead .t b{font:800 17px/1.2 'Baloo 2',Nunito,sans-serif;cursor:var(--hand)}
+#builder .lead .t small{font:700 12px Nunito,sans-serif;color:var(--ink2)}
+#builder .stages{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+#builder .stages span{font:800 11px/1 Nunito,sans-serif;padding:4px 7px;border-radius:99px;background:#f1e6ff;color:var(--lav2)}
+#builder .empty{font:700 13px/1.4 Nunito,sans-serif;color:var(--ink2);background:repeating-linear-gradient(45deg,#faf5ff,#faf5ff 8px,#f4ecfd 8px,#f4ecfd 16px);border-radius:12px;padding:10px 12px;margin:0}
+#builder .curve{height:74px;gap:6px}
+#builder .curve span{background:linear-gradient(180deg,#ffb2d3,#b48cf0);border-radius:6px 6px 2px 2px;width:76%}
+#builder .curve b{font:800 12px Nunito,sans-serif;color:var(--ink)}
+#builder .curve small{font:700 11px Nunito,sans-serif;color:var(--ink2);opacity:1}
+#builder .deck .grp{font:800 12px Nunito,sans-serif;color:var(--ink2);margin:10px 0 2px;letter-spacing:.02em}
+#builder .deck li{border-bottom:1px solid #f0e7f8;padding:4px 0;font-size:14px;gap:8px}
+#builder .deck li .nm{text-decoration:none;font-weight:800;color:var(--ink)}
+#builder .deck li .nm:hover{color:var(--lav2)}
+#builder .deck li .id{font:700 11px Nunito,sans-serif;color:var(--ink2)}
+#builder .deck .q{font:800 15px 'Baloo 2',Nunito,sans-serif;color:var(--lav2);width:20px}
+#builder .deck .cost{background:linear-gradient(135deg,#ff8fbf,#e86aa6);color:#fff;font:800 12px/18px Nunito,sans-serif;min-width:18px;height:18px;padding:0;text-align:center;border-radius:50%}
+#builder .mini{all:unset;cursor:var(--hand);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink);font:800 16px/1 Nunito,sans-serif;box-shadow:inset 0 0 0 2px #eadff7;flex:none}
+#builder .mini:hover{background:#f6efff}
+#builder .problems ul{margin-top:4px}
+#builder .problems li{font:700 13px/1.4 Nunito,sans-serif;color:#b4580e;border:0;padding:2px 0}
+#builder .problems p.ok{font:800 14px Nunito,sans-serif;background:#e9f8ee;border-radius:12px;padding:10px 12px;margin:10px 0 0}
+#builder .dtools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#builder .dtools button{font-size:14px!important;padding:7px 14px!important}
+#builder .dsaved h3{font-size:15px}
+#builder .chip{all:unset;cursor:var(--hand);font:800 13px Nunito,sans-serif;color:var(--ink2);background:#fff;padding:6px 12px;border-radius:99px;box-shadow:inset 0 0 0 2px #eadff7;min-height:auto}
+#builder .chip.on{color:#fff;background:linear-gradient(135deg,#b48cf0,#8e6ccf);box-shadow:none}
+#builder .muted{color:var(--ink2)}
+@media (max-width:820px){
+  #builder .bbody{grid-template-columns:1fr;padding:0 10px 10px}
+  #builder .deck{background:#fffaf2;border-radius:22px 22px 0 0;box-shadow:0 -6px 20px rgba(59,42,85,.18)}
+  #builder .sum{color:var(--ink);font:800 13px Nunito,sans-serif}
+  #builder .bhead{padding:10px}
+}
+#info .iacts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#info .iacts button{all:unset;cursor:var(--hand);font:800 16px 'Baloo 2',Nunito,sans-serif;padding:9px 20px;border-radius:99px}
+#info .iacts .go{color:#fff;background:linear-gradient(135deg,#ff8fbf,#e86aa6);box-shadow:0 4px 0 #c74f8a}
+#info .iacts .alt{color:#3b2a55;background:#fff;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
+#info .iacts button:disabled{opacity:.5;cursor:default}
+#info .iacts button:focus-visible{outline:3px solid #7653bd;outline-offset:3px}
+#info .inote{color:#b4580e!important;font-weight:800}
+#cardModal{background:rgba(59,42,85,.4);backdrop-filter:blur(3px)}
+#cardModal .sheet{background:#fffaf2;color:#3b2a55;border:0;border-radius:24px;box-shadow:0 0 0 5px #fff,0 24px 60px rgba(20,10,40,.4)}
+#cardModal .sheet h2{font-family:'Baloo 2',Nunito,sans-serif;color:#3b2a55}
+#cardModal textarea{background:#fff;color:#3b2a55;border:2px solid #eadff7;border-radius:14px}
+#cardModal .sheet button{border-radius:99px;font:800 16px 'Baloo 2',Nunito,sans-serif}
+#cardModal .sheet button.alt{background:#fff;color:#3b2a55;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
+#cardModal .sheet button.go{background:linear-gradient(135deg,#ff8fbf,#e86aa6);color:#fff;box-shadow:0 4px 0 #c74f8a}
+#cardModal .bad{color:#c0392b}
 /* ---------- results window ---------- */
 #over .sheet.result{display:flex;align-items:center;gap:clamp(20px,3vw,40px);width:min(860px,94vw);max-width:none;padding:clamp(20px,3vw,34px);border-radius:30px;
   background:#fffaf2;color:#3b2a55;box-shadow:0 0 0 5px #fff,0 24px 60px rgba(20,10,40,.45);animation:resIn .45s cubic-bezier(.34,1.56,.64,1)}
@@ -814,8 +936,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my0zxtz6"></script>
-<script src="assets/loading/ponies.js?v=my0zxtz6"></script>
+<script src="assets/menu/backgrounds.js?v=my104ku8"></script>
+<script src="assets/loading/ponies.js?v=my104ku8"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1030,31 +1152,37 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 </div>
 <div id="builder" hidden>
   <header class="bhead">
-    <button id="bClose" class="alt">Back</button>
-    <label class="sr" for="dName">Deck name</label><input id="dName" maxlength="60" autocomplete="off">
-    <select id="bFrom" aria-label="Start from another deck"></select>
-    <button id="bNew" class="alt">New</button><button id="bSave" class="go">Save</button><button id="bPlay" class="go">Play</button>
+    <button id="bClose" class="bback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Decks</button>
+    <div class="bname"><label class="sr" for="dName">Deck name</label><input id="dName" maxlength="60" autocomplete="off" spellcheck="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>
+    <div class="bacts">
+      <select id="bFrom" aria-label="Start from another deck"></select>
+      <button id="bNew" class="alt">New</button><button id="bSave" class="alt">Save</button><button id="bPlay" class="go">Play</button>
+    </div>
   </header>
   <div class="bbody">
     <section class="browse">
       <div class="filters">
-        <input id="fText" type="search" placeholder="Search name, text or keyword" aria-label="Search cards" autocomplete="off">
+        <div class="fsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="fText" type="search" placeholder="Search name, text or keyword" aria-label="Search cards" autocomplete="off"></div>
         <select id="fSet" aria-label="Set"></select>
-        <select id="fType" aria-label="Card type"></select>
-        <select id="fCost" aria-label="Cost"><option value="">Any cost</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option value="5">5+</option></select>
-        <label class="ck"><input type="checkbox" id="fScripted"> Fully scripted only</label>
-        <label class="ck"><input type="checkbox" id="fUpcoming"> Include upcoming sets</label>
+        <select id="fCost" aria-label="Cost"><option value="">Any cost</option><option value="0">Cost 0</option><option value="1">Cost 1</option><option value="2">Cost 2</option><option value="3">Cost 3</option><option value="4">Cost 4</option><option value="5">Cost 5+</option></select>
         <select id="fOwned" aria-label="Collection filter"><option value="">All cards</option><option value="real">Only my real cards</option><option value="packs">Only cards from my packs</option><option value="either">Real or from packs</option></select>
-        <span id="gridCount" class="muted"></span>
       </div>
-      <p class="muted hint"><span class="hover-only">Click a card to add it, right-click to remove it.</span><span class="touch-only">Tap a card to add it; use − in your deck list to remove.</span> Cards marked ! have effects that aren't scripted yet. <label class="ck inl"><input type="checkbox" id="fDetails"> Tapping shows card details instead</label></p>
+      <div class="frow">
+        <div class="ftypes" id="fTypeChips" role="group" aria-label="Card type"></div>
+        <select id="fType" aria-label="Card type" hidden></select>
+        <label class="fchip"><input type="checkbox" id="fScripted"><span>Fully scripted only</span></label>
+        <label class="fchip"><input type="checkbox" id="fUpcoming"><span>Upcoming sets</span></label>
+        <span id="gridCount" class="gcount"></span>
+      </div>
+      <p class="hint"><span class="hover-only">Click a card to add it, right-click to remove it, or press <b>i</b> for details.</span><span class="touch-only">Tap a card to add it; tap <b>i</b> for details.</span> A <b>!</b> means some of its effects aren't scripted yet. <label class="fchip sm"><input type="checkbox" id="fDetails"><span>Clicking shows details</span></label></p>
       <div id="grid"></div>
     </section>
     <aside class="deck">
+      <div class="bstat" id="bStat" aria-live="polite"></div>
       <button id="deckSum" class="sum"></button>
       <div id="deckList"></div>
-      <div class="row"><button id="bCopy" class="alt">Copy deck code</button><button id="bImport" class="alt">Import code</button><button id="bDelete" class="alt">Delete</button></div>
-      <h3>Your saved decks</h3><div id="bSaved" class="chips"></div>
+      <div class="dtools"><button id="bCopy" class="alt">Copy deck code</button><button id="bImport" class="alt">Import</button><button id="bDelete" class="alt danger">Delete</button></div>
+      <div class="dsaved"><h3>Switch deck</h3><div id="bSaved" class="chips"></div></div>
     </aside>
   </div>
 </div>
@@ -1084,7 +1212,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my0zxtz6"></script>
+<script type="module" src="js/main.js?v=my104ku8"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

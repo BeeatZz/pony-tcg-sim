@@ -1,24 +1,27 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { CONFIG } from '../config.js?v=my0zxtz6';
-import { faceCanvas, bodyText } from './cardart.js?v=my0zxtz6';
-import { scriptStatus } from '../engine/engine.js?v=my0zxtz6';
-import * as Journey from '../journey.js?v=my0zxtz6';
-import * as Decks from '../decks.js?v=my0zxtz6';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my0zxtz6';
+import { CONFIG } from '../config.js?v=my104ku8';
+import { faceCanvas, bodyText } from './cardart.js?v=my104ku8';
+import { scriptStatus } from '../engine/engine.js?v=my104ku8';
+import * as Journey from '../journey.js?v=my104ku8';
+import * as Decks from '../decks.js?v=my104ku8';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my104ku8';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TYPES = [['', 'All types'], ['character', 'Characters'], ['event', 'Events'], ['item', 'Items'], ['scene', 'Scenes'], ['story', 'Story'], ['main-character', 'Main Characters']];
 const TYPE_ORDER = { character: 0, event: 1, item: 2 };
 
-let db, starters, cards, deck, onPlay, onClose, filtered = [], scriptCache = new Map(), toastFn;
+let db, starters, cards, deck, onPlay, onClose, filtered = [], scriptCache = new Map(), toastFn, detailsFn;
 
 export function initDeckBuilder(opts) {
-  db = opts.db; starters = opts.starters; onPlay = opts.onPlay; onClose = opts.onClose; toastFn = opts.toast;
+  db = opts.db; starters = opts.starters; onPlay = opts.onPlay; onClose = opts.onClose; toastFn = opts.toast; detailsFn = opts.details;
   cards = [...db.values()].filter(c => c.set !== 'TK');
   const sets = [...new Set(cards.map(c => c.set))];
   $('fSet').innerHTML = `<option value="">All sets</option>` + sets.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
   $('fType').innerHTML = TYPES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  const SHORT = { '': 'All', 'main-character': 'Leaders' };
+  $('fTypeChips').innerHTML = TYPES.map(([v, l]) => `<button type="button" data-t="${v}" aria-pressed="${v === ''}">${SHORT[v] || l}</button>`).join('');
+  $('fTypeChips').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; $('fType').value = b.dataset.t; for (const x of $('fTypeChips').children) x.setAttribute('aria-pressed', x === b); renderGrid(); };
   for (const id of ['fText', 'fSet', 'fType', 'fCost', 'fScripted', 'fUpcoming', 'fOwned']) $(id).addEventListener('input', renderGrid);
   $('grid').addEventListener('click', onGridClick);
   $('grid').addEventListener('contextmenu', e => { const t = e.target.closest('[data-id]'); if (t) { e.preventDefault(); removeCard(t.dataset.id); } });
@@ -87,7 +90,7 @@ function renderGrid() {
     return true;
   });
   const grid = $('grid');
-  grid.innerHTML = filtered.map(c => `<button class="tile" data-id="${esc(c.id)}" aria-label="${esc(c.name)} ${esc(c.id)}"><span class="art"></span><span class="cnt" hidden></span>${scripted(c) ? '' : '<span class="warn" title="Some of this card\'s effects are not scripted yet">!</span>'}${real[c.id] || fromPacks[c.id] ? `<span class="own" title="Real cards / from packs">${real[c.id] ? 'real ' + real[c.id] : ''}${real[c.id] && fromPacks[c.id] ? ' · ' : ''}${fromPacks[c.id] ? 'pack ' + fromPacks[c.id] : ''}</span>` : ''}<span class="nm">${esc(c.name)}</span></button>`).join('') || '<p class="muted">No cards match.</p>';
+  grid.innerHTML = filtered.map(c => `<button class="tile" data-id="${esc(c.id)}" aria-label="${esc(c.name)} ${esc(c.id)}"><span class="art"></span><span class="cnt" hidden></span>${scripted(c) ? '' : '<span class="warn" title="Some of this card\'s effects are not scripted yet">!</span>'}${real[c.id] || fromPacks[c.id] ? `<span class="own" title="Real cards / from packs">${real[c.id] ? 'real ' + real[c.id] : ''}${real[c.id] && fromPacks[c.id] ? ' · ' : ''}${fromPacks[c.id] ? 'pack ' + fromPacks[c.id] : ''}</span>` : ''}<span class="info" aria-hidden="true" title="Card details">i</span><span class="nm">${esc(c.name)}</span></button>`).join('') || '<p class="muted">No cards match.</p>';
   $('gridCount').textContent = `${filtered.length} card${filtered.length === 1 ? '' : 's'}`;
   grid.querySelectorAll('.tile').forEach(t => initDeckBuilder.io.observe(t));
   updateCounts();
@@ -119,7 +122,7 @@ function updateCounts() {
 
 function onGridClick(e) {
   const t = e.target.closest('[data-id]'); if (!t) return;
-  if ($('fDetails').checked) showCard(t.dataset.id); else addCard(t.dataset.id);
+  if (e.target.closest('.info') || $('fDetails').checked) showCard(t.dataset.id); else addCard(t.dataset.id);
 }
 
 function addCard(id) {
@@ -169,17 +172,23 @@ function renderDeck() {
   const curve = [0, 0, 0, 0, 0, 0, 0];
   for (const { id, count } of deck.main) { const c = db.get(id); if (c) curve[Math.min(6, c.cost ?? 0)] += count; }
   const peak = Math.max(1, ...curve);
+  const GRP = { character: 'Characters', event: 'Events', item: 'Items' };
+  let lastT = null;
+  const mainRows = mainSorted.map(x => { const t = (db.get(x.id) || {}).type; const h = t !== lastT ? `<li class="grp">${GRP[t] || 'Other'} · ${deck.main.filter(y => (db.get(y.id) || {}).type === t).reduce((a, y) => a + y.count, 0)}</li>` : ''; lastT = t; return h + row(x.id, x.count); }).join('');
   $('deckList').innerHTML = `
-    <section><h3>Main Character</h3>${mc ? `<p><span data-info="${esc(mc.id)}" class="nm">${esc(mc.name)}</span> <span class="muted">${esc(mc.id)}</span></p>` : '<p class="muted">Tap a Main Character card to choose one.</p>'}</section>
-    <section><h3>Story</h3>${st.length ? `<p>${esc(st[0].title)}</p><ol class="muted">${st.map(c => `<li>${esc(c.subtitle || c.name)}</li>`).join('')}</ol>` : '<p class="muted">Tap any Story card to use its whole story.</p>'}</section>
+    <section><h3>Leader</h3>${mc ? `<div class="lead"><img alt="${esc(mc.name)}" data-info="${esc(mc.id)}" src="${esc(thumbOf(mc))}"><span class="t"><b data-info="${esc(mc.id)}">${esc(mc.name)}</b><small>${esc(mc.id)} · Main Character</small></span></div>` : '<p class="empty">Pick <b>Leaders</b> above and click one to lead this deck.</p>'}</section>
+    <section><h3>Story</h3>${st.length ? `<div class="lead"><img alt="${esc(st[0].title)}" data-info="${esc(st[0].id)}" src="${esc(thumbOf(st[0]))}"><span class="t"><b data-info="${esc(st[0].id)}">${esc(st[0].title)}</b><span class="stages">${st.map(c => `<span title="${esc(c.subtitle || c.name)}">${esc(c.stage)}</span>`).join('')}</span></span></div>` : '<p class="empty">Click any <b>Story</b> card to use its whole four-part story.</p>'}</section>
     <section><h3>Main deck <span class="${main === 50 ? 'ok' : 'bad'}">${main}/50</span></h3>
       <div class="curve" aria-label="Cost curve">${curve.map((n, i) => `<div><span style="height:${Math.round((n / peak) * 100)}%"></span><b>${i === 6 ? '6+' : i}</b><small>${n}</small></div>`).join('')}</div>
-      <ul>${mainSorted.map(x => row(x.id, x.count)).join('') || '<li class="muted">Tap Characters, Events and Items to add them.</li>'}</ul></section>
-    <section><h3>Scene deck <span class="${sc === 15 ? 'ok' : 'bad'}">${sc}/15</span></h3><ul>${deck.scenes.map(x => row(x.id, x.count)).join('') || '<li class="muted">Tap Scenes to add them.</li>'}</ul></section>
+      <ul>${mainRows || '<li class="empty">Click Characters, Events and Items to add them.</li>'}</ul></section>
+    <section><h3>Scene deck <span class="${sc === 15 ? 'ok' : 'bad'}">${sc}/15</span></h3><ul>${deck.scenes.map(x => row(x.id, x.count)).join('') || '<li class="empty">Click Scenes to add them.</li>'}</ul></section>
     ${shortage(deck)}
     <section class="problems">${problems.length ? `<h3>To fix</h3><ul>${problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '<p class="ok">This deck is legal and ready to play.</p>'}</section>`;
   $('deckSum').innerHTML = `<b>${esc(deck.name)}</b> <span class="${main === 50 ? 'ok' : 'bad'}">Main ${main}/50</span> <span class="${sc === 15 ? 'ok' : 'bad'}">Scenes ${sc}/15</span> <span class="${mc ? 'ok' : 'bad'}">MC ${mc ? '✓' : '–'}</span> <span class="${st.length === 4 ? 'ok' : 'bad'}">Story ${st.length === 4 ? '✓' : '–'}</span>`;
+  for (const im of $('deckList').querySelectorAll('.lead img')) im.onerror = () => { im.onerror = null; im.src = faceCanvas(db.get(im.dataset.info)).toDataURL('image/webp', 0.8); };
+  $('bStat').innerHTML = `<span class="${main === 50 ? 'ok' : ''}">Main ${main}/50</span><span class="${sc === 15 ? 'ok' : ''}">Scenes ${sc}/15</span><span class="${mc ? 'ok' : ''}">Leader ${mc ? '✓' : '–'}</span><span class="${st.length === 4 ? 'ok' : ''}">Story ${st.length === 4 ? '✓' : '–'}</span>`;
   $('bPlay').disabled = problems.length > 0;
+  $('bPlay').title = problems.length ? problems[0] : 'Play with this deck';
 }
 
 // Which cards the deck needs more real copies of (information only)
@@ -201,8 +210,14 @@ function onListClick(e) {
   else if (b.dataset.info) showCard(b.dataset.info);
 }
 
+const thumbOf = c => (CONFIG.useCardImages && (c.thumb || c.img)) || faceCanvas(c).toDataURL('image/webp', 0.8);
 function showCard(id) {
   const c = db.get(id); if (!c) return;
+  if (detailsFn) {
+    const canAdd = ['character', 'event', 'item', 'scene', 'story', 'main-character'].includes(c.type);
+    detailsFn(c, canAdd ? [{ label: inDeck(id) && ['main-character', 'story'].includes(c.type) ? 'In this deck' : 'Add to deck', go: true, fn: () => { addCard(id); showCard(id); }, off: !!(inDeck(id) && ['main-character', 'story'].includes(c.type)) }, { label: 'Remove one', fn: () => { removeCard(id); showCard(id); }, off: !inDeck(id) }] : [], scripted(c) ? '' : "Some of this card's effects aren't scripted yet; in a game they're announced and skipped.");
+    return;
+  }
   const el = $('cardModal');
   el.innerHTML = `<div class="sheet small"><img alt="" src="${faceCanvas(c).toDataURL()}"><h2>${esc(c.name)}</h2><p class="muted">${esc(c.id)} · ${esc(c.type)}${c.cost != null ? ' · cost ' + c.cost : ''}${c.insp != null ? ' · inspiration ' + c.insp : ''}</p>
     <p>${esc(bodyText(c)).replace(/\n/g, '<br>')}</p>${scripted(c) ? '' : '<p class="bad">Some of this card\'s effects aren\'t scripted yet; in a game they are announced and skipped.</p>'}
