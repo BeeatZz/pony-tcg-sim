@@ -1,7 +1,7 @@
 // Draws readable card faces from the card data, so the game works even where the real card
 // images can't load. When images are available (see config.js) they replace these faces.
-import { CONFIG } from '../config.js?v=my1tc7j6';
-import { roseWindow, PAL } from './glass.js?v=my1tc7j6';
+import { CONFIG } from '../config.js?v=my1tubix';
+import { roseWindow, PAL } from './glass.js?v=my1tubix';
 
 export const W = 300, H = 420;
 const cache = new Map();
@@ -59,22 +59,26 @@ export function kwBadge(name) {
 // One line of card text as HTML: a leading "Label:" from bodyText, {Keyword} and <Token> marks, and [Card names]
 export function richText(t) {
   let s = String(t ?? ''), lead = '';
-  const m = s.match(/^([A-Z][A-Za-z -]*(?: · Tap)?): /);
-  if (m && (KW_CLASS[m[1].toLowerCase()] || /· Tap$/.test(m[1]))) { lead = m[1].split(' · ').map(kwBadge).join('') + ' '; s = s.slice(m[0].length); }
+  const m = s.match(/^([A-Z][^:·]*(?: · [^:·]+)*): /);
+  if (m && KW_CLASS[m[1].split(' · ')[0].toLowerCase()]) { lead = m[1].split(' · ').map(t => KW_CLASS[t.toLowerCase()] ? kwBadge(t) : `<b class="kwb kw-tap kw-cost">${escH(t)}</b>`).join('') + ' '; s = s.slice(m[0].length); }
   const parts = s.split(/(\{[^}]+\}|<[^>]+>)/);
   return lead + parts.map(p => /^\{.+\}$/.test(p) || /^<.+>$/.test(p) ? kwBadge(p.slice(1, -1)) : escH(p).replace(/\[([^\]]+)\]/g, '<span class="cvkw">$1</span>')).join('');
 }
 
+// Abilities printed with no keyword: they work from the Hand (cost cuts, gaining Leap) – plus one odd printing
+const NO_LABEL = /this Character (?:gets -\d+ Cost of Force of Harmony when played from Hand|gains \{Leap\})/i;
+const NO_LABEL_IDS = { 'BP02-CR11': 'When this Character Moves' };
 export function bodyText(d) {
   const parts = [];
   for (const a of d.abilities || []) {
-    const lab = /^(?:at the end of|when |each time |while |if )/i.test(a.text) && a.trigger !== 'appear' && a.trigger !== 'farewell' && a.trigger !== 'preplan' ? 'Adventure' : TRIG_LABEL[a.trigger] || a.trigger;
-    if (a.trigger === 'activated') {   // show the real cost: Tap as a badge, anything else written out before the effect
-      const cs = String(a.cost || '').split(/,\s*/).filter(Boolean), tap = /^tap$/i.test(cs[0] || '');
-      const rest = (tap ? cs.slice(1) : cs).join(', ');
-      parts.push(`Adventure${tap ? ' · Tap' : ''}: ${rest ? rest[0].toUpperCase() + rest.slice(1) + ': ' : ''}${a.text}`); continue;
+    const mech = a.mech ? [a.mech] : [];
+    if (a.trigger === 'passive' && (NO_LABEL.test(a.text) || (NO_LABEL_IDS[d.id] && a.text.startsWith(NO_LABEL_IDS[d.id])))) { parts.push(mech.length ? `${mech.join(' · ')}: ${a.text}` : a.text); continue; }
+    if (a.trigger === 'activated') {   // the cost is printed as its own tag after Adventure: Tap, or the words of the cost
+      const cs = String(a.cost || '').split(/,\s*/).filter(Boolean).map(c => /^tap$/i.test(c) ? 'Tap' : c[0].toUpperCase() + c.slice(1));
+      parts.push(`${[...mech, 'Adventure', ...cs].join(' · ')}: ${a.text}`); continue;
     }
-    parts.push(`${lab}: ${a.text}`);
+    const lab = /^(?:at the end of|when |whenever |each time |while |if )/i.test(a.text) && a.trigger === 'passive' ? 'Adventure' : TRIG_LABEL[a.trigger] || a.trigger;
+    parts.push(`${[...mech, lab].join(' · ')}: ${a.text}`);
   }
   if (d.text) parts.push(d.text);
   if (d.story) parts.push(d.story);

@@ -51,7 +51,7 @@ for k in order:
             rec['explore'] = a['effect_text']; continue
         if t in ('inspire', 'inspo', 'boost'):
             rec.setdefault('boost', a['effect_text']); continue
-        abil.append({'trigger': TRIG.get(t, t or 'text'), 'cost': a.get('cost'), 'text': a.get('effect_text') or ''})
+        abil.append({'trigger': TRIG.get(t, t or 'text'), 'cost': a.get('cost'), 'text': a.get('effect_text') or '', **({'mech': a['mechanic']} if a.get('mechanic') else {})})
     if c['subtype'] in ('event', 'item'):
         txt = c['effect_text'] or ' '.join(a['text'] for a in abil)
         if txt: rec['text'] = txt
