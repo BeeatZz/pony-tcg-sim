@@ -1,11 +1,11 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my15ymi3';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my15ymi3';
-import { sfx } from './sfx.js?v=my15ymi3';
-import { CONFIG } from '../config.js?v=my15ymi3';
-import * as Journey from '../journey.js?v=my15ymi3';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my15ymi3';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my160hb7';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my160hb7';
+import { sfx } from './sfx.js?v=my160hb7';
+import { CONFIG } from '../config.js?v=my160hb7';
+import * as Journey from '../journey.js?v=my160hb7';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my160hb7';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,7 +20,7 @@ const GRID = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM1
 // Every rarity's look follows its name: ruby red, emerald green, sapphire blue, gold, silver, colorful = rainbow.
 const BASE = r => String(r).replace('※', '');
 const RCOL = { C: 0xe9e0ff, U: 0xd2e4ff, SPR: 0x3f82ff, ER: 0x22d07f, SR: 0xdfe7f3, GR: 0xffc531, CR: null, RR: 0xff2848 };
-const SHAPE = { C: 'dot', U: 'dot', SPR: 'gem', ER: 'gem', RR: 'gem', SR: 'spark', GR: 'shoe', CR: 'confetti' };
+const SHAPE = { C: 'dot', U: 'dot', SPR: 'gem', ER: 'gem', RR: 'gem', SR: 'spark', GR: 'ribbon', CR: 'confetti' };
 const rcol = (r, t = 0, i = 0) => RCOL[BASE(r)] ?? hsv((t * 0.5 + i * 0.13) % 1, 0.65);
 
 const DEV = (() => { try { const q = new URLSearchParams(location.search).get('dev'); if (q === '1') localStorage.setItem('ponytcg.dev', '1'); if (q === '0') localStorage.removeItem('ponytcg.dev'); return localStorage.getItem('ponytcg.dev') === '1'; } catch (e) { return false; } })();
@@ -47,6 +47,9 @@ export class PackScreen {
       dot: canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
       gem: canvasTex(48, 64, x => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(24, 0); x.lineTo(46, 22); x.lineTo(24, 64); x.lineTo(2, 22); x.closePath(); x.fill(); x.fillStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.moveTo(24, 0); x.lineTo(46, 22); x.lineTo(24, 64); x.closePath(); x.fill(); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.moveTo(12, 20); x.lineTo(24, 8); x.lineTo(20, 26); x.closePath(); x.fill(); }),
       coin: canvasTex(48, 48, x => { x.fillStyle = '#fff'; x.beginPath(); x.arc(24, 24, 22, 0, 7); x.fill(); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 4; x.beginPath(); x.arc(24, 24, 15, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.ellipse(17, 15, 5, 3, -0.6, 0, 7); x.fill(); }),
+      // a curly ribbon strip, lighter on one edge; it twists as it falls
+      ribbon: canvasTex(40, 120, x => { const band = (off, col) => { x.strokeStyle = col; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); for (let y = 6; y <= 114; y += 2) { const xx = 20 + Math.sin(y / 15) * 11 + off; y === 6 ? x.moveTo(xx, y) : x.lineTo(xx, y); } x.stroke(); };
+        band(0, '#fff'); x.globalAlpha = 0.35; band(-2.5, '#000'); x.globalAlpha = 1; band(1.5, '#fff'); x.globalAlpha = 0.8; x.lineWidth = 2; x.strokeStyle = '#fff'; x.beginPath(); for (let y = 6; y <= 114; y += 2) { const xx = 22 + Math.sin(y / 15) * 11; y === 6 ? x.moveTo(xx, y) : x.lineTo(xx, y); } x.stroke(); }),
       // a little golden horseshoe, with nail holes and a shine
       shoe: canvasTex(56, 60, x => { x.lineCap = 'round'; x.strokeStyle = '#fff'; x.lineWidth = 13; x.beginPath(); x.arc(28, 26, 18, Math.PI * 0.95, Math.PI * 2.05); x.lineTo(46, 52); x.moveTo(10, 26); x.lineTo(10, 52); x.stroke();
         x.fillStyle = 'rgba(0,0,0,.3)'; for (const [hx, hy] of [[10, 34], [10, 45], [46, 34], [46, 45], [15, 15], [41, 15]]) { x.beginPath(); x.arc(hx, hy, 1.8, 0, 7); x.fill(); }
@@ -747,8 +750,8 @@ export class PackScreen {
     }
     // falling gems / coins / stars / confetti while a big pull is up
     const rf = this.rainFx;
-    if (rf && !anim.reduced) { let n = rf.rate * raw / 16.7; while (n > 0) { if (Math.random() < n) { const s = new PIXI.Sprite(rf.tex); s.anchor.set(0.5); s.blendMode = rf.tex === this.T.spark ? 'add' : 'normal'; s.alpha = 0.9; s.tint = rf.cols[Math.floor(Math.random() * rf.cols.length)]; s.scale.set(rf.k * (0.3 + Math.random() * 0.5) * 1.6); s.x = Math.random() * W; s.y = -20; s.rotation = Math.random() * 6; this.backFx.addChild(s); this.rain.push({ s, vx: (Math.random() - 0.5) * 1.5, vy: 2 + Math.random() * 3, spin: (Math.random() - 0.5) * 0.15, sway: Math.random() * 6 }); } n -= 1; } }
-    for (let i = this.rain.length - 1; i >= 0; i--) { const d = this.rain[i]; if (d.s.destroyed) { this.rain.splice(i, 1); continue; } const f = raw / 16.7; d.s.x += (d.vx + Math.sin(this.time * 3 + d.sway) * 0.6) * f; d.s.y += d.vy * f; d.s.rotation += d.spin * f; if (d.s.y > H + 30) { d.s.destroy(); this.rain.splice(i, 1); } }
+    if (rf && !anim.reduced) { let n = rf.rate * raw / 16.7; while (n > 0) { if (Math.random() < n) { const s = new PIXI.Sprite(rf.tex); s.anchor.set(0.5); s.blendMode = rf.tex === this.T.spark ? 'add' : 'normal'; s.alpha = 0.9; s.tint = rf.cols[Math.floor(Math.random() * rf.cols.length)]; s.scale.set(rf.k * (0.3 + Math.random() * 0.5) * 1.6); s.x = Math.random() * W; s.y = -20; s.rotation = Math.random() * 6; this.backFx.addChild(s); const rib = rf.tex === this.T.ribbon; if (rib) { s.rotation = (Math.random() - 0.5) * 0.8; s.scale.set(rf.k * (0.5 + Math.random() * 0.4) * 1.6); } this.rain.push({ s, vx: (Math.random() - 0.5) * 1.5, vy: rib ? 1.3 + Math.random() * 1.4 : 2 + Math.random() * 3, spin: rib ? 0 : (Math.random() - 0.5) * 0.15, sway: Math.random() * 6, rib, sx: s.scale.x }); } n -= 1; } }
+    for (let i = this.rain.length - 1; i >= 0; i--) { const d = this.rain[i]; if (d.s.destroyed) { this.rain.splice(i, 1); continue; } const f = raw / 16.7; d.s.x += (d.vx + Math.sin(this.time * 3 + d.sway) * 0.6) * f; d.s.y += d.vy * f; d.s.rotation += d.spin * f; if (d.rib) { d.s.scale.x = d.sx * Math.cos(this.time * 4 + d.sway); d.s.rotation = Math.sin(this.time * 1.5 + d.sway) * 0.35; } if (d.s.y > H + 60) { d.s.destroy(); this.rain.splice(i, 1); } }
   }
 
   /* ---------- results ---------- */
