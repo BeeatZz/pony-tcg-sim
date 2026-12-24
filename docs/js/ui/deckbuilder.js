@@ -1,10 +1,10 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { CONFIG } from '../config.js?v=my0y2oq6';
-import { faceCanvas, bodyText } from './cardart.js?v=my0y2oq6';
-import { scriptStatus } from '../engine/engine.js?v=my0y2oq6';
-import * as Journey from '../journey.js?v=my0y2oq6';
-import * as Decks from '../decks.js?v=my0y2oq6';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my0y2oq6';
+import { CONFIG } from '../config.js?v=my0y6nto';
+import { faceCanvas, bodyText } from './cardart.js?v=my0y6nto';
+import { scriptStatus } from '../engine/engine.js?v=my0y6nto';
+import * as Journey from '../journey.js?v=my0y6nto';
+import * as Decks from '../decks.js?v=my0y6nto';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my0y6nto';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -19,7 +19,7 @@ function save(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch
 
 export async function initMusic() {
   let tracks;
-  try { tracks = await fetch(BASE + 'tracks.json?v=3').then(r => r.json()); } catch (e) { return; }
+  try { tracks = await fetch(BASE + 'tracks.json?v=4').then(r => r.json()); } catch (e) { return; }
   if (!tracks.length) return;
   const st = Object.assign({ vol: 0.35, paused: false, order: null, pos: 0, t: 0, muted: false }, load());
   // a shuffled order that stays the same between visits until it has played through

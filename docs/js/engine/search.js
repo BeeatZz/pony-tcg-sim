@@ -4,8 +4,8 @@
 // Fair play: a copy is rebuilt from the seed and every action so far, then every card the expert
 // can't see (the rival's hand, both decks and all face-down Plans) is reshuffled at random, so
 // the copies never use hidden information. Several reshuffles are averaged for each move.
-import { Game } from './engine.js?v=my0y2oq6';
-import { chooseAction } from './ai.js?v=my0y2oq6';
+import { Game } from './engine.js?v=my0y6nto';
+import { chooseAction } from './ai.js?v=my0y6nto';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
