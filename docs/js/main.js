@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my20ggd2';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my20ggd2';
-import { menuBackdrop } from './ui/glass.js?v=my20ggd2';
-import * as Journey from './journey.js?v=my20ggd2';
-import * as Challenge from './challenge.js?v=my20ggd2';
-import { Sparkles } from './ui/sparkles.js?v=my20ggd2';
-import { HomeScene } from './ui/scene.js?v=my20ggd2';
-import { Matchmaker } from './matchmaking.js?v=my20ggd2';
-import { Game } from './engine/engine.js?v=my20ggd2';
-import { RULESETS } from './engine/rules.js?v=my20ggd2';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my20ggd2';
-import { chooseActionExpert } from './engine/search.js?v=my20ggd2';
-import { randomSeed } from './engine/rng.js?v=my20ggd2';
-import { Board } from './ui/board.js?v=my20ggd2';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my20ggd2';
-import { fixCard } from './engine/overrides.js?v=my20ggd2';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my20ggd2';
-import * as Chat from './ui/chat.js?v=my20ggd2';
-import { Logger } from './ui/logger.js?v=my20ggd2';
-import { maybeAskSignIn } from './ui/signin.js?v=my20ggd2';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my20ggd2';
-import { PackScreen } from './ui/packopen.js?v=my20ggd2';
-import { wait, anim } from './ui/fx.js?v=my20ggd2';
-import * as Decks from './decks.js?v=my20ggd2';
-import * as Net from './net.js?v=my20ggd2';
-import * as Store from './store.js?v=my20ggd2';
-import * as Account from './account.js?v=my20ggd2';
-import { CollectionScreen } from './ui/collection.js?v=my20ggd2';
-import { initMusic } from './ui/music.js?v=my20ggd2';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my20ggd2';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my20ggd2';
+import { CONFIG } from './config.js?v=my210gug';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my210gug';
+import { menuBackdrop } from './ui/glass.js?v=my210gug';
+import * as Journey from './journey.js?v=my210gug';
+import * as Challenge from './challenge.js?v=my210gug';
+import { Sparkles } from './ui/sparkles.js?v=my210gug';
+import { HomeScene } from './ui/scene.js?v=my210gug';
+import { Matchmaker } from './matchmaking.js?v=my210gug';
+import { Game } from './engine/engine.js?v=my210gug';
+import { RULESETS } from './engine/rules.js?v=my210gug';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my210gug';
+import { chooseActionExpert } from './engine/search.js?v=my210gug';
+import { randomSeed } from './engine/rng.js?v=my210gug';
+import { Board } from './ui/board.js?v=my210gug';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my210gug';
+import { fixCard } from './engine/overrides.js?v=my210gug';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my210gug';
+import * as Chat from './ui/chat.js?v=my210gug';
+import { Logger } from './ui/logger.js?v=my210gug';
+import { maybeAskSignIn } from './ui/signin.js?v=my210gug';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my210gug';
+import { PackScreen } from './ui/packopen.js?v=my210gug';
+import { wait, anim } from './ui/fx.js?v=my210gug';
+import * as Decks from './decks.js?v=my210gug';
+import * as Net from './net.js?v=my210gug';
+import * as Store from './store.js?v=my210gug';
+import * as Account from './account.js?v=my210gug';
+import { CollectionScreen } from './ui/collection.js?v=my210gug';
+import { initMusic } from './ui/music.js?v=my210gug';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my210gug';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my210gug';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -95,7 +95,7 @@ async function boot() {
   loadProgress('graphics', 0, 'Setting up the table…');
   db = new Map(cards.map(c => [c.id, fixCard(c)]));
   app = new PIXI.Application();
-  await app.init({ resizeTo: window, background: '#12062a', antialias: true, resolution: Math.min(devicePixelRatio || 1, 2), autoDensity: true });
+  await app.init({ width: innerWidth, height: innerHeight, background: '#12062a', antialias: true, resolution: Math.min(devicePixelRatio || 1, 2), autoDensity: true });
   Object.assign(app.renderer.events.cursorStyles, { default: 'url(assets/cursor/arrow.svg?v=2) 5 4, auto', pointer: 'url(assets/cursor/arrow.svg?v=2) 5 4, pointer' });
   $('stage').appendChild(app.canvas);
   board = new Board(app, {
@@ -106,7 +106,18 @@ async function boot() {
     bottomInset: () => 0,
     onPhase: () => game && refreshTop(),
   });
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (game) board.layout(); drawMenuBg(); }, 120); });
+  // Keep the canvas the size of the screen. Phones don't always report a rotation or a toolbar sliding away with a
+  // resize event (iOS browsers especially), so the size is also checked twice a second and fixed when it's wrong.
+  const fitStage = () => {
+    const r = $('stage').getBoundingClientRect(), w = Math.round(r.width || innerWidth), h = Math.round(r.height || innerHeight);
+    if (!w || !h || (Math.abs(app.screen.width - w) < 1 && Math.abs(app.screen.height - h) < 1)) return false;
+    app.renderer.resize(w, h); if (game) board.layout(); if (packs && packs.layer && packs.layer.visible && packs.drawBackdrop) packs.drawBackdrop(); drawMenuBg(); return true;
+  };
+  let rt; const soon = () => { clearTimeout(rt); rt = setTimeout(fitStage, 120); };
+  addEventListener('resize', soon); addEventListener('orientationchange', () => { soon(); setTimeout(fitStage, 600); });
+  if (window.visualViewport) visualViewport.addEventListener('resize', soon);
+  addEventListener('pageshow', soon); document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
+  setInterval(fitStage, 500);
   drawMenuBg();
   setInterval(() => ($('fps').textContent = Math.round(app.ticker.FPS) + ' fps'), 600);
   packs = new PackScreen(app, { db, pools, backCanvas, toast, details: (d, src, nav) => showCardDetails(d, src, [], '', { nav }),
