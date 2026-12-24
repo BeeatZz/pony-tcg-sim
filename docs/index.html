@@ -27,6 +27,53 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
 
 
+
+/* ---------- deck list ---------- */
+#home.decks .side{opacity:0;transform:translateX(-60px);pointer-events:none}
+#home.decks .daily{opacity:0;transform:translateX(60px);pointer-events:none}
+#home.decks .credit{display:none}
+#home .decklist .dltop{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#home .decklist .dlacts{display:flex;gap:10px;padding-bottom:6px}
+#home .dlbtn{all:unset;cursor:var(--hand);font:800 17px var(--h-display);color:var(--h-ink);background:#fff;border-radius:99px;padding:9px 20px;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7;transition:transform .15s}
+#home .dlbtn.go{color:#fff;background:linear-gradient(135deg,#ff8fbf,#e86aa6);box-shadow:0 4px 0 #c74f8a}
+#home .dlbtn:hover{transform:translateY(-2px)}#home .dlbtn:active{transform:translateY(2px)}
+#home .dlbtn:focus-visible{outline:3px solid var(--h-lav2);outline-offset:3px}
+#home .dlbtn:disabled{opacity:.6;cursor:default;transform:none}
+#home .dlbody{margin-top:clamp(14px,3vh,28px);padding-bottom:20px}
+#home .dlbody h3{margin:0 0 14px;font:800 22px var(--h-display);color:var(--h-ink);display:flex;align-items:baseline;gap:10px}
+#home .dlbody h3 small{font:700 14px Nunito,sans-serif;color:var(--h-ink2)}
+#home .dlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:26px 20px;margin-bottom:34px}
+#home .dltile{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0}
+#home .dltile .open{all:unset;cursor:var(--hand);display:flex;flex-direction:column;gap:8px;border-radius:18px}
+#home .dltile .art{display:block;width:100%;aspect-ratio:5/6;border-radius:18px;overflow:hidden;position:relative;background:#efe7fb;box-shadow:0 0 0 4px #fff,0 8px 18px rgba(59,42,85,.2);transition:transform .22s cubic-bezier(.3,1.4,.5,1)}
+#home .dltile .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transform-origin:var(--fx,50%) var(--fy,12%);transform:scale(var(--z,1.32))}
+#home .dltile .open:hover .art,#home .dltile .open:focus-visible .art{transform:translateY(-5px) rotate(-2deg)}
+#home .dltile .open:focus-visible{outline:3px solid var(--h-lav2);outline-offset:4px}
+#home .dltile.fresh .art{box-shadow:0 0 0 4px #fff,0 0 0 8px #f5c94a,0 8px 18px rgba(59,42,85,.2)}
+#home .dltile .stat{position:absolute;left:10px;top:10px;z-index:1;font:800 12px/1 Nunito,sans-serif;padding:5px 9px;border-radius:99px;background:#fff;color:#2f8a52;box-shadow:0 2px 0 rgba(59,42,85,.15)}
+#home .dltile .stat.bad{color:#b4580e}
+#home .dltile .n{font:800 18px/1.15 var(--h-display);color:var(--h-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home .dltile .sub{font:700 13px/1.3 Nunito,sans-serif;color:var(--h-ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-6px}
+#home .dltile .tools{display:flex;gap:6px}
+#home .dltile .tools button{all:unset;cursor:var(--hand);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 2px 0 #e6d8c4,inset 0 0 0 2px #eadff7;transition:transform .15s,background .15s}
+#home .dltile .tools button:hover{background:#f6efff;transform:translateY(-2px)}
+#home .dltile .tools button:focus-visible{outline:3px solid var(--h-lav2);outline-offset:2px}
+#home .dltile .tools button.play{background:linear-gradient(135deg,#ff8fbf,#e86aa6);box-shadow:0 2px 0 #c74f8a}
+#home .dltile .tools button.play svg{stroke:#fff;fill:#fff}
+#home .dltile .tools svg{width:17px;height:17px;fill:none;stroke:var(--h-ink);stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+#home .dltile .tools button.del:hover{background:#ffeef0}#home .dltile .tools button.del:hover svg{stroke:#c0392b}
+#home .dltile.newt .art{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#f6efff,#f6efff 10px,#efe5fb 10px,#efe5fb 20px);font:800 60px var(--h-display);color:var(--h-lav)}
+#home .dltile.newt .art.imp{font-size:0}
+#home .dltile.newt .art.imp svg{width:54px;height:54px;fill:none;stroke:var(--h-lav);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#home .dlimp{width:min(560px,94vw)}
+#home .dlimpbody{padding:4px 22px 22px;display:flex;flex-direction:column;gap:8px}
+#home .dlimpbody label{font:800 15px Nunito,sans-serif;color:var(--h-ink)}
+#home .dlimpbody textarea{font:700 15px/1.4 Nunito,sans-serif;color:var(--h-ink);background:#fff;border:2px solid #eadff7;border-radius:14px;padding:10px 12px;resize:vertical;outline:none}
+#home .dlimpbody textarea:focus{border-color:#b48cf0}
+#home .dlhint{margin:0;font:700 13px/1.4 Nunito,sans-serif;color:var(--h-ink2)}
+#home .dlerr{margin:0;min-height:1.2em;font:800 14px/1.4 Nunito,sans-serif;color:#c0392b}
+#home .dlerr.ok{color:#2f8a52}
+#home .dlimprow{display:flex;justify-content:flex-end}
 /* ---------- results window ---------- */
 #over .sheet.result{display:flex;align-items:center;gap:clamp(20px,3vw,40px);width:min(860px,94vw);max-width:none;padding:clamp(20px,3vw,34px);border-radius:30px;
   background:#fffaf2;color:#3b2a55;box-shadow:0 0 0 5px #fff,0 24px 60px rgba(20,10,40,.45);animation:resIn .45s cubic-bezier(.34,1.56,.64,1)}
@@ -767,8 +814,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my0zl2mb"></script>
-<script src="assets/loading/ponies.js?v=my0zl2mb"></script>
+<script src="assets/menu/backgrounds.js?v=my0zxtz6"></script>
+<script src="assets/loading/ponies.js?v=my0zxtz6"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -907,6 +954,25 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
     <p class="ostatus" id="oStatus" aria-live="polite"></p>
     <label class="otest"><input type="checkbox" id="oLocal"> Testing: connect two tabs on this device</label>
   </section>
+  <section class="lobby decklist" id="hDeckList" hidden aria-labelledby="dlTitle">
+    <button class="pback" id="dlBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>
+    <div class="dltop">
+      <h2 id="dlTitle">Decks</h2>
+      <div class="dlacts"><button class="dlbtn go" id="dlNew"><span aria-hidden="true">+</span> New deck</button><button class="dlbtn" id="dlImport">Import</button></div>
+    </div>
+    <div class="dlbody" id="dlBody"></div>
+  </section>
+  <div class="dpicker" id="dlImportDlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlImpTitle">
+    <div class="dpsheet dlimp"><div class="dphead"><h3 id="dlImpTitle">Import a deck</h3><button class="pback" id="dlImpClose">Close</button></div>
+      <div class="dlimpbody">
+        <label for="dlImpText">Paste a PonyRec deck link or deck code, or a Pony Sim deck code</label>
+        <textarea id="dlImpText" rows="3" spellcheck="false" placeholder="https://ponyrec.net/decks/rgdwfox3djjk"></textarea>
+        <p class="dlhint">On PonyRec, open a deck and press <b>Copy code</b>, or copy the page's address. Only public decks can be imported.</p>
+        <p class="dlerr" id="dlImpErr" aria-live="polite"></p>
+        <div class="dlimprow"><button class="dlbtn go" id="dlImpGo">Import deck</button></div>
+      </div>
+    </div>
+  </div>
   <div class="dpicker" id="mPicker" hidden role="dialog" aria-modal="true" aria-labelledby="mPickTitle">
     <div class="dpsheet"><div class="dphead"><h3 id="mPickTitle">Choose your playmat</h3><button class="pback" id="mPickClose">Close</button></div>
     <p class="mnote">Your playmat lies under your side of the board, turned to face you. An uploaded picture is saved on this device, and in online games it is sent to your rival for that match.</p>
@@ -1018,7 +1084,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my0zl2mb"></script>
+<script type="module" src="js/main.js?v=my0zxtz6"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

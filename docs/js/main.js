@@ -1,29 +1,29 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0zl2mb';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0zl2mb';
-import { menuBackdrop } from './ui/glass.js?v=my0zl2mb';
-import * as Journey from './journey.js?v=my0zl2mb';
-import * as Challenge from './challenge.js?v=my0zl2mb';
-import { Sparkles } from './ui/sparkles.js?v=my0zl2mb';
-import { HomeScene } from './ui/scene.js?v=my0zl2mb';
-import { Matchmaker } from './matchmaking.js?v=my0zl2mb';
-import { Game } from './engine/engine.js?v=my0zl2mb';
-import { RULESETS } from './engine/rules.js?v=my0zl2mb';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0zl2mb';
-import { chooseActionExpert } from './engine/search.js?v=my0zl2mb';
-import { randomSeed } from './engine/rng.js?v=my0zl2mb';
-import { Board } from './ui/board.js?v=my0zl2mb';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0zl2mb';
-import { PackScreen } from './ui/packopen.js?v=my0zl2mb';
-import { wait, anim } from './ui/fx.js?v=my0zl2mb';
-import * as Decks from './decks.js?v=my0zl2mb';
-import * as Net from './net.js?v=my0zl2mb';
-import * as Store from './store.js?v=my0zl2mb';
-import * as Account from './account.js?v=my0zl2mb';
-import { CollectionScreen } from './ui/collection.js?v=my0zl2mb';
-import { initMusic } from './ui/music.js?v=my0zl2mb';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my0zl2mb';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0zl2mb';
+import { CONFIG } from './config.js?v=my0zxtz6';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0zxtz6';
+import { menuBackdrop } from './ui/glass.js?v=my0zxtz6';
+import * as Journey from './journey.js?v=my0zxtz6';
+import * as Challenge from './challenge.js?v=my0zxtz6';
+import { Sparkles } from './ui/sparkles.js?v=my0zxtz6';
+import { HomeScene } from './ui/scene.js?v=my0zxtz6';
+import { Matchmaker } from './matchmaking.js?v=my0zxtz6';
+import { Game } from './engine/engine.js?v=my0zxtz6';
+import { RULESETS } from './engine/rules.js?v=my0zxtz6';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0zxtz6';
+import { chooseActionExpert } from './engine/search.js?v=my0zxtz6';
+import { randomSeed } from './engine/rng.js?v=my0zxtz6';
+import { Board } from './ui/board.js?v=my0zxtz6';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0zxtz6';
+import { PackScreen } from './ui/packopen.js?v=my0zxtz6';
+import { wait, anim } from './ui/fx.js?v=my0zxtz6';
+import * as Decks from './decks.js?v=my0zxtz6';
+import * as Net from './net.js?v=my0zxtz6';
+import * as Store from './store.js?v=my0zxtz6';
+import * as Account from './account.js?v=my0zxtz6';
+import { CollectionScreen } from './ui/collection.js?v=my0zxtz6';
+import { initMusic } from './ui/music.js?v=my0zxtz6';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my0zxtz6';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0zxtz6';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -213,7 +213,8 @@ $('hJourney').onchange = e => {
 };
 function showHome() {
   for (const id of ['menu', 'over', 'builder', 'online', 'collection', 'packs']) $(id).hidden = true;
-  $('home').hidden = false; document.body.dataset.screen = $('home').classList.contains('play') ? 'play' : $('home').classList.contains('duel') ? 'duel' : $('home').classList.contains('lobby') ? 'lobby' : 'home';
+  $('home').hidden = false; document.body.dataset.screen = $('home').classList.contains('play') ? 'play' : $('home').classList.contains('duel') ? 'duel' : $('home').classList.contains('lobby') ? 'lobby' : $('home').classList.contains('decks') ? 'decks' : 'home';
+  if ($('home').classList.contains('decks')) renderDeckList();
   const u = Account.current();
   $('hWho').textContent = u ? (u.isAnonymous ? 'Guest account' : (u.displayName || u.email)) : (Store.read('name', '') || 'Guest');
   $('hCredit').textContent = CONFIG.credit;
@@ -229,7 +230,7 @@ function showHome() {
   }
   if (!el.hidden) homeScene && homeScene.stop();
 }
-function leaveHome() { hidePlay(); hideDuel(); hideLobby(); $('home').hidden = true; homeScene && homeScene.stop(); sparkles && sparkles.stop(); clearInterval(dailyTimer); }
+function leaveHome() { hidePlay(); hideDuel(); hideLobby(); hideDeckList(); $('home').hidden = true; homeScene && homeScene.stop(); sparkles && sparkles.stop(); clearInterval(dailyTimer); }
 // Play hub: slides in over the home screen, on the same background
 function showPlay(focus) {
   if ($('home').hidden) showHome();
@@ -251,12 +252,14 @@ document.addEventListener('keydown', e => {
   if (!$('dPicker').hidden) return closeDeckPicker();
   if ($('home').classList.contains('duel')) return $('dBack').click();
   if ($('home').classList.contains('lobby')) return $('oBack').click();
+  if (!$('dlImportDlg').hidden) return closeImport();
+  if ($('home').classList.contains('decks')) return $('dlBack').click();
   if ($('home').classList.contains('play')) $('pBack').click();
 });
 $('pCpu').onclick = () => showMenu();
 $('pFind').onclick = () => showLobby('find');
 $('pFriend').onclick = () => showLobby('friend');
-$('hDecks').onclick = () => { leaveHome(); openBuilder(); };
+$('hDecks').onclick = () => showDeckList();
 $('hPacks').onclick = () => { leaveHome(); packs.showPicker(); };
 $('hCollection').onclick = () => { leaveHome(); collection.open('real'); };
 $('hSettings').onclick = () => { leaveHome(); collection.open('account'); };
@@ -751,6 +754,109 @@ document.addEventListener('keydown', e => {
   if (si >= 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const to = P.story[si + (e.key === 'ArrowLeft' ? -1 : 1)]; if (to) showInfo(to); }
 }, true);
 
+/* ---------- deck list ---------- */
+const ICONS = {
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+  edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  share: '<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>',
+  del: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+  imp: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>',
+};
+let dlFresh = null;
+function showDeckList(fresh = null) {
+  if ($('home').hidden) showHome();
+  hidePlay(); hideDuel(); hideLobby();
+  dlFresh = fresh;
+  $('hDeckList').hidden = false; $('home').classList.add('decks'); document.body.dataset.screen = 'decks';
+  $('home').querySelector('.side').inert = true; $('hDaily').inert = true;
+  renderDeckList();
+}
+function hideDeckList() {
+  if (!$('home').classList.contains('decks')) return;
+  $('home').classList.remove('decks'); $('hDeckList').hidden = true;
+  $('home').querySelector('.side').inert = false; $('hDaily').inert = false;
+  if (!$('home').hidden) document.body.dataset.screen = 'home';
+}
+function deckSub(d) {
+  const mc = db.get(d.mainCharacter), st = db.get((d.story || [])[0]);
+  return [mc && mc.name, st && st.title].filter(Boolean).join(' · ') || 'No leader yet';
+}
+function renderDeckList() {
+  const saved = Decks.loadSaved().slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const tile = (d, mine) => {
+    const probs = Decks.validate(d, db), n = Decks.count(d.main);
+    const stat = probs.length ? `<span class="stat bad">${n === Decks.LIMITS.main ? 'Needs fixing' : `${n} of ${Decks.LIMITS.main} cards`}</span>` : '<span class="stat">Ready</span>';
+    const name = mine ? d.name : shortName(d);
+    return `<div class="dltile${d.id === dlFresh ? ' fresh' : ''}" data-id="${esc(d.id)}" data-mine="${mine ? 1 : 0}">
+      <button class="open" data-a="edit" aria-label="${mine ? 'Edit' : 'Open a copy of'} ${esc(name)}">${stat}<span class="art"><img alt=""></span><span class="n">${esc(name)}</span></button>
+      <span class="sub">${esc(deckSub(d))}</span>
+      <div class="tools">
+        <button class="play" data-a="play" aria-label="Play with ${esc(name)}" title="Play">${ICONS.play}</button>
+        ${mine ? `<button data-a="edit" aria-label="Edit ${esc(name)}" title="Edit">${ICONS.edit}</button>` : ''}
+        <button data-a="dup" aria-label="Make a copy of ${esc(name)}" title="Make a copy">${ICONS.copy}</button>
+        <button data-a="share" aria-label="Copy the deck code for ${esc(name)}" title="Copy deck code">${ICONS.share}</button>
+        ${mine ? `<button class="del" data-a="del" aria-label="Delete ${esc(name)}" title="Delete">${ICONS.del}</button>` : ''}
+      </div></div>`;
+  };
+  const newTiles = `<div class="dltile newt"><button class="open" data-a="new"><span class="art" aria-hidden="true">+</span><span class="n">New deck</span></button><span class="sub">Start from an empty list</span></div>
+    <div class="dltile newt"><button class="open" data-a="import"><span class="art imp" aria-hidden="true">${ICONS.imp}</span><span class="n">Import</span></button><span class="sub">From PonyRec or a deck code</span></div>`;
+  $('dlBody').innerHTML = `<h3>Your decks <small>${saved.length ? `${saved.length} saved on this device` : 'Nothing saved yet'}</small></h3>
+    <div class="dlgrid">${saved.map(d => tile(d, true)).join('')}${newTiles}</div>
+    <h3>Starter decks <small>Ready to play, or copy one to make it your own</small></h3>
+    <div class="dlgrid">${decks.map(d => tile(d, false)).join('')}</div>`;
+  for (const t of $('dlBody').querySelectorAll('.dltile[data-id]')) {
+    const d = [...saved, ...decks].find(x => x.id === t.dataset.id); if (d) deckArt(t.querySelector('img'), d);
+  }
+  const f = $('dlBody').querySelector('.dltile.fresh'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function openInBuilder(d) {
+  $('home').hidden = true; homeScene && homeScene.stop(); sparkles && sparkles.stop(); clearInterval(dailyTimer);   // the list stays put underneath for Back
+  openBuilder(d);
+}
+$('dlBack').onclick = () => { hideDeckList(); $('hDecks').focus({ preventScroll: true }); };
+$('dlNew').onclick = () => openInBuilder(Decks.blankDeck());
+$('dlImport').onclick = () => openImport();
+$('dlBody').onclick = async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, t = b.closest('.dltile'), mine = t && t.dataset.mine === '1';
+  if (a === 'new') return openInBuilder(Decks.blankDeck());
+  if (a === 'import') return openImport();
+  const d = (mine ? Decks.loadSaved() : decks).find(x => x.id === t.dataset.id); if (!d) return;
+  if (a === 'edit') return openInBuilder(mine ? d : Decks.cloneDeck(d, shortName(d) + ' (custom)'));
+  if (a === 'play') {
+    const probs = Decks.validate(d, db);
+    if (probs.length) { toast(`${mine ? d.name : shortName(d)} isn't ready yet: ${probs[0]}`); return; }
+    if (Journey.isOn() && !Journey.deckAllowed(d, decks, db)) { toast('Journey is on, and this deck uses cards you haven\'t unlocked yet.'); return; }
+    fillMenu(); $('mydeck').value = d.id; saveDuelPrefs(); hideDeckList(); showMenu(d.id); return;
+  }
+  if (a === 'dup') { const c = Decks.cloneDeck(d, (mine ? d.name : shortName(d)) + ' (copy)'); if (Decks.upsert(c)) { dlFresh = c.id; renderDeckList(); toast(`Made a copy: "${c.name}".`); } else toast("This browser won't let the game save decks."); return; }
+  if (a === 'share') { const code = Decks.encode(d); try { await navigator.clipboard.writeText(code); toast('Deck code copied. Anyone can paste it into Import.'); } catch (err) { toast('Couldn\'t copy here. Open the deck and use Copy deck code.'); } return; }
+  if (a === 'del') {
+    const el = $('cardModal');
+    el.innerHTML = `<div class="sheet small"><h2>Delete "${esc(d.name)}"?</h2><p>This removes it from this device and can't be undone. Copy its deck code first if you might want it back.</p><div class="row"><button class="go" data-a="yes">Delete</button><button class="alt" data-a="no">Keep it</button></div></div>`;
+    el.hidden = false;
+    el.onclick = ev => { const x = ev.target.dataset.a; if (x === 'yes') { Decks.remove(d.id); el.hidden = true; renderDeckList(); toast('Deck deleted.'); } else if (x === 'no' || ev.target === el) el.hidden = true; };
+  }
+};
+function openImport() { $('dlImportDlg').hidden = false; $('dlImpErr').textContent = ''; $('dlImpErr').className = 'dlerr'; $('dlImpText').value = ''; $('dlImpText').focus(); }
+function closeImport() { $('dlImportDlg').hidden = true; $('dlImport').focus({ preventScroll: true }); }
+$('dlImpClose').onclick = closeImport;
+$('dlImportDlg').onclick = e => { if (e.target === $('dlImportDlg')) closeImport(); };
+$('dlImpText').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('dlImpGo').click(); } };
+$('dlImpGo').onclick = async () => {
+  const btn = $('dlImpGo'), err = $('dlImpErr');
+  btn.disabled = true; err.className = 'dlerr'; err.textContent = Decks.ponyrecCode($('dlImpText').value) ? 'Fetching the deck from PonyRec…' : '';
+  try {
+    const { deck: d, missing, source } = await Decks.importAny($('dlImpText').value, db);
+    if (!Decks.upsert(d)) throw new Error("This browser won't let the game save decks.");
+    closeImport(); dlFresh = d.id; renderDeckList();
+    const probs = Decks.validate(d, db);
+    toast(`Imported "${d.name}"${source === 'ponyrec' ? ' from PonyRec' : ''}.` + (missing.length ? ` ${missing.length} card${missing.length > 1 ? 's' : ''} aren't in Pony Sim yet and were left out.` : probs.length ? ' It needs a few fixes before it can be played.' : ' Ready to play!'));
+  } catch (e) { err.textContent = e.message; }
+  btn.disabled = false;
+};
+
 /* ---------- top bar, log, toasts, game over ---------- */
 function drawMenuBg() {
   const c = $('menuBg'), k = Math.min(devicePixelRatio || 1, 2), src = menuBackdrop(innerWidth, innerHeight);
@@ -806,7 +912,7 @@ async function showOver() {
   if (!net) $('again').onclick = () => { $('over').hidden = true; startGame(); };
   else { net.rematch = { me: false, them: net.rematch && net.rematch.early }; $('again').onclick = () => askRematch(); renderRematch(); }
   $('changeDeck').onclick = () => { const online = !!net, mode = $('hLobby').dataset.mode || 'find'; leave(); if (online) showLobby(mode); else showMenu(); };
-  $('toMain').onclick = () => { leave(); hideDuel(); hideLobby(); hidePlay(); showHome(); };
+  $('toMain').onclick = () => { leave(); hideDuel(); hideLobby(); hidePlay(); hideDeckList(); showHome(); };
   ($('again') || $('changeDeck')).focus({ preventScroll: true });
 }
 

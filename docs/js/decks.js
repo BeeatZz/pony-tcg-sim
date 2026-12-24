@@ -1,7 +1,7 @@
 // Saved decks, deck checking and deck codes. Decks use the same shape as starter-decks.json:
 // { id, name, mainCharacter, story: [4 ids], scenes: [{id,count}], main: [{id,count}] }
 
-import * as Store from './store.js?v=my0zl2mb';
+import * as Store from './store.js?v=my0zxtz6';
 
 export const LIMITS = { main: 50, scenes: 15, copies: 4 };
 
@@ -52,3 +52,42 @@ export function decode(code) {
 
 export const blankDeck = () => ({ id: 'deck-' + Date.now().toString(36), name: 'New deck', mainCharacter: null, story: [], scenes: [], main: [] });
 export const cloneDeck = (d, name) => ({ ...JSON.parse(JSON.stringify(d)), id: 'deck-' + Date.now().toString(36), name: name || d.name + ' (copy)' });
+
+// ---------- importing ----------
+// Accepts a Pony Sim code (PTCG1:…), a PonyRec deck link (ponyrec.net/decks/abc123) or a bare PonyRec deck code.
+// Returns { deck, missing: [names of cards this simulator doesn't have], source }.
+const ROMAN = { I: 1, II: 2, III: 3, IV: 4 };
+export function ponyrecCode(text) {
+  const t = String(text || '').trim();
+  const m = t.match(/ponyrec\.net\/decks\/([a-z0-9]{6,24})/i) || t.match(/^([a-z0-9]{8,24})$/i);
+  return m ? m[1].toLowerCase() : null;
+}
+export async function importAny(text, db) {
+  const t = String(text || '').trim();
+  if (!t) throw new Error('Paste a deck link or code first.');
+  if (t.startsWith('PTCG1:')) return { deck: decode(t), missing: [], source: 'code' };
+  const code = ponyrecCode(t);
+  if (!code) throw new Error("That isn't a PonyRec deck link or a Pony Sim deck code.");
+  let r;
+  try { r = await fetch(`https://ponyrec.net/api/decks/${code}`, { headers: { Accept: 'application/json' } }); }
+  catch (e) { throw new Error("Couldn't reach PonyRec. Check your connection and try again."); }
+  if (r.status === 404) throw new Error("PonyRec has no public deck with that code. Private decks can't be imported.");
+  if (!r.ok) throw new Error(`PonyRec answered with an error (${r.status}). Try again in a moment.`);
+  return { ...fromPonyRec(await r.json(), db), source: 'ponyrec' };
+}
+export function fromPonyRec(j, db) {
+  const missing = [];
+  const idOf = c => { for (const k of [c.copy_key, c.card_number]) if (k && db.has(k)) return k; missing.push(`${c.name} (${c.card_number})`); return null; };
+  const add = (list, id, n) => { const x = list.find(e => e.id === id); if (x) x.count += n; else list.push({ id, count: n }); };
+  const deck = { id: 'deck-' + Date.now().toString(36), name: String(j.name || 'PonyRec deck').slice(0, 60), mainCharacter: j.main_character ? idOf(j.main_character) : null, story: [], scenes: [], main: [], ponyrec: j.code };
+  const story = [];
+  for (const e of j.cards || []) {
+    const id = idOf(e.card); if (!id) continue;
+    const n = Math.max(1, +e.quantity || 1);
+    if (e.zone === 'scene') add(deck.scenes, id, n);
+    else if (e.zone === 'story') story.push(id);
+    else add(deck.main, id, n);
+  }
+  deck.story = story.sort((a, b) => (ROMAN[db.get(a).stage] || 9) - (ROMAN[db.get(b).stage] || 9));
+  return { deck, missing };
+}

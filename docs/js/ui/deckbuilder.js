@@ -1,10 +1,10 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { CONFIG } from '../config.js?v=my0zl2mb';
-import { faceCanvas, bodyText } from './cardart.js?v=my0zl2mb';
-import { scriptStatus } from '../engine/engine.js?v=my0zl2mb';
-import * as Journey from '../journey.js?v=my0zl2mb';
-import * as Decks from '../decks.js?v=my0zl2mb';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my0zl2mb';
+import { CONFIG } from '../config.js?v=my0zxtz6';
+import { faceCanvas, bodyText } from './cardart.js?v=my0zxtz6';
+import { scriptStatus } from '../engine/engine.js?v=my0zxtz6';
+import * as Journey from '../journey.js?v=my0zxtz6';
+import * as Decks from '../decks.js?v=my0zxtz6';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my0zxtz6';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -236,11 +236,14 @@ function showText(title, text) {
 }
 function importCode() {
   const el = $('cardModal');
-  el.innerHTML = `<div class="sheet small"><h2>Import a deck</h2><label for="impText">Paste a deck code</label><textarea id="impText" rows="5" placeholder="PTCG1:…"></textarea><p class="bad" id="impErr"></p><div class="row"><button class="go" data-a="ok">Import</button><button class="alt" data-a="close">Cancel</button></div></div>`;
+  el.innerHTML = `<div class="sheet small"><h2>Import a deck</h2><label for="impText">Paste a PonyRec deck link or code, or a Pony Sim deck code</label><textarea id="impText" rows="4" placeholder="https://ponyrec.net/decks/…"></textarea><p class="bad" id="impErr"></p><div class="row"><button class="go" data-a="ok">Import</button><button class="alt" data-a="close">Cancel</button></div></div>`;
   el.hidden = false;
-  el.onclick = e => {
+  el.onclick = async e => {
     const a = e.target.dataset.a;
-    if (a === 'ok') { try { const d = Decks.decode($('impText').value); el.hidden = true; openDeck(d); toastFn(`Imported "${d.name}". Save it to keep it.`); } catch (err) { $('impErr').textContent = err.message; } }
+    if (a === 'ok') {
+      try { $('impErr').textContent = ''; const { deck: d, missing } = await Decks.importAny($('impText').value, db); el.hidden = true; openDeck(d); toastFn(`Imported "${d.name}". Save it to keep it.` + (missing.length ? ` ${missing.length} card${missing.length > 1 ? 's' : ''} aren't in Pony Sim yet.` : '')); }
+      catch (err) { $('impErr').textContent = err.message; }
+    }
     if (a === 'close' || e.target === el) el.hidden = true;
   };
 }
