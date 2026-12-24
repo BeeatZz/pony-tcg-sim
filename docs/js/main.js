@@ -1,29 +1,29 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0yxhv8';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0yxhv8';
-import { menuBackdrop } from './ui/glass.js?v=my0yxhv8';
-import * as Journey from './journey.js?v=my0yxhv8';
-import * as Challenge from './challenge.js?v=my0yxhv8';
-import { Sparkles } from './ui/sparkles.js?v=my0yxhv8';
-import { HomeScene } from './ui/scene.js?v=my0yxhv8';
-import { Matchmaker } from './matchmaking.js?v=my0yxhv8';
-import { Game } from './engine/engine.js?v=my0yxhv8';
-import { RULESETS } from './engine/rules.js?v=my0yxhv8';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0yxhv8';
-import { chooseActionExpert } from './engine/search.js?v=my0yxhv8';
-import { randomSeed } from './engine/rng.js?v=my0yxhv8';
-import { Board } from './ui/board.js?v=my0yxhv8';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0yxhv8';
-import { PackScreen } from './ui/packopen.js?v=my0yxhv8';
-import { wait, anim } from './ui/fx.js?v=my0yxhv8';
-import * as Decks from './decks.js?v=my0yxhv8';
-import * as Net from './net.js?v=my0yxhv8';
-import * as Store from './store.js?v=my0yxhv8';
-import * as Account from './account.js?v=my0yxhv8';
-import { CollectionScreen } from './ui/collection.js?v=my0yxhv8';
-import { initMusic } from './ui/music.js?v=my0yxhv8';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my0yxhv8';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0yxhv8';
+import { CONFIG } from './config.js?v=my0z0ita';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0z0ita';
+import { menuBackdrop } from './ui/glass.js?v=my0z0ita';
+import * as Journey from './journey.js?v=my0z0ita';
+import * as Challenge from './challenge.js?v=my0z0ita';
+import { Sparkles } from './ui/sparkles.js?v=my0z0ita';
+import { HomeScene } from './ui/scene.js?v=my0z0ita';
+import { Matchmaker } from './matchmaking.js?v=my0z0ita';
+import { Game } from './engine/engine.js?v=my0z0ita';
+import { RULESETS } from './engine/rules.js?v=my0z0ita';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0z0ita';
+import { chooseActionExpert } from './engine/search.js?v=my0z0ita';
+import { randomSeed } from './engine/rng.js?v=my0z0ita';
+import { Board } from './ui/board.js?v=my0z0ita';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0z0ita';
+import { PackScreen } from './ui/packopen.js?v=my0z0ita';
+import { wait, anim } from './ui/fx.js?v=my0z0ita';
+import * as Decks from './decks.js?v=my0z0ita';
+import * as Net from './net.js?v=my0z0ita';
+import * as Store from './store.js?v=my0z0ita';
+import * as Account from './account.js?v=my0z0ita';
+import { CollectionScreen } from './ui/collection.js?v=my0z0ita';
+import { initMusic } from './ui/music.js?v=my0z0ita';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my0z0ita';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0z0ita';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -703,24 +703,47 @@ function showInfo(iid, hover = false) {
   el.innerHTML = body; el.classList.remove('modal'); el.hidden = false; infoPinned = true;
 }
 // The same details window, for a card outside a game (the daily challenge card on the main menu)
-function showCardDetails(d, src) {
+const STAGES = ['I', 'II', 'III', 'IV', 'V'];
+// a story card's other stages: same story title, from the same printing where possible
+function storySiblings(d) {
+  if (d.type !== 'story' || !d.title) return [d];
+  const all = [...db.values()].filter(x => x.type === 'story' && x.title === d.title);
+  const same = all.filter(x => x.set === d.set && x.rarity === d.rarity);
+  const byStage = new Map();
+  for (const x of [...same, ...all]) if (!byStage.has(x.stage)) byStage.set(x.stage, x);
+  byStage.set(d.stage, d);
+  return [...byStage.values()].sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage));
+}
+const cardSrc = d => (CONFIG.useCardImages && d.img ? d.img : faceCanvas(d).toDataURL());
+function showCardDetails(d, src = cardSrc(d)) {
+  const sib = storySiblings(d), si = sib.indexOf(d);
+  const nav = sib.length > 1 ? `<div class="inav"><button class="alt" data-snav="${si - 1}" ${si === 0 ? 'disabled' : ''} aria-label="Previous story card">‹</button><span>Story · stage ${esc(d.stage || si + 1)} of ${sib.length}</span><button class="alt" data-snav="${si + 1}" ${si >= sib.length - 1 ? 'disabled' : ''} aria-label="Next story card">›</button></div>` : '';
+  detailSib = sib;
   const abil = bodyText({ ...d, text: null, story: null, boost: null, explore: null }).split('\n').filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
   const el = $('info'); infoIid = null;
   el.innerHTML = `<div class="ibox${d.type === 'story' ? ' wide' : ''}"><div class="iart"><img alt="${esc(d.name)}" data-fid="${esc(d.id)}" src="${esc(src)}"></div>
     <div class="itext"><h3>${esc(d.title || d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${d.insp != null ? ' · Inspiration ' + d.insp : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>
-    ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}${d.story ? `<p>${esc(d.story)}</p>` : ''}${d.boost ? `<p><b>Inspo Boost</b> ${esc(d.boost)}</p>` : ''}${d.explore ? `<p><b>Explore</b> ${esc(d.explore)}</p>` : ''}${!abil && !d.text && !d.story && !d.boost && !d.explore ? '<p class="muted">No ability.</p>' : ''}</div>
+    ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}${d.story ? `<p>${esc(d.story)}</p>` : ''}${d.boost ? `<p><b>Inspo Boost</b> ${esc(d.boost)}</p>` : ''}${d.explore ? `<p><b>Explore</b> ${esc(d.explore)}</p>` : ''}${!abil && !d.text && !d.story && !d.boost && !d.explore ? '<p class="muted">No ability.</p>' : ''}${nav}</div>
     <button class="alt close" aria-label="Close">Close</button></div>`;
   el.classList.add('modal'); el.hidden = false; infoPinned = true;
   el.querySelector('.close').focus();
 }
+let detailSib = [];
 function hideInfo(hover = false) { if (hover) return; $('info').hidden = true; $('info').classList.remove('modal'); infoPinned = false; infoIid = null; }
 $('info').addEventListener('click', e => {
+  const sb = e.target.closest('[data-snav]');
+  if (sb) { const to = detailSib[+sb.dataset.snav]; if (to) showCardDetails(to); return; }
   const nb = e.target.closest('[data-nav]');
   if (nb && infoIid) { const P = game.P(game.C(infoIid).owner), to = P.story[+nb.dataset.nav]; if (to) showInfo(to); return; }
   if (e.target === $('info') || e.target.closest('.close')) hideInfo();
 });
 document.addEventListener('keydown', e => {
-  if (!$('info').hidden && $('info').classList.contains('modal') && e.key === 'Escape') { hideInfo(); e.stopPropagation(); return; }
+  if (!$('info').hidden && $('info').classList.contains('modal')) {
+    if (e.key === 'Escape') { hideInfo(); e.stopPropagation(); return; }
+    const cur = detailSib.findIndex(x => $('info').querySelector(`[data-fid="${x.id}"]`));
+    if (cur >= 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const to = detailSib[cur + (e.key === 'ArrowLeft' ? -1 : 1)]; if (to) showCardDetails(to); }
+    return;
+  }
   if ($('info').hidden || !infoIid || !game) return;
   if (e.key === 'Escape') { hideInfo(); e.stopPropagation(); return; }
   const P = game.P(game.C(infoIid).owner), si = P.story.indexOf(infoIid);
