@@ -31,7 +31,7 @@ export async function initMusic() {
 
   const el = document.createElement('div');
   el.id = 'music'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Music');
-  el.innerHTML = `
+  el.innerHTML = `<div class="panel" id="musicPanel">
     <button class="mb prev" aria-label="Previous song">${ICON.prev}</button>
     <button class="mb play" aria-label="Pause">${ICON.pause}</button>
     <button class="mb next" aria-label="Next song">${ICON.next}</button>
@@ -39,7 +39,11 @@ export async function initMusic() {
     <div class="vol">
       <button class="mb mute" aria-label="Mute music">${ICON.vol}</button>
       <input type="range" min="0" max="100" step="1" aria-label="Music volume">
-    </div>`;
+    </div></div>
+    <button class="tab" aria-controls="musicPanel" aria-expanded="false" aria-label="Show music player">
+      <svg class="note" viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>
+      <svg class="chev" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>
+    </button>`;
   document.body.appendChild(el);
   const $ = s => el.querySelector(s), audio = new Audio(), title = $('.title'), tx = $('.tx'), range = $('input');
   audio.preload = 'auto';
@@ -88,6 +92,18 @@ export async function initMusic() {
   audio.addEventListener('timeupdate', () => { const now = Date.now(); if (now - lastSave > 3000) { lastSave = now; st.t = audio.currentTime; save(st); } });
   addEventListener('resize', fitTitle);
   if (document.fonts) document.fonts.ready.then(fitTitle);
+
+  // the player is a drawer that drops down from the top edge; the tab opens and closes it
+  const setOpen = open => {
+    st.open = open; save(st);
+    el.classList.toggle('open', open);
+    $('.tab').setAttribute('aria-expanded', open); $('.tab').setAttribute('aria-label', open ? 'Hide music player' : 'Show music player');
+    el.querySelectorAll('.panel button, .panel input').forEach(x => (x.tabIndex = open ? 0 : -1));
+    if (open) requestAnimationFrame(fitTitle);
+  };
+  $('.tab').onclick = () => setOpen(!el.classList.contains('open'));
+  setOpen(!!st.open);
+  requestAnimationFrame(() => el.classList.add('ready'));   // no slide on page load
 
   applyVol(); showPlay(); setTrack(st.t || 0);
   // start on the first click or key press anywhere
