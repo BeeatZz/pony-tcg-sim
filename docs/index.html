@@ -1466,6 +1466,68 @@ body[data-screen=game] #mChatBtn:focus-visible{outline:3px solid #7653bd;outline
 #chPop b{color:#c74f8a;margin-right:4px}
 @media (orientation:portrait) and (max-width:760px){body.chat-on[data-screen=game] #oppPlate{left:104px;max-width:calc(100vw - 246px)}#chat{left:8px;right:8px;bottom:8px;width:auto;height:min(60vh,460px)}#chPop{top:56px}}
 @media (orientation:landscape) and (max-height:520px){#chat{top:8px;bottom:8px;height:auto;right:8px}#chPop{top:8px}}
+
+/* ---------- Log pulls ---------- */
+body[data-screen=logger] #music{display:none}
+#logger{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;background:#f3ecfb url("assets/menu/meadow.webp") center/cover;color:#3b2a55;font-family:Nunito,system-ui,sans-serif;touch-action:pan-y;--acc:#1f9e8a}
+#logger[hidden]{display:none}
+#logger::before{content:"";position:absolute;inset:0;background:rgba(255,250,243,.82);pointer-events:none}
+#logger>*{position:relative}
+#logger button{min-height:auto}
+#logger :is(button,input):focus-visible{outline:3px solid #8e6ccf;outline-offset:2px}
+#logger .lghead{display:flex;align-items:center;gap:10px;padding:10px 14px 4px}
+#logger .lgback{all:unset;cursor:var(--hand);display:inline-flex;align-items:center;gap:2px;font:800 17px 'Baloo 2',Nunito,sans-serif;color:#6a5a86;padding:4px 8px 4px 0}
+#logger .lgback svg{width:20px;height:20px}
+#logger h2{margin:0;flex:1;font:800 26px 'Baloo 2',Nunito,sans-serif}
+#logger .lgsum{font:800 13px Nunito,sans-serif;color:#fff;background:var(--acc);border-radius:99px;padding:3px 11px}
+#logger .lgsum:empty{display:none}
+#logger .lgsets,#logger .lgrars{display:flex;gap:8px;overflow-x:auto;padding:6px 14px;scrollbar-width:none;flex:none}
+#logger .lgsets::-webkit-scrollbar,#logger .lgrars::-webkit-scrollbar{display:none}
+#logger .lgsets button{all:unset;flex:none;cursor:var(--hand);display:flex;flex-direction:column;align-items:flex-start;padding:6px 14px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px #eadff7}
+#logger .lgsets b{font:800 17px 'Baloo 2',Nunito,sans-serif;line-height:1.1}
+#logger .lgsets small{font:700 11px Nunito,sans-serif;color:#6a5a86;white-space:nowrap}
+#logger .lgsets [aria-selected=true]{background:#e6f8f3;box-shadow:inset 0 0 0 3px var(--acc)}
+#logger .lgsets [aria-selected=true] b{color:#137a6a}
+#logger .lgsearch{position:relative;padding:4px 14px;flex:none}
+#logger .lgsearch input{width:100%;box-sizing:border-box;font:800 20px 'Baloo 2',Nunito,sans-serif;color:#3b2a55;background:#fff;border:0;border-radius:16px;padding:10px 48px 10px 16px;box-shadow:inset 0 0 0 2px #e2d4f3,0 3px 0 #e6d8c4}
+#logger .lgsearch input::-webkit-search-cancel-button{display:none}
+#logger .lgsearch button{all:unset;cursor:var(--hand);position:absolute;right:22px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 22px/1 Nunito,sans-serif;color:#6a5a86;background:#f3ecfb}
+#logger .lgrars button{all:unset;flex:none;cursor:var(--hand);display:inline-flex;align-items:center;gap:6px;font:800 14px 'Baloo 2',Nunito,sans-serif;padding:4px 12px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 2px #eadff7}
+#logger .lgrars button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--rc)}
+#logger .lgrars [data-r=""]::before{display:none}
+#logger .lgrars [aria-checked=true]{background:#3b2a55;color:#fff;box-shadow:none}
+#logger .lghint{margin:2px 16px 6px;font:700 13px Nunito,sans-serif;color:#6a5a86;flex:none}
+#logger .lggrid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));align-content:start;gap:14px 10px;padding:4px 14px 150px}
+#logger .lgc{all:unset;cursor:var(--hand);position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
+#logger .lgimg{display:block;aspect-ratio:5/7;border-radius:8px;overflow:hidden;background:#efe6f8;box-shadow:0 3px 8px rgba(59,42,85,.18);transition:transform .12s}
+#logger .lgimg img{width:100%;height:100%;object-fit:cover;display:block}
+#logger .lgc:active .lgimg{transform:scale(.95)}
+#logger .lgc.pop .lgimg{animation:lgPop .3s ease}
+@keyframes lgPop{40%{transform:scale(1.08);box-shadow:0 0 0 4px var(--acc),0 6px 14px rgba(31,158,138,.4)}}
+#logger .lgn{position:absolute;top:6px;right:6px;font:800 14px Nunito,sans-serif;color:#fff;background:var(--acc);border-radius:99px;padding:1px 9px;box-shadow:0 2px 0 #137a6a}
+#logger .lgn:empty{display:none}
+#logger .lgt{display:flex;flex-direction:column;min-width:0}
+#logger .lgt b{font:800 13px/1.15 'Baloo 2',Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#logger .lgt small{display:flex;align-items:center;gap:4px;font:800 12px Nunito,sans-serif;color:#6a5a86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#logger .lgt i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--rc)}
+#logger .lgtray{position:fixed;left:0;right:0;bottom:0;z-index:2;background:#fffaf2;border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(59,42,85,.22),inset 0 2px 0 #fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+#logger .lgbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#logger .lgbar>span{flex:1 1 180px;font:700 13px Nunito,sans-serif;color:#6a5a86}
+#logger .lgbar>span b{font:800 16px 'Baloo 2',Nunito,sans-serif;color:#3b2a55}
+#logger .lgtray button{all:unset;cursor:var(--hand);font:800 15px 'Baloo 2',Nunito,sans-serif;color:#3b2a55;background:#fff;border-radius:99px;padding:6px 14px;box-shadow:0 2px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
+#logger .lgtray button[disabled]{opacity:.45;cursor:default}
+#logger .lgtray button.go{color:#fff;background:var(--acc);box-shadow:0 3px 0 #137a6a}
+#logger .lglist{list-style:none;margin:10px 0 0;padding:0;max-height:38vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+#logger .lglist li{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:2px 10px;background:#fff;border-radius:12px;padding:6px 8px 6px 12px;box-shadow:inset 0 0 0 2px #f1e8fc}
+#logger .lglist b{font:800 15px 'Baloo 2',Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#logger .lglist small{grid-column:2;grid-row:2;font:700 12px Nunito,sans-serif;color:#6a5a86}
+#logger .lglist em{grid-row:span 2;font:800 16px 'Baloo 2',Nunito,sans-serif;font-style:normal;color:#137a6a}
+#logger .lglist li>button{grid-row:span 2;width:32px;height:32px;padding:0;display:grid;place-items:center;font-size:20px}
+#logger .lgdot{grid-row:span 2;width:10px;height:10px;border-radius:50%;background:var(--rc)}
+#logger .lgempty{display:block!important;text-align:center;font:700 13px Nunito,sans-serif;color:#6a5a86}
+#logger .lgfoot{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
+@media (min-width:900px){#logger .lggrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));padding-left:max(14px,calc(50vw - 560px));padding-right:max(14px,calc(50vw - 560px))}#logger :is(.lghead,.lgsets,.lgsearch,.lgrars,.lghint){padding-left:max(14px,calc(50vw - 560px));padding-right:max(14px,calc(50vw - 560px))}#logger .lgsearch button{right:max(22px,calc(50vw - 552px))}#logger .lgtray{left:50%;transform:translateX(-50%);width:min(1120px,100%);box-sizing:border-box}}
+@media (prefers-reduced-motion:reduce){#logger .lgc.pop .lgimg{animation:none}}
 </style>
 <div id="loading" role="status" aria-live="polite">
   <div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
@@ -1476,8 +1538,8 @@ body[data-screen=game] #mChatBtn:focus-visible{outline:3px solid #7653bd;outline
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my1abhpi"></script>
-<script src="assets/loading/ponies.js?v=my1abhpi"></script>
+<script src="assets/menu/backgrounds.js?v=my1c1dp5"></script>
+<script src="assets/loading/ponies.js?v=my1c1dp5"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1526,6 +1588,7 @@ body[data-screen=game] #mChatBtn:focus-visible{outline:3px solid #7653bd;outline
       <button id="hDecks"><span class="t">Decks</span><span class="d">Build and edit your decks</span></button>
       <button id="hPacks"><span class="t">Packs</span><span class="d">Open booster packs</span></button>
       <button id="hCollection"><span class="t">Collection</span><span class="d">Your real cards and your pulls</span></button>
+      <button id="hLog"><span class="t">Log pulls</span><span class="d">Add real cards you just pulled</span></button>
       <button id="hSettings"><span class="t">Settings</span><span class="d">Profile, sound, duels and backups</span></button>
     </nav>
     <div class="foot"><span class="who" id="hWho">Guest</span>
@@ -1757,7 +1820,7 @@ body[data-screen=game] #mChatBtn:focus-visible{outline:3px solid #7653bd;outline
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my1abhpi"></script>
+<script type="module" src="js/main.js?v=my1c1dp5"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

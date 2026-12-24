@@ -2,16 +2,16 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my1abhpi';
-import { faceCanvas, bodyText } from './cardart.js?v=my1abhpi';
-import * as Store from '../store.js?v=my1abhpi';
-import * as Journey from '../journey.js?v=my1abhpi';
-import * as Account from '../account.js?v=my1abhpi';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my1abhpi';
-import { anim, setAnimations } from './fx.js?v=my1abhpi';
-import { musicCtl } from './music.js?v=my1abhpi';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my1abhpi';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my1abhpi';
+import { CONFIG } from '../config.js?v=my1c1dp5';
+import { faceCanvas, bodyText } from './cardart.js?v=my1c1dp5';
+import * as Store from '../store.js?v=my1c1dp5';
+import * as Journey from '../journey.js?v=my1c1dp5';
+import * as Account from '../account.js?v=my1c1dp5';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my1c1dp5';
+import { anim, setAnimations } from './fx.js?v=my1c1dp5';
+import { musicCtl } from './music.js?v=my1c1dp5';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my1c1dp5';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my1c1dp5';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,8 +21,8 @@ const SET_NAME = Object.fromEntries([...PRODUCTS.map(p => [p.set, p.name]), ['PR
 const RANK = r => { const i = RANKS.indexOf(r); return i < 0 ? 99 : i; };
 
 export class CollectionScreen {
-  constructor({ db, pools = {}, starters, toast, onClose, savedDecks, details, onPacks, onBuild, levels = [], randomName, onProfile, onMat }) {
-    Object.assign(this, { db, pools, starters, toast, onClose, savedDecks, details, onPacks, onBuild, levels, randomName, onProfile, onMat });
+  constructor({ db, pools = {}, starters, toast, onClose, savedDecks, details, onPacks, onBuild, levels = [], randomName, onProfile, onMat, onLog }) {
+    Object.assign(this, { db, pools, starters, toast, onClose, savedDecks, details, onPacks, onBuild, levels, randomName, onProfile, onMat, onLog });
     this.mode = 'real'; this.view = 'cards'; this.f = { q: '', set: '', type: '', rar: '', show: 'all', print: 'all' }; this.collapsed = new Set();
     // every printing: each card as printed, plus the Shining parallel arts that only exist in the pack lists
     const out = new Map();
@@ -63,6 +63,7 @@ export class CollectionScreen {
       </div>
       <section class="csum" id="cSum" aria-live="polite"></section>
       <div class="ctools">${real ? `
+        <button class="cbtn go" data-a="log">Log pulls</button>
         <select id="cAddDeck" aria-label="Add every card of a deck you own"><option value="">Add a deck I own…</option><optgroup label="Starter decks">${this.starters.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>${this.savedDecks().length ? `<optgroup label="My decks">${this.savedDecks().map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` : ''}</select>
         <button class="cbtn" data-a="build">Build a deck from my real cards</button>
         <button class="cbtn" data-a="csv">Export list (CSV)</button>
@@ -222,6 +223,7 @@ export class CollectionScreen {
     if (a === 'packs') { $('collection').hidden = true; return this.onPacks && this.onPacks(b.dataset.set || this.f.set || ''); }
     if (a === 'build') { $('collection').hidden = true; return this.onBuild && this.onBuild(this.mode === 'real' ? 'real' : 'packs'); }
     if (a === 'csv') return this.exportCsv();
+    if (a === 'log') { $('collection').hidden = true; return this.onLog && this.onLog(); }
     if (a === 'avatar') return this.pickAvatar();
     if (a === 'setavatar') { try { localStorage.setItem('ponytcg.avatar', b.dataset.id); } catch (err) { /* private mode */ } this.onProfile && this.onProfile(); this.renderAccount(); this.toast('Profile card changed.'); $('acct').querySelector('.savatar').focus(); return; }
     if (a === 'rname') { const n = this.randomName ? this.randomName() : ''; $('sName').value = n; $('sName').onchange(); return; }
