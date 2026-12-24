@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my12y826';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my12y826';
-import { loadMat } from './mats.js?v=my12y826';
-import { sfx } from './sfx.js?v=my12y826';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my1357c8';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my1357c8';
+import { loadMat } from './mats.js?v=my1357c8';
+import { sfx } from './sfx.js?v=my1357c8';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -62,7 +62,7 @@ export class Board {
   }
 
   attach(game, me) {
-    this.spotlit = null;
+    this.spotlit = null; this.iidArt = new Map();
     this.g = game; this.me = me; this.tray = null; if (this.trayC) this.trayC.visible = false;
     for (const s of this.sprites.values()) s.destroy({ children: true });
     this.sprites.clear(); this.highlight.clear(); this.selected.clear();
@@ -260,7 +260,17 @@ export class Board {
   }
 
   /* ---------- card sprites ---------- */
+  // A picture for one card on the table, e.g. the rival's custom leader (null puts the normal art back)
+  setIidArt(iid, url) {
+    this.iidArt = this.iidArt || new Map();
+    if (!url) { this.iidArt.delete(iid); const s = this.sprites.get(iid); if (s) { s.front.texture = this.texFor(iid); s.front.width = CW; s.front.height = CH; } return; }
+    const im = new Image();
+    im.onload = () => { let t; try { t = PIXI.Texture.from(artCanvas(im)); } catch (e) { return; } this.iidArt.set(iid, t); const s = this.sprites.get(iid); if (s) { s.front.texture = t; s.front.width = CW; s.front.height = CH; } };
+    im.src = url;
+  }
+  forgetArt(id) { this.artTex.delete(id); this.faceTex.delete(id); }
   texFor(iid) {
+    if (this.iidArt && this.iidArt.has(iid)) return this.iidArt.get(iid);
     const d = this.g.D(iid);
     if (this.artTex.has(d.id)) return this.artTex.get(d.id);
     if (!this.faceTex.has(d.id)) {

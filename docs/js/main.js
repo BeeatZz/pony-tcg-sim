@@ -1,29 +1,30 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my12y826';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my12y826';
-import { menuBackdrop } from './ui/glass.js?v=my12y826';
-import * as Journey from './journey.js?v=my12y826';
-import * as Challenge from './challenge.js?v=my12y826';
-import { Sparkles } from './ui/sparkles.js?v=my12y826';
-import { HomeScene } from './ui/scene.js?v=my12y826';
-import { Matchmaker } from './matchmaking.js?v=my12y826';
-import { Game } from './engine/engine.js?v=my12y826';
-import { RULESETS } from './engine/rules.js?v=my12y826';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my12y826';
-import { chooseActionExpert } from './engine/search.js?v=my12y826';
-import { randomSeed } from './engine/rng.js?v=my12y826';
-import { Board } from './ui/board.js?v=my12y826';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my12y826';
-import { PackScreen } from './ui/packopen.js?v=my12y826';
-import { wait, anim } from './ui/fx.js?v=my12y826';
-import * as Decks from './decks.js?v=my12y826';
-import * as Net from './net.js?v=my12y826';
-import * as Store from './store.js?v=my12y826';
-import * as Account from './account.js?v=my12y826';
-import { CollectionScreen } from './ui/collection.js?v=my12y826';
-import { initMusic } from './ui/music.js?v=my12y826';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my12y826';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my12y826';
+import { CONFIG } from './config.js?v=my1357c8';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1357c8';
+import { menuBackdrop } from './ui/glass.js?v=my1357c8';
+import * as Journey from './journey.js?v=my1357c8';
+import * as Challenge from './challenge.js?v=my1357c8';
+import { Sparkles } from './ui/sparkles.js?v=my1357c8';
+import { HomeScene } from './ui/scene.js?v=my1357c8';
+import { Matchmaker } from './matchmaking.js?v=my1357c8';
+import { Game } from './engine/engine.js?v=my1357c8';
+import { RULESETS } from './engine/rules.js?v=my1357c8';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my1357c8';
+import { chooseActionExpert } from './engine/search.js?v=my1357c8';
+import { randomSeed } from './engine/rng.js?v=my1357c8';
+import { Board } from './ui/board.js?v=my1357c8';
+import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my1357c8';
+import { initArts, onArtChange, customArtUrl } from './ui/arts.js?v=my1357c8';
+import { PackScreen } from './ui/packopen.js?v=my1357c8';
+import { wait, anim } from './ui/fx.js?v=my1357c8';
+import * as Decks from './decks.js?v=my1357c8';
+import * as Net from './net.js?v=my1357c8';
+import * as Store from './store.js?v=my1357c8';
+import * as Account from './account.js?v=my1357c8';
+import { CollectionScreen } from './ui/collection.js?v=my1357c8';
+import { initMusic } from './ui/music.js?v=my1357c8';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1357c8';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1357c8';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -134,6 +135,8 @@ async function boot() {
     return out;
   };
   initMusic();
+  await initArts(db);
+  onArtChange(id => { forgetArt(id); if (board && board.forgetArt) board.forgetArt(id); });
   showHome();
   await finishLoading();
 }
@@ -324,9 +327,13 @@ function syncCosm() {
 }
 // The mat on the rival's side: theirs (online) or the computer's, unless the player hides rival playmats
 let aiMat = { id: 'canterlot' };
+function applyRivalLeaderArt() {
+  if (!game || !board || !board.setIidArt) return;
+  board.setIidArt(game.P(AI).mc, net && net.oppLeaderArt && oppCosmetics() ? net.oppLeaderArt : null);
+}
 function rivalMat() { return !oppCosmetics() ? STANDARD_MAT : net ? (net.oppMat || STANDARD_MAT) : aiMat; }
-$('oppMatBtn').onclick = () => { setOppCosmetics(!oppCosmetics()); syncCosm(); if (game && board) board.setMats(matSpec(), rivalMat()); };
-for (const id of ['oCosm', 'mCosm']) $(id).onchange = e => { setOppCosmetics(e.target.checked); syncCosm(); if (game && board) board.setMats(matSpec(), rivalMat()); };
+$('oppMatBtn').onclick = () => { setOppCosmetics(!oppCosmetics()); syncCosm(); if (game && board) { board.setMats(matSpec(), rivalMat()); applyRivalLeaderArt(); } };
+for (const id of ['oCosm', 'mCosm']) $(id).onchange = e => { setOppCosmetics(e.target.checked); syncCosm(); if (game && board) { board.setMats(matSpec(), rivalMat()); applyRivalLeaderArt(); } };
 syncCosm();
 $('oMat').onclick = () => openMatPicker($('oMat'));
 const LEVEL_COLORS = { easy: '#4fb874', normal: '#3f9fdc', hard: '#ef8433', expert: '#9b59d6' };
@@ -449,6 +456,9 @@ function begin({ decks: dk, names, rules, seed, first, replay = null }) {
   board.setMats(mine, theirs); board.attach(game, ME);
   addLog($('rulesTag').textContent);
   if (net) { try { net.ch.send({ t: 'mat', mat: mine }); } catch (e) { /* the picture stays local */ } }
+  // a custom leader picture goes to the rival too (they can hide it with the rival playmat switch)
+  if (net) { const la = customArtUrl(game.D(game.P(ME).mc).id); if (la) { try { net.ch.send({ t: 'leaderArt', url: la }); } catch (e) { /* stays local */ } } }
+  applyRivalLeaderArt();
   window.__dbg = { game, board, get pending() { return pending; }, get net() { return net; } };
   game.start();
   if (replay) { for (const { player, action } of replay) game.submit(player, action); game.events.splice(0); board.syncAll(0); }
@@ -964,6 +974,7 @@ function nextRemote() {
 }
 function onNetMessage(m) {
   if (!net) return;
+  if (m.t === 'leaderArt') { net.oppLeaderArt = typeof m.url === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(m.url) && m.url.length < 600000 ? m.url : null; applyRivalLeaderArt(); return; }
   if (m.t === 'mat') { net.oppMat = m.mat && typeof m.mat.id === 'string' ? { id: m.mat.id, data: typeof m.mat.data === 'string' && m.mat.data.startsWith('data:image/') ? m.mat.data : undefined } : null; if (game && net.oppMat && oppCosmetics()) board.setMats(matSpec(), net.oppMat); return; }
   if (m.t === 'act') { if (net.waiters.length) net.waiters.shift()(m); else net.queue.push(m); }
   else if (m.t === 'concede' && game && game.s.winner == null) { net.waiters = []; net.queue = []; game.concede(AI, `${game.P(AI).name} conceded`); if (pending) { const p = pending; pending = null; setBar(''); p.resolve = null; } run(); }

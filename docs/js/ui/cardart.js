@@ -1,7 +1,7 @@
 // Draws readable card faces from the card data, so the game works even where the real card
 // images can't load. When images are available (see config.js) they replace these faces.
-import { CONFIG } from '../config.js?v=my12y826';
-import { roseWindow, PAL } from './glass.js?v=my12y826';
+import { CONFIG } from '../config.js?v=my1357c8';
+import { roseWindow, PAL } from './glass.js?v=my1357c8';
 
 export const W = 300, H = 420;
 const cache = new Map();
@@ -165,6 +165,8 @@ export function shadowCanvas() {
 
 // Real card art: tried once per card; falls back to the drawn face if it can't load
 const imgState = new Map();
+// forget a card's loaded art (after the player picks a different art for it)
+export function forgetArt(id) { imgState.delete(id); imgState.delete(id + ':cb'); }
 export function loadArt(d, onReady) {
   if (!CONFIG.useCardImages || !d.img) return;
   const st = imgState.get(d.id);

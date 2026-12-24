@@ -1,10 +1,11 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { CONFIG } from '../config.js?v=my12y826';
-import { faceCanvas, bodyText } from './cardart.js?v=my12y826';
-import { scriptStatus } from '../engine/engine.js?v=my12y826';
-import * as Journey from '../journey.js?v=my12y826';
-import * as Decks from '../decks.js?v=my12y826';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my12y826';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1357c8';
+import { CONFIG } from '../config.js?v=my1357c8';
+import { faceCanvas, bodyText } from './cardart.js?v=my1357c8';
+import { scriptStatus } from '../engine/engine.js?v=my1357c8';
+import * as Journey from '../journey.js?v=my1357c8';
+import * as Decks from '../decks.js?v=my1357c8';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1357c8';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,7 +31,20 @@ export function initDeckBuilder(opts) {
   const hov = e => { const t = e.target.closest('[data-card],[data-card-hover],.tile[data-id]'); if (t) preview(t.dataset.card || t.dataset.cardHover || t.dataset.id); };
   $('deckList').addEventListener('mouseover', hov); $('grid').addEventListener('mouseover', hov);
   $('deckList').addEventListener('focusin', hov); $('grid').addEventListener('focusin', hov);
-  $('bPreview').addEventListener('click', e => { const a = e.target.closest('[data-padd]'), r = e.target.closest('[data-prem]'); if (a) { addCard(a.dataset.padd); preview(a.dataset.padd); } if (r) { removeCard(r.dataset.prem); preview(r.dataset.prem); } });
+  $('bPreview').addEventListener('click', async e => {
+    const a = e.target.closest('[data-padd]'), r = e.target.closest('[data-prem]'), ar = e.target.closest('[data-art]'), ad = e.target.closest('[data-artdel]');
+    if (a) { addCard(a.dataset.padd); preview(a.dataset.padd); }
+    if (r) { removeCard(r.dataset.prem); preview(r.dataset.prem); }
+    if (ar) { setArt(db, ar.dataset.for, ar.dataset.art); artChanged(ar.dataset.for); }
+    if (ad) { await deleteCustomArt(db, ad.dataset.for, ad.dataset.artdel); artChanged(ad.dataset.for); }
+  });
+  $('bPreview').addEventListener('change', async e => {
+    const f = e.target.closest('[data-artup]'); if (!f || !f.files[0]) return;
+    try { await uploadArt(db, f.dataset.artup, f.files[0]); artChanged(f.dataset.artup); toastFn(db.get(f.dataset.artup).type === 'main-character' ? 'Custom leader art saved. Online, your rival sees it too unless they hide custom art.' : 'Your picture is now this card\'s art.'); }
+    catch (err) { toastFn(err.message); }
+  });
+  // keep the preview on a card while you work with its art
+  $('bPreview').addEventListener('mouseover', e => e.stopPropagation());
   $('dName').addEventListener('input', () => { deck.name = $('dName').value.slice(0, 60); });
   $('bSave').onclick = save; $('bCopy').onclick = copyCode; $('bImport').onclick = importCode; $('bPlay').onclick = play;
   $('bNew').onclick = () => openDeck(Decks.blankDeck()); $('bDelete').onclick = del; $('bClose').onclick = () => onClose();
@@ -192,7 +206,7 @@ function renderDeck() {
   const sceneCards = deck.scenes.map(x => { const c = db.get(x.id); return c ? one(c, `<span class="x">×${x.count}</span>`) : ''; }).join('');
   $('deckList').innerHTML = `
     <div class="dvhead">
-      <div class="dvsec"><h4>Leader</h4><div class="dcards fixed">${mc ? `<button class="dc" data-pick="main-character" data-card-hover="${esc(mc.id)}" aria-label="Leader: ${esc(mc.name)}. Click to choose a different leader">${cardImg(mc)}</button>` : '<button class="dc slot pick" data-pick="main-character">Choose a leader</button>'}</div></div>
+      <div class="dvsec"><h4>Leader ${mc ? `<button class="lnk" data-leadart="${esc(mc.id)}">Custom art</button>` : ''}</h4><div class="dcards fixed">${mc ? `<button class="dc" data-pick="main-character" data-card-hover="${esc(mc.id)}" aria-label="Leader: ${esc(mc.name)}. Click to choose a different leader">${cardImg(mc)}</button>` : '<button class="dc slot pick" data-pick="main-character">Choose a leader</button>'}</div></div>
       <div class="dvsec"><h4>Story ${st.length ? `<small class="muted">${esc(st[0].title)}</small>` : ''}</h4><div class="dcards fixed">${st.length ? st.map(c => `<button class="dc" data-pick="story" data-card-hover="${esc(c.id)}" aria-label="Story stage ${esc(c.stage)}: ${esc(c.subtitle || c.name)}. Click to choose a different story">${cardImg(c)}</button>`).join('') : ['I', 'II', 'III', 'IV'].map(r => `<button class="dc slot pick" data-pick="story" aria-label="Choose a story">${r}</button>`).join('')}</div></div>
     </div>
     <div class="dvsec"><h4>Main deck <small class="${main === 50 ? 'ok' : 'bad'}">${main}/50</small></h4><div class="dcards">${mainCards || '<span class="dc slot">Click cards on the right to add them</span>'}</div></div>
@@ -222,8 +236,23 @@ function preview(id) {
     <div class="txt">${esc(bodyText(c) || 'No ability.')}</div>
     ${scripted(c) ? '' : `<div class="warnp">Some of this card's effects aren't scripted yet.</div>`}
     <div class="incount">${n ? `In this deck: ${['main-character', 'story'].includes(c.type) ? 'yes' : '×' + n}` : 'Not in this deck'}</div>
-    <div class="pacts"><button class="go" data-padd="${esc(id)}">Add</button><button class="alt" data-prem="${esc(id)}" ${n ? '' : 'disabled'}>Remove one</button></div>`;
+    <div class="pacts"><button class="go" data-padd="${esc(id)}">Add</button><button class="alt" data-prem="${esc(id)}" ${n ? '' : 'disabled'}>Remove one</button></div>
+    ${artRow(c)}`;
   const im = el.querySelector('img'); im.onerror = () => { im.onerror = null; im.src = faceCanvas(c).toDataURL(); };
+  for (const t of el.querySelectorAll('.ao img[data-fb]')) t.onerror = () => { t.onerror = null; t.src = faceCanvas(db.get(t.dataset.fb) || c).toDataURL('image/webp', 0.7); };
+}
+// The art picker under the preview: other printings of the same card, your pictures, and an upload tile
+function artRow(c) {
+  const opts = artOptions(db, c), cur = currentArt(c.id);
+  return `<div class="arts"><h4>Art <small>${c.type === 'main-character' ? 'Upload a picture to make a custom leader' : opts.length > 1 ? 'Pick which printing you see' : 'Upload your own picture'}</small></h4>
+    <div class="artopts" role="radiogroup" aria-label="Art for ${esc(c.name)}">
+      ${opts.map(o => `<span class="ao${o.key === cur ? ' on' : ''}"><button role="radio" aria-checked="${o.key === cur}" data-art="${esc(o.key)}" data-for="${esc(c.id)}" title="${esc(o.label)}"><img alt="${esc(o.label)}" data-fb="${esc(o.key.startsWith('print:') ? o.key.slice(6) : c.id)}" src="${esc(o.img)}"></button>${o.custom ? `<button class="adel" data-artdel="${esc(o.key.slice(7))}" data-for="${esc(c.id)}" aria-label="Delete this picture" title="Delete this picture">×</button>` : ''}</span>`).join('')}
+      <label class="ao up" title="Upload your own picture"><input type="file" accept="image/*" data-artup="${esc(c.id)}"><span aria-hidden="true">+</span><span class="sr">Upload your own picture for ${esc(c.name)}</span></label>
+    </div></div>`;
+}
+function artChanged(id) {
+  preview(id); renderDeck();
+  for (const t of $('grid').querySelectorAll(`.tile[data-id="${CSS.escape(id)}"]`)) paintTile(t);
 }
 
 // Which cards the deck needs more real copies of (information only)
@@ -239,6 +268,7 @@ function shortage(dk) {
 }
 
 function onListClick(e) {
+  const la = e.target.closest('[data-leadart]'); if (la) { preview(la.dataset.leadart); const up = $('bPreview').querySelector('[data-artup]'); if (up && getComputedStyle($('bPreview')).display !== 'none') up.click(); else showCard(la.dataset.leadart); return; }
   const pk = e.target.closest('[data-pick]'); if (pk) { pickType(pk.dataset.pick); return; }
   const dc = e.target.closest('[data-card]'); if (dc) { removeCard(dc.dataset.card); preview(dc.dataset.card); return; }
   const b = e.target.closest('button,[data-info]'); if (!b) return;

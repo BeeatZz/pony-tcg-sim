@@ -241,6 +241,21 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #builder .browse .frow{margin-top:8px}
 @media (max-width:1100px){#builder .bbody{grid-template-columns:minmax(0,1fr) 360px}#builder .bpreview{display:none}}
 @media (max-width:820px){#builder .bbody{grid-template-columns:1fr;overflow:auto}#builder .deckview{order:2}#builder .browse #grid{max-height:60vh}}
+#builder .arts{margin-top:10px;border-top:2px dashed #eadff7;padding-top:10px}
+#builder .arts h4{margin:0 0 8px;font:800 16px 'Baloo 2',Nunito,sans-serif;color:var(--ink);display:flex;flex-direction:column}
+#builder .arts h4 small{font:700 12px Nunito,sans-serif;color:var(--ink2)}
+#builder .artopts{display:flex;flex-wrap:wrap;gap:8px}
+#builder .ao{position:relative;width:54px}
+#builder .ao button[role=radio]{all:unset;cursor:var(--hand);display:block;width:54px;border-radius:8px}
+#builder .ao img{display:block;width:54px;aspect-ratio:5/7;object-fit:cover;border-radius:8px;box-shadow:0 0 0 2px #eadff7}
+#builder .ao.on img{box-shadow:0 0 0 3px #fff,0 0 0 6px #ff8fbf}
+#builder .ao button[role=radio]:focus-visible{outline:3px solid var(--lav2);outline-offset:3px}
+#builder .ao .adel{all:unset;cursor:var(--hand);position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#fff;color:#c0392b;font:800 14px/20px Nunito,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(59,42,85,.3)}
+#builder .ao.up{display:grid;place-items:center;height:auto;aspect-ratio:5/7;border-radius:8px;cursor:var(--hand);background:repeating-linear-gradient(45deg,#faf5ff,#faf5ff 6px,#f2e9fc 6px,#f2e9fc 12px);box-shadow:inset 0 0 0 2px #d9c8f5;font:800 26px 'Baloo 2',Nunito,sans-serif;color:var(--lav2)}
+#builder .ao.up:hover{box-shadow:inset 0 0 0 2px #b48cf0}
+#builder .ao.up input{position:absolute;opacity:0;width:1px;height:1px}
+#builder .ao.up:focus-within{outline:3px solid var(--lav2);outline-offset:3px}
+#builder .lnk{all:unset;cursor:var(--hand);font:800 12px Nunito,sans-serif;color:var(--lav2);text-decoration:underline;text-underline-offset:2px}
 #cardModal{background:rgba(59,42,85,.4);backdrop-filter:blur(3px)}
 #cardModal .sheet{background:#fffaf2;color:#3b2a55;border:0;border-radius:24px;box-shadow:0 0 0 5px #fff,0 24px 60px rgba(20,10,40,.4)}
 #cardModal .sheet h2{font-family:'Baloo 2',Nunito,sans-serif;color:#3b2a55}
@@ -989,8 +1004,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my12y826"></script>
-<script src="assets/loading/ponies.js?v=my12y826"></script>
+<script src="assets/menu/backgrounds.js?v=my1357c8"></script>
+<script src="assets/loading/ponies.js?v=my1357c8"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1102,7 +1117,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
         <div class="orow">
           <div class="dopt"><label class="lab" for="oName">Your name</label><input id="oName" class="oin" maxlength="20" autocomplete="nickname" placeholder="Your name"></div>
           <div class="dopt"><span class="lab" id="oRulesLab">Rules</span><div class="seg" id="oRules" role="radiogroup" aria-labelledby="oRulesLab"></div></div>
-          <div class="dopt"><span class="lab">Playmat</span><div class="matrow"><button class="matbtn" id="oMat" aria-label="Choose your playmat"><span class="mthumb"></span><span class="mname"></span></button><label class="cswitch mini" title="Turn off to see the standard playmat on your rival's side instead of the one they picked or uploaded."><input type="checkbox" id="oCosm" role="switch"><span class="track" aria-hidden="true"><span class="knob"></span></span><span class="ctext">Rival's mat &amp; sleeves<small>Turn off to see the standard playmat on their side instead of the one they picked or uploaded.</small></span></label></div></div>
+          <div class="dopt"><span class="lab">Playmat</span><div class="matrow"><button class="matbtn" id="oMat" aria-label="Choose your playmat"><span class="mthumb"></span><span class="mname"></span></button><label class="cswitch mini" title="Turn off to see the standard playmat on your rival's side instead of the one they picked or uploaded."><input type="checkbox" id="oCosm" role="switch"><span class="track" aria-hidden="true"><span class="knob"></span></span><span class="ctext">Rival's mat &amp; art<small>Turn off to see the standard playmat on their side instead of the one they picked or uploaded.</small></span></label></div></div>
         </div>
         
       </div>
@@ -1151,7 +1166,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <div class="dpicker" id="mPicker" hidden role="dialog" aria-modal="true" aria-labelledby="mPickTitle">
     <div class="dpsheet"><div class="dphead"><h3 id="mPickTitle">Choose your playmat</h3><button class="pback" id="mPickClose">Close</button></div>
     <p class="mnote">Your playmat lies under your side of the board, turned to face you. An uploaded picture is saved on this device, and in online games it is sent to your rival for that match.</p>
-    <div class="dpgrid mgrid" id="mPickGrid"></div><input type="file" id="mFile" accept="image/*" hidden><div class="mfoot"><label class="cswitch"><input type="checkbox" id="mCosm" role="switch"><span class="track" aria-hidden="true"><span class="knob"></span></span><span class="ctext">Show your rival's playmat and sleeves<small>Turn off to see the standard playmat on their side instead of the one they picked or uploaded.</small></span></label></div></div>
+    <div class="dpgrid mgrid" id="mPickGrid"></div><input type="file" id="mFile" accept="image/*" hidden><div class="mfoot"><label class="cswitch"><input type="checkbox" id="mCosm" role="switch"><span class="track" aria-hidden="true"><span class="knob"></span></span><span class="ctext">Show your rival's playmat, sleeves and custom art<small>Turn off to see the standard playmat and normal card art on their side instead of what they picked or uploaded.</small></span></label></div></div>
   </div>
   <div class="dpicker" id="dPicker" hidden role="dialog" aria-modal="true" aria-labelledby="dPickTitle">
     <div class="dpsheet"><div class="dphead"><h3 id="dPickTitle">Choose a deck</h3><button class="pback" id="dPickClose">Close</button></div><div class="dpgrid" id="dPickGrid"></div></div>
@@ -1168,7 +1183,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <span id="rulesTag" class="ingame"></span>
   <span id="fps"></span>
   <button id="concedeBtn" class="ingame" hidden>Concede</button>
-  <button id="oppMatBtn" class="ingame" title="Show or hide your rival's own playmat and sleeves">Rival's mat: shown</button>
+  <button id="oppMatBtn" class="ingame" title="Show or hide your rival's own playmat, sleeves and custom leader art">Rival's mat: shown</button>
   <button id="logBtn" class="ingame">Log</button>
   <button id="speedBtn" class="ingame">Animations on</button>
   <button id="soundBtn">Sound</button>
@@ -1266,7 +1281,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my12y826"></script>
+<script type="module" src="js/main.js?v=my1357c8"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
