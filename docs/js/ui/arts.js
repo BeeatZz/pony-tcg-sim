@@ -1,12 +1,15 @@
 // Alternate card art. Any card can show another printing's art (the same card from a different
 // rarity), or a picture the player uploads; a leader with uploaded art is a "custom leader".
-// Choices are saved on this device: which art each card uses in localStorage, uploaded pictures
-// in IndexedDB (they're too big for localStorage). Choosing art never changes how a card plays.
+// Each deck keeps its own choices (deck.cardArt: card id -> 'own' | 'print:<number>' | 'custom:<key>'); uploaded
+// pictures live in IndexedDB on this device (they're too big for localStorage). Choosing art never changes how a card plays.
+// The deck being edited is the "active" set: its choices are shown on the cards in the editor. Everywhere else, cards
+// show their original art, and in a game each deck's choices go on that deck's own cards only.
 
-const PREF_KEY = 'ponytcg.art';
+const PREF_KEY = 'ponytcg.art';         // the old one-set-for-every-deck choices, copied into decks once
 const DB_NAME = 'ponytcg-art', STORE = 'pics';
-let prefs = {};
-try { prefs = JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { prefs = {}; }
+let legacy = {};
+try { legacy = JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { legacy = {}; }
+let prefs = {};                         // the active deck's art choices (the deck's own object, edited in place)
 const pics = new Map();                 // custom key -> data URL, loaded at start
 const listeners = [];
 export function onArtChange(fn) { listeners.push(fn); }
@@ -60,7 +63,35 @@ function apply(db, id) {
   else if (p.startsWith('custom:') && pics.get(p.slice(7))) { c.img = c.thumb = pics.get(p.slice(7)); }
   else { c.img = c._orig.img; c.thumb = c._orig.thumb; }
 }
-function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* storage full or blocked */ } }
+// A deck's art choices; a deck from before per-deck art takes the old shared choices for the cards it holds
+export function deckArt(deck) {
+  if (!deck) return {};
+  if (!deck.cardArt || typeof deck.cardArt !== 'object') {
+    deck.cardArt = {};
+    const ids = [deck.mainCharacter, ...(deck.story || []), ...(deck.main || []).map(e => e.id), ...(deck.scenes || []).map(e => e.id)];
+    for (const id of ids) if (id && legacy[id]) deck.cardArt[id] = legacy[id];
+  }
+  return deck.cardArt;
+}
+export const hasLegacyArt = () => Object.keys(legacy).length > 0;
+export function dropLegacyArt() { legacy = {}; try { localStorage.removeItem(PREF_KEY); } catch (e) { /* blocked */ } }
+// Show one deck's choices on the cards (null or {} puts every card back to its original art)
+export function useArtSet(db, map) {
+  const ids = new Set([...Object.keys(prefs), ...Object.keys(map || {})]);
+  prefs = map || {};
+  for (const id of ids) apply(db, id);
+  for (const id of ids) listeners.forEach(f => f(id));
+}
+// The picture a choice stands for, without touching the card (null for the original art or a missing upload)
+export function artFor(db, id, key) {
+  if (!key || key === 'own') return null;
+  if (key.startsWith('custom:')) { const u = pics.get(key.slice(7)); return u ? { img: u, thumb: u, custom: true } : null; }
+  if (key.startsWith('print:')) {
+    const num = key.slice(6), e = [...extra.values()].flat().find(x => x.num === num); if (e) return { img: e.img, thumb: e.img };
+    const o = db.get(num); if (o) { const src = o._orig || o; return { img: src.img, thumb: src.thumb || src.img }; }
+  }
+  return null;
+}
 
 const RNAME = { '※ER': 'Shining Emerald', '※SPR': 'Shining Sapphire', '※GR': 'Shining Gold', '※CR': 'Shining Colorful', '※RR': 'Shining Ruby' };
 const extra = new Map();   // card id -> [{ num, img, rarity }]
@@ -72,11 +103,10 @@ export async function initArts(db, pools) {
   }
   try { await idbDo('readonly', st => { const r = st.openCursor(); r.onsuccess = () => { const cur = r.result; if (cur) { pics.set(cur.key, cur.value); cur.continue(); } }; return null; }); }
   catch (e) { /* IndexedDB unavailable: only other printings can be chosen */ }
-  for (const id of Object.keys(prefs)) apply(db, id);
 }
 export function setArt(db, id, key) {
   if (key === 'own') delete prefs[id]; else prefs[id] = key;
-  savePrefs(); apply(db, id); listeners.forEach(f => f(id));
+  apply(db, id); listeners.forEach(f => f(id));
 }
 // shrink an uploaded picture to card size and keep it
 export async function uploadArt(db, id, file) {

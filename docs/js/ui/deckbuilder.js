@@ -1,13 +1,13 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1y4s7w';
-import { CONFIG } from '../config.js?v=my1y4s7w';
-import { makeProxyPdf, proxyList } from './proxies.js?v=my1y4s7w';
-import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my1y4s7w';
-import { faceCanvas, bodyText, richText } from './cardart.js?v=my1y4s7w';
-import { scriptStatus } from '../engine/engine.js?v=my1y4s7w';
-import * as Journey from '../journey.js?v=my1y4s7w';
-import * as Decks from '../decks.js?v=my1y4s7w';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1y4s7w';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt, deckArt, useArtSet } from './arts.js?v=my1yw8an';
+import { CONFIG } from '../config.js?v=my1yw8an';
+import { makeProxyPdf, proxyList } from './proxies.js?v=my1yw8an';
+import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my1yw8an';
+import { faceCanvas, bodyText, richText } from './cardart.js?v=my1yw8an';
+import { scriptStatus } from '../engine/engine.js?v=my1yw8an';
+import * as Journey from '../journey.js?v=my1yw8an';
+import * as Decks from '../decks.js?v=my1yw8an';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1yw8an';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,7 +53,7 @@ export function initDeckBuilder(opts) {
   $('bSave').onclick = save; $('bCopy').onclick = copyCode; $('bPonyRec').onclick = copyPonyRec;
   try { $('bOwned').checked = localStorage.getItem('ponytcg.showOwned') === '1'; } catch (e) { /* storage blocked */ }
   $('bOwned').onchange = () => { try { localStorage.setItem('ponytcg.showOwned', $('bOwned').checked ? '1' : '0'); } catch (e) { /* storage blocked */ } renderDeck(); }; $('bProxy').onclick = () => printProxies(); $('bImport').onclick = importCode; $('bPlay').onclick = play;
-  $('bNew').onclick = () => openDeck(Decks.blankDeck()); $('bDelete').onclick = del; $('bClose').onclick = () => onClose();
+  $('bNew').onclick = () => openDeck(Decks.blankDeck()); $('bDelete').onclick = del; $('bClose').onclick = () => { useArtSet(db, null); onClose(); };
   $('bFrom').addEventListener('change', e => { const v = e.target.value; e.target.value = ''; if (!v) return; const src = [...starters, ...Decks.loadSaved()].find(d => d.id === v); if (src) openDeck(Decks.cloneDeck(src, src.name.replace(/ starter deck$/, '') + ' (custom)')); });
   $('deckSum').addEventListener('click', () => document.body.classList.toggle('deckopen'));
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { paintTile(e.target); io.unobserve(e.target); } }), { rootMargin: '300px' });
@@ -82,6 +82,7 @@ export function openBuilder(d, opts = {}) {
 
 function openDeck(d) {
   deck = d;
+  useArtSet(db, deckArt(deck));   // this deck's art choices show on the cards while you edit it
   $('dName').value = deck.name;
   refreshFrom(); renderGrid(); renderDeck();
 }
@@ -276,6 +277,7 @@ function artRow(c) {
     </div></div>`;
 }
 function artChanged(id) {
+  if (Decks.loadSaved().some(d => d.id === deck.id)) Decks.upsert(deck);   // art belongs to the deck: keep a saved deck up to date
   preview(id); renderDeck();
   for (const t of $('grid').querySelectorAll(`.tile[data-id="${CSS.escape(id)}"]`)) paintTile(t);
 }

@@ -1,7 +1,7 @@
 // Draws readable card faces from the card data, so the game works even where the real card
 // images can't load. When images are available (see config.js) they replace these faces.
-import { CONFIG } from '../config.js?v=my1y4s7w';
-import { roseWindow, PAL } from './glass.js?v=my1y4s7w';
+import { CONFIG } from '../config.js?v=my1yw8an';
+import { roseWindow, PAL } from './glass.js?v=my1yw8an';
 
 export const W = 300, H = 420;
 const cache = new Map();

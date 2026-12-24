@@ -1,8 +1,8 @@
 // Print-ready proxy sheets: a deck as an A4 PDF, 3 × 3 cards per page at real card size (63 × 88 mm), with cut marks.
 // Card pictures come through wsrv.nl (which adds the headers a canvas needs); uploaded art is used as is; if a picture
 // can't load, the drawn card face is printed instead. Sideways cards (stories, scenes) are turned to fit the slot.
-import { CONFIG } from '../config.js?v=my1y4s7w';
-import { faceCanvas } from './cardart.js?v=my1y4s7w';
+import { CONFIG } from '../config.js?v=my1yw8an';
+import { faceCanvas } from './cardart.js?v=my1yw8an';
 
 const A4 = { w: 210, h: 297 }, CARD = { w: 63, h: 88 }, PX = { w: 744, h: 1039 };   // pixels: 300 dpi
 const JSPDF = new URL('../vendor/jspdf.umd.min.js', import.meta.url).href;   // jsPDF 2.5.2 (MIT, see vendor/jspdf-LICENSE.txt), loaded only when used

@@ -1,10 +1,11 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my1y4s7w';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my1y4s7w';
-import { loadMat } from './mats.js?v=my1y4s7w';
-import { sfx } from './sfx.js?v=my1y4s7w';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my1yw8an';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my1yw8an';
+import { CONFIG } from '../config.js?v=my1yw8an';
+import { loadMat } from './mats.js?v=my1yw8an';
+import { sfx } from './sfx.js?v=my1yw8an';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -285,9 +286,11 @@ export class Board {
   setIidArt(iid, url) {
     this.iidArt = this.iidArt || new Map();
     if (!url) { this.iidArt.delete(iid); const s = this.sprites.get(iid); if (s) { s.front.texture = this.texFor(iid); s.front.width = CW; s.front.height = CH; } return; }
-    const im = new Image();
-    im.onload = () => { let t; try { t = PIXI.Texture.from(artCanvas(im)); } catch (e) { return; } this.iidArt.set(iid, t); const s = this.sprites.get(iid); if (s) { s.front.texture = t; s.front.width = CW; s.front.height = CH; } };
-    im.src = url;
+    const im = new Image(), web = /^https?:/.test(url);
+    if (web) im.crossOrigin = 'anonymous';   // another printing's picture: through the same image cache as the rest of the table
+    im.onload = () => { let t; try { t = PIXI.Texture.from(artCanvas(im)); } catch (e) { return; } if (this.g && this.g.C(iid) && img0 === this.g) { this.iidArt.set(iid, t); const s = this.sprites.get(iid); if (s) { s.front.texture = t; s.front.width = CW; s.front.height = CH; } } };
+    const img0 = this.g;
+    im.src = web && CONFIG.useCardImages ? (CONFIG.boardImageUrl || CONFIG.imageUrl)({ img: url }) : url;
   }
   forgetArt(id) { this.artTex.delete(id); this.faceTex.delete(id); }
   texFor(iid) {

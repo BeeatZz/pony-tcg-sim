@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my1y4s7w';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1y4s7w';
-import { menuBackdrop } from './ui/glass.js?v=my1y4s7w';
-import * as Journey from './journey.js?v=my1y4s7w';
-import * as Challenge from './challenge.js?v=my1y4s7w';
-import { Sparkles } from './ui/sparkles.js?v=my1y4s7w';
-import { HomeScene } from './ui/scene.js?v=my1y4s7w';
-import { Matchmaker } from './matchmaking.js?v=my1y4s7w';
-import { Game } from './engine/engine.js?v=my1y4s7w';
-import { RULESETS } from './engine/rules.js?v=my1y4s7w';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my1y4s7w';
-import { chooseActionExpert } from './engine/search.js?v=my1y4s7w';
-import { randomSeed } from './engine/rng.js?v=my1y4s7w';
-import { Board } from './ui/board.js?v=my1y4s7w';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my1y4s7w';
-import { fixCard } from './engine/overrides.js?v=my1y4s7w';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1y4s7w';
-import * as Chat from './ui/chat.js?v=my1y4s7w';
-import { Logger } from './ui/logger.js?v=my1y4s7w';
-import { maybeAskSignIn } from './ui/signin.js?v=my1y4s7w';
-import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1y4s7w';
-import { PackScreen } from './ui/packopen.js?v=my1y4s7w';
-import { wait, anim } from './ui/fx.js?v=my1y4s7w';
-import * as Decks from './decks.js?v=my1y4s7w';
-import * as Net from './net.js?v=my1y4s7w';
-import * as Store from './store.js?v=my1y4s7w';
-import * as Account from './account.js?v=my1y4s7w';
-import { CollectionScreen } from './ui/collection.js?v=my1y4s7w';
-import { initMusic } from './ui/music.js?v=my1y4s7w';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1y4s7w';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1y4s7w';
+import { CONFIG } from './config.js?v=my1yw8an';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1yw8an';
+import { menuBackdrop } from './ui/glass.js?v=my1yw8an';
+import * as Journey from './journey.js?v=my1yw8an';
+import * as Challenge from './challenge.js?v=my1yw8an';
+import { Sparkles } from './ui/sparkles.js?v=my1yw8an';
+import { HomeScene } from './ui/scene.js?v=my1yw8an';
+import { Matchmaker } from './matchmaking.js?v=my1yw8an';
+import { Game } from './engine/engine.js?v=my1yw8an';
+import { RULESETS } from './engine/rules.js?v=my1yw8an';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my1yw8an';
+import { chooseActionExpert } from './engine/search.js?v=my1yw8an';
+import { randomSeed } from './engine/rng.js?v=my1yw8an';
+import { Board } from './ui/board.js?v=my1yw8an';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my1yw8an';
+import { fixCard } from './engine/overrides.js?v=my1yw8an';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1yw8an';
+import * as Chat from './ui/chat.js?v=my1yw8an';
+import { Logger } from './ui/logger.js?v=my1yw8an';
+import { maybeAskSignIn } from './ui/signin.js?v=my1yw8an';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my1yw8an';
+import { PackScreen } from './ui/packopen.js?v=my1yw8an';
+import { wait, anim } from './ui/fx.js?v=my1yw8an';
+import * as Decks from './decks.js?v=my1yw8an';
+import * as Net from './net.js?v=my1yw8an';
+import * as Store from './store.js?v=my1yw8an';
+import * as Account from './account.js?v=my1yw8an';
+import { CollectionScreen } from './ui/collection.js?v=my1yw8an';
+import { initMusic } from './ui/music.js?v=my1yw8an';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1yw8an';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1yw8an';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -151,6 +151,8 @@ async function boot() {
   initMusic();
   Chat.initChat();
   await initArts(db, pools);
+  // art used to be one choice per card for every deck: give each saved deck its own copy, once
+  if (hasLegacyArt()) { const list = Decks.loadSaved(); list.forEach(d => deckArtSet(d)); Decks.saveAll(list); dropLegacyArt(); }
   onArtChange(id => { forgetArt(id); if (board && board.forgetArt) board.forgetArt(id); });
   showHome();
   await finishLoading();
@@ -380,7 +382,8 @@ function deckArt(img, deck) {
   const c = deck.id === 'random' ? null : db.get(deck.mainCharacter);
   img.alt = c ? c.name : '';
   img.onerror = () => { img.onerror = null; img.src = faceCanvas(c).toDataURL(); };
-  img.src = !c ? backCanvas().toDataURL() : CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL();
+  const pic = c && deck.cardArt && artFor(db, c.id, deck.cardArt[c.id]);   // the leader art chosen for this deck
+  img.src = !c ? backCanvas().toDataURL() : pic && (CONFIG.useCardImages || pic.custom) ? pic.img : CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL();
 }
 const shortName = d => d.name.replace(/ starter deck$/i, '');
 const deckLists = () => ({ mine: [RANDOM_DECK, ...allDecks()], opp: [RANDOM_DECK, ...allDecks()] });
@@ -486,10 +489,14 @@ function begin({ decks: dk, names, rules, seed, first, replay = null }) {
   if (net) { try { net.ch.send({ t: 'mat', mat: mine }); } catch (e) { /* the picture stays local */ } }
   Chat.setOnline(!!net, game.P(AI).name, m => net && net.ch.send(m));
   // a custom leader picture goes to the rival too (they can hide it with the rival playmat switch)
-  if (net) { const mc = dk[ME] && dk[ME].mainCharacter, la = mc && customArtUrl(mc); if (la) { try { net.ch.send({ t: 'leaderArt', url: la }); } catch (e) { /* stays local */ } } }
+  // each deck's art choices go on that deck's own cards (the table itself shows original art)
+  useArtSet(db, null); iidArt.clear();
+  const artOf = i => { const d = dk[i]; if (!d || (net && i !== ME)) return {}; const saved = Decks.loadSaved().find(x => x.id === d.id); return (saved && saved.cardArt) || d.cardArt || {}; };
+  if (net) { const mc = dk[ME] && dk[ME].mainCharacter, pic = mc && artFor(db, mc, artOf(ME)[mc]), la = pic && pic.custom ? pic.img : null; if (la) { try { net.ch.send({ t: 'leaderArt', url: la }); } catch (e) { /* stays local */ } } }
   applyRivalLeaderArt();
-  window.__dbg = { game, board, get pending() { return pending; }, get net() { return net; } };
-  game.start();
+  window.__dbg = { game, board, cardImg, get pending() { return pending; }, get net() { return net; } };
+  game.start();   // the cards exist from here on
+  for (const i of [0, 1]) { const a = artOf(i); if (!Object.keys(a).length) continue; for (const c of Object.values(game.s.cards)) if (c.owner === i && a[c.id]) { const pic = artFor(db, c.id, a[c.id]); if (pic) { iidArt.set(c.iid, pic.img); board.setIidArt(c.iid, pic.img); } } }
   if (replay) { for (const { player, action } of replay) game.submit(player, action); game.events.splice(0); board.syncAll(0); }
   $('concedeBtn').hidden = !net;
   run();
@@ -727,7 +734,8 @@ $('pop').addEventListener('click', e => {
 });
 
 /* ---------- card picker (hand, revealed cards, retirement area) ---------- */
-function cardImg(iid) { const d = game.D(iid); return CONFIG.useCardImages && d.img ? d.img : faceCanvas(d).toDataURL(); }
+const iidArt = new Map();   // this game's cards with art chosen in their deck
+function cardImg(iid) { const d = game.D(iid), a = iidArt.get(iid); if (a && (CONFIG.useCardImages || /^data:/.test(a))) return a; return CONFIG.useCardImages && d.img ? d.img : faceCanvas(d).toDataURL(); }
 // a card picture that can't load falls back to the drawn face
 document.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG' && im.dataset.fid && !im.dataset.fell) { im.dataset.fell = 1; const d = db.get(im.dataset.fid); if (d) im.src = faceCanvas(d).toDataURL(); } }, true);
 function openPicker(title, iids, { readOnly = false, multi = false, pr = null, buttons = '' } = {}) {
