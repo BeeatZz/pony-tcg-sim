@@ -1,11 +1,14 @@
 // Optional account so a collection follows the player between devices.
 // Guest play needs nothing: everything stays in this browser. Signing in (Google, email, or a guest
 // account) copies the save to Firebase, where database rules let each player reach only their own data.
-import { CONFIG } from './config.js?v=my1c1dp5';
-import * as Store from './store.js?v=my1c1dp5';
+import { CONFIG } from './config.js?v=my1cuqyb';
+import * as Store from './store.js?v=my1cuqyb';
 
 const listeners = [];
-let fb = null, user = null, saving = null, lastPushed = '';
+let fb = null, user = null, saving = null, lastPushed = '', readyRes;
+const readyP = new Promise(r => { readyRes = r; });
+// resolves once we know whether someone is signed in (or the sign-in service couldn't load)
+export const ready = () => readyP;
 
 export const enabled = () => !!(CONFIG.firebase && CONFIG.firebase.apiKey);
 export const current = () => user;
@@ -18,13 +21,13 @@ async function load() {
   const [app, auth, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
   const a = app.initializeApp(CONFIG.firebase);
   fb = { app, authMod: auth, fsMod: fs, auth: auth.getAuth(a), db: fs.getFirestore(a) };
-  auth.onAuthStateChanged(fb.auth, u => { user = u; if (u) pullAndMerge().catch(e => tell('error:' + e.message)); else tell('signedOut'); });
+  auth.onAuthStateChanged(fb.auth, u => { user = u; readyRes(); if (u) pullAndMerge().catch(e => tell('error:' + e.message)); else tell('signedOut'); });
   return fb;
 }
 
 export async function init() {
-  if (!enabled()) return;
-  try { await load(); } catch (e) { tell('error:Couldn\'t load the sign-in service.'); }
+  if (!enabled()) { readyRes(); return; }
+  try { await load(); } catch (e) { readyRes(); tell('error:Couldn\'t load the sign-in service.'); }
   addEventListener('ponytcg:changed', () => { if (user) schedulePush(); });
 }
 

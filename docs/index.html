@@ -1528,6 +1528,35 @@ body[data-screen=logger] #music{display:none}
 #logger .lgfoot{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
 @media (min-width:900px){#logger .lggrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));padding-left:max(14px,calc(50vw - 560px));padding-right:max(14px,calc(50vw - 560px))}#logger :is(.lghead,.lgsets,.lgsearch,.lgrars,.lghint){padding-left:max(14px,calc(50vw - 560px));padding-right:max(14px,calc(50vw - 560px))}#logger .lgsearch button{right:max(22px,calc(50vw - 552px))}#logger .lgtray{left:50%;transform:translateX(-50%);width:min(1120px,100%);box-sizing:border-box}}
 @media (prefers-reduced-motion:reduce){#logger .lgc.pop .lgimg{animation:none}}
+
+/* ---------- welcome sign-in ---------- */
+#signin{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(59,42,85,.45);backdrop-filter:blur(4px);overflow-y:auto;touch-action:pan-y}
+#signin[hidden]{display:none}
+#signin .sisheet{width:min(420px,100%);box-sizing:border-box;background:#fffaf2;color:#3b2a55;border-radius:26px;padding:22px 22px 16px;box-shadow:0 0 0 5px #fff,0 24px 60px rgba(20,10,40,.45);font:600 15px/1.45 Nunito,sans-serif;animation:ibin .25s cubic-bezier(.3,1.4,.5,1);user-select:text;-webkit-user-select:text}
+#signin h2{margin:0 0 6px;font:800 28px/1.1 'Baloo 2',Nunito,sans-serif}
+#signin p{margin:0 0 14px}
+#signin button{min-height:auto}
+#signin .sigo{all:unset;box-sizing:border-box;width:100%;cursor:var(--hand);display:flex;align-items:center;justify-content:center;gap:10px;font:800 17px 'Baloo 2',Nunito,sans-serif;color:#3b2a55;background:#fff;border-radius:99px;padding:11px 16px;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
+#signin .sigo svg{width:22px;height:22px}
+#signin .sior{display:flex;align-items:center;gap:10px;margin:16px 0 8px;font:700 13px Nunito,sans-serif;color:#6a5a86}
+#signin .sior::before,#signin .sior::after{content:"";flex:1;height:2px;background:#eadff7}
+#signin form{display:flex;flex-direction:column;gap:4px}
+#signin label{font:800 14px 'Baloo 2',Nunito,sans-serif}
+#signin input[type=email],#signin input[type=password]{font:700 16px Nunito,sans-serif;color:#3b2a55;background:#fff;border:0;border-radius:14px;padding:10px 14px;box-shadow:inset 0 0 0 2px #e2d4f3;margin-bottom:6px}
+#signin .sirow{display:flex;gap:8px;margin-top:4px}
+#signin .sialt{all:unset;flex:1;text-align:center;cursor:var(--hand);font:800 16px 'Baloo 2',Nunito,sans-serif;border-radius:99px;padding:9px 14px}
+#signin .sialt[data-a=in]{color:#fff;background:linear-gradient(135deg,#ff8fbf,#e86aa6);box-shadow:0 4px 0 #c74f8a}
+#signin .sialt[data-a=new]{color:#3b2a55;background:#fff;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
+#signin .silink{all:unset;cursor:var(--hand);align-self:flex-start;font:800 13px Nunito,sans-serif;color:#7653bd;text-decoration:underline;text-underline-offset:2px;margin-top:6px}
+#signin .silink.strong{font:800 16px 'Baloo 2',Nunito,sans-serif;margin:0}
+#signin .sierr{min-height:1.2em;margin:8px 0 4px;font:800 14px Nunito,sans-serif;color:#c0392b}
+#signin .sifoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:2px dashed #eadff7}
+#signin .sifoot label{display:flex;align-items:center;gap:6px;font:700 13px Nunito,sans-serif;color:#6a5a86;cursor:var(--hand)}
+#signin .sifoot input{accent-color:#e86aa6;width:17px;height:17px;margin:0}
+#signin .sinote{margin:10px 0 0;font:700 12px Nunito,sans-serif;color:#8a7aa6}
+#signin :is(button,input):focus-visible{outline:3px solid #8e6ccf;outline-offset:3px}
+#signin button:disabled{opacity:.55;cursor:default}
+@media (prefers-reduced-motion:reduce){#signin .sisheet{animation:none}}
 </style>
 <div id="loading" role="status" aria-live="polite">
   <div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
@@ -1538,8 +1567,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my1c1dp5"></script>
-<script src="assets/loading/ponies.js?v=my1c1dp5"></script>
+<script src="assets/menu/backgrounds.js?v=my1cuqyb"></script>
+<script src="assets/loading/ponies.js?v=my1cuqyb"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1820,7 +1849,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my1c1dp5"></script>
+<script type="module" src="js/main.js?v=my1cuqyb"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

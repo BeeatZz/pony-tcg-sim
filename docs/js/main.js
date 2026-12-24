@@ -1,33 +1,34 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my1c1dp5';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1c1dp5';
-import { menuBackdrop } from './ui/glass.js?v=my1c1dp5';
-import * as Journey from './journey.js?v=my1c1dp5';
-import * as Challenge from './challenge.js?v=my1c1dp5';
-import { Sparkles } from './ui/sparkles.js?v=my1c1dp5';
-import { HomeScene } from './ui/scene.js?v=my1c1dp5';
-import { Matchmaker } from './matchmaking.js?v=my1c1dp5';
-import { Game } from './engine/engine.js?v=my1c1dp5';
-import { RULESETS } from './engine/rules.js?v=my1c1dp5';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my1c1dp5';
-import { chooseActionExpert } from './engine/search.js?v=my1c1dp5';
-import { randomSeed } from './engine/rng.js?v=my1c1dp5';
-import { Board } from './ui/board.js?v=my1c1dp5';
-import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my1c1dp5';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1c1dp5';
-import * as Chat from './ui/chat.js?v=my1c1dp5';
-import { Logger } from './ui/logger.js?v=my1c1dp5';
-import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1c1dp5';
-import { PackScreen } from './ui/packopen.js?v=my1c1dp5';
-import { wait, anim } from './ui/fx.js?v=my1c1dp5';
-import * as Decks from './decks.js?v=my1c1dp5';
-import * as Net from './net.js?v=my1c1dp5';
-import * as Store from './store.js?v=my1c1dp5';
-import * as Account from './account.js?v=my1c1dp5';
-import { CollectionScreen } from './ui/collection.js?v=my1c1dp5';
-import { initMusic } from './ui/music.js?v=my1c1dp5';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1c1dp5';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1c1dp5';
+import { CONFIG } from './config.js?v=my1cuqyb';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1cuqyb';
+import { menuBackdrop } from './ui/glass.js?v=my1cuqyb';
+import * as Journey from './journey.js?v=my1cuqyb';
+import * as Challenge from './challenge.js?v=my1cuqyb';
+import { Sparkles } from './ui/sparkles.js?v=my1cuqyb';
+import { HomeScene } from './ui/scene.js?v=my1cuqyb';
+import { Matchmaker } from './matchmaking.js?v=my1cuqyb';
+import { Game } from './engine/engine.js?v=my1cuqyb';
+import { RULESETS } from './engine/rules.js?v=my1cuqyb';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my1cuqyb';
+import { chooseActionExpert } from './engine/search.js?v=my1cuqyb';
+import { randomSeed } from './engine/rng.js?v=my1cuqyb';
+import { Board } from './ui/board.js?v=my1cuqyb';
+import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my1cuqyb';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1cuqyb';
+import * as Chat from './ui/chat.js?v=my1cuqyb';
+import { Logger } from './ui/logger.js?v=my1cuqyb';
+import { maybeAskSignIn } from './ui/signin.js?v=my1cuqyb';
+import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1cuqyb';
+import { PackScreen } from './ui/packopen.js?v=my1cuqyb';
+import { wait, anim } from './ui/fx.js?v=my1cuqyb';
+import * as Decks from './decks.js?v=my1cuqyb';
+import * as Net from './net.js?v=my1cuqyb';
+import * as Store from './store.js?v=my1cuqyb';
+import * as Account from './account.js?v=my1cuqyb';
+import { CollectionScreen } from './ui/collection.js?v=my1cuqyb';
+import { initMusic } from './ui/music.js?v=my1cuqyb';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1cuqyb';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1cuqyb';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -152,6 +153,7 @@ async function boot() {
   showHome();
   await finishLoading();
   if (location.hash === '#log') { leaveHome(); openLogger(() => showHome()); }   // straight to Log pulls from a bookmark
+  maybeAskSignIn({ toast });   // nobody signed in yet: offer to sign in or register
 }
 
 /* ---------- home ---------- */
