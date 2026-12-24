@@ -1,29 +1,29 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0z0ita';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0z0ita';
-import { menuBackdrop } from './ui/glass.js?v=my0z0ita';
-import * as Journey from './journey.js?v=my0z0ita';
-import * as Challenge from './challenge.js?v=my0z0ita';
-import { Sparkles } from './ui/sparkles.js?v=my0z0ita';
-import { HomeScene } from './ui/scene.js?v=my0z0ita';
-import { Matchmaker } from './matchmaking.js?v=my0z0ita';
-import { Game } from './engine/engine.js?v=my0z0ita';
-import { RULESETS } from './engine/rules.js?v=my0z0ita';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0z0ita';
-import { chooseActionExpert } from './engine/search.js?v=my0z0ita';
-import { randomSeed } from './engine/rng.js?v=my0z0ita';
-import { Board } from './ui/board.js?v=my0z0ita';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0z0ita';
-import { PackScreen } from './ui/packopen.js?v=my0z0ita';
-import { wait, anim } from './ui/fx.js?v=my0z0ita';
-import * as Decks from './decks.js?v=my0z0ita';
-import * as Net from './net.js?v=my0z0ita';
-import * as Store from './store.js?v=my0z0ita';
-import * as Account from './account.js?v=my0z0ita';
-import { CollectionScreen } from './ui/collection.js?v=my0z0ita';
-import { initMusic } from './ui/music.js?v=my0z0ita';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my0z0ita';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0z0ita';
+import { CONFIG } from './config.js?v=my0zalnc';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0zalnc';
+import { menuBackdrop } from './ui/glass.js?v=my0zalnc';
+import * as Journey from './journey.js?v=my0zalnc';
+import * as Challenge from './challenge.js?v=my0zalnc';
+import { Sparkles } from './ui/sparkles.js?v=my0zalnc';
+import { HomeScene } from './ui/scene.js?v=my0zalnc';
+import { Matchmaker } from './matchmaking.js?v=my0zalnc';
+import { Game } from './engine/engine.js?v=my0zalnc';
+import { RULESETS } from './engine/rules.js?v=my0zalnc';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0zalnc';
+import { chooseActionExpert } from './engine/search.js?v=my0zalnc';
+import { randomSeed } from './engine/rng.js?v=my0zalnc';
+import { Board } from './ui/board.js?v=my0zalnc';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0zalnc';
+import { PackScreen } from './ui/packopen.js?v=my0zalnc';
+import { wait, anim } from './ui/fx.js?v=my0zalnc';
+import * as Decks from './decks.js?v=my0zalnc';
+import * as Net from './net.js?v=my0zalnc';
+import * as Store from './store.js?v=my0zalnc';
+import * as Account from './account.js?v=my0zalnc';
+import { CollectionScreen } from './ui/collection.js?v=my0zalnc';
+import { initMusic } from './ui/music.js?v=my0zalnc';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my0zalnc';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0zalnc';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -432,6 +432,7 @@ function startGame() {
 }
 
 function begin({ decks: dk, names, rules, seed, first, replay = null }) {
+  overShown = false;
   $('builder').hidden = true; $('online').hidden = true; leaveHome();
   game = new Game({ db, decks: dk, names, rules, seed, first });
   game.on(e => {
@@ -773,17 +774,38 @@ function refreshTop() {
 function addLog(t) { const li = document.createElement('li'); li.textContent = t; $('log').prepend(li); }
 let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3200); }
-function showOver() {
-  const s = game.s, won = s.winner === ME;
-  (won ? sfx.win : sfx.lose)();
+let overShown = false;
+async function showOver() {
+  if (overShown) return; overShown = true;
+  const s = game.s, won = s.winner === ME, g = game;
   try {
     const result = { deck: game._deckSpecs[ME], won, level, online: !!net, turn: s.turn, storyWin: won && game.P(ME).stage >= 3 };
-    if (Challenge.recordGame(Challenge.daily(db), result, db)) setTimeout(() => toast(`Daily challenge complete! You earned ${Journey.DAILY_PACKS} packs.`), 600);
+    if (Challenge.recordGame(Challenge.daily(db), result, db)) setTimeout(() => toast(`Daily challenge complete! You earned ${Journey.DAILY_PACKS} packs.`), 2600);
   } catch (e) { /* not important enough to break the game-over screen */ }
-  $('over').innerHTML = `<div class="sheet"><h2>${won ? 'You win!' : 'You lose'}</h2><p>${esc(s.reason)}.</p><div class="row">${net ? '' : '<button class="go" id="again">Play again</button>'}<button class="${net ? 'go' : 'alt'}" id="tomenu">${net ? 'Back to menu' : 'New game'}</button></div></div>`;
+  setBar(''); closePop();
+  if (won) { try { await board.victory(g.P(ME).mc); } catch (e) { /* the window still shows */ } }
+  else { sfx.lose(); await new Promise(r => setTimeout(r, 700)); }
+  if (game !== g) return;
+  const me = g.P(ME), op = g.P(1 - ME), mc = g.D(me.mc);
+  const src = CONFIG.useCardImages && mc.img ? mc.img : faceCanvas(mc).toDataURL();
+  const reason = String(s.reason || '').replace(/\.$/, '');
+  const u = Account.current(), myName = net ? me.name : (u && !u.isAnonymous && (u.displayName || u.email)) || Store.read('name', '') || me.name;
+  $('over').innerHTML = `<div class="sheet result ${won ? 'won' : 'lost'}" role="dialog" aria-labelledby="resTitle">
+    <div class="rcard"><img alt="${esc(mc.name)}" data-fid="${esc(mc.id)}" src="${src}"></div>
+    <div class="rtext">
+      <span class="rname">${esc(myName)}</span>
+      <h2 id="resTitle">${won ? 'Victory!' : 'Defeat'}</h2>
+      <p class="rwhy">${esc(reason)}.</p>
+      <p class="rmeta">${esc(mc.name)} vs ${esc(op.name)} · Turn ${s.turn}${me.stage >= 0 ? ` · Story stage ${me.stage + 1} of 4` : ''}</p>
+      <div class="rbtns">${net ? '' : '<button class="go" id="again">Rematch</button>'}<button class="${net ? 'go' : 'alt'}" id="changeDeck">Change deck</button><button class="alt" id="toMain">Main menu</button></div>
+    </div></div>`;
   $('over').hidden = false;
+  const rimg = $('over').querySelector('.rcard img'); rimg.onerror = () => { rimg.onerror = null; rimg.src = faceCanvas(mc).toDataURL(); };
+  const leave = () => { leaveNet(); game = null; pending = null; $('over').hidden = true; };
   if (!net) $('again').onclick = () => { $('over').hidden = true; startGame(); };
-  $('tomenu').onclick = () => { leaveNet(); game = null; $('over').hidden = true; showMenu(); };
+  $('changeDeck').onclick = () => { const online = !!net, mode = $('hLobby').dataset.mode || 'find'; leave(); if (online) showLobby(mode); else showMenu(); };
+  $('toMain').onclick = () => { leave(); hideDuel(); hideLobby(); hidePlay(); showHome(); };
+  ($('again') || $('changeDeck')).focus({ preventScroll: true });
 }
 
 $('start').onclick = startGame;

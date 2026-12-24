@@ -62,6 +62,14 @@ export const sfx = {
   reveal: () => { tone(392, { dur: 0.5, vol: 0.12, type: 'sine' }); tone(587, { t: 0.12, dur: 0.6, vol: 0.1 }); },
   turn: mine => (mine ? [659, 880, 1318] : [440, 554, 659]).forEach((f, i) => tone(f, { t: i * 0.08, dur: 0.55, vol: 0.1, type: 'sine' })),
   token: () => twinkle(0, 4, 0.07),
+  // a short fanfare: snare roll, three pick-ups and a big major chord with a cymbal
+  fanfare: () => {
+    for (let i = 0; i < 12; i++) noise({ t: i * 0.035, dur: 0.05, vol: 0.05 + i * 0.01, freq: 1900, q: 0.8 });
+    [[392, 0.45], [392, 0.58], [392, 0.71]].forEach(([f, t]) => { tone(f, { t, dur: 0.12, vol: 0.06, type: 'sawtooth' }); tone(f * 2, { t, dur: 0.12, vol: 0.08, type: 'triangle' }); });
+    [523, 659, 784, 1046].forEach(f => { tone(f, { t: 0.86, dur: 1.3, vol: 0.05, type: 'sawtooth', attack: 0.02 }); tone(f, { t: 0.86, dur: 1.4, vol: 0.09, type: 'triangle', attack: 0.02 }); });
+    tone(131, { t: 0.86, dur: 1.1, vol: 0.25 }); noise({ t: 0.86, dur: 0.9, vol: 0.12, freq: 6500, q: 0.5, type: 'highpass' });
+    twinkle(1.0, 10, 0.05); twinkle(1.5, 8, 0.04);
+  },
   win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, { t: i * 0.12, dur: 0.9, vol: 0.13, type: 'triangle' })),
   lose: () => [392, 349, 311, 262].forEach((f, i) => tone(f, { t: i * 0.16, dur: 0.8, vol: 0.12, type: 'sine' })),
 };

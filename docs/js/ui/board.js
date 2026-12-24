@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0z0ita';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0z0ita';
-import { loadMat } from './mats.js?v=my0z0ita';
-import { sfx } from './sfx.js?v=my0z0ita';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my0zalnc';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my0zalnc';
+import { loadMat } from './mats.js?v=my0zalnc';
+import { sfx } from './sfx.js?v=my0zalnc';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -30,6 +30,8 @@ export class Board {
       dot: canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
       spark: canvasTex(64, 64, x => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(32, 0); x.quadraticCurveTo(35, 29, 64, 32); x.quadraticCurveTo(35, 35, 32, 64); x.quadraticCurveTo(29, 35, 0, 32); x.quadraticCurveTo(29, 29, 32, 0); x.fill(); }),
       ring: canvasTex(256, 256, x => { x.shadowColor = '#fff'; x.shadowBlur = 18; x.strokeStyle = '#fff'; x.lineWidth = 10; x.beginPath(); x.arc(128, 128, 100, 0, 7); x.stroke(); }),
+      ribbon: canvasTex(16, 44, x => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(2, 2, 12, 40, 4); x.fill(); }),
+      beam: canvasTex(256, 1024, x => { const g = x.createLinearGradient(0, 1024, 0, 0); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(118, 1024); x.lineTo(138, 1024); x.lineTo(256, 0); x.lineTo(0, 0); x.closePath(); x.fill(); }),
       shard: canvasTex(48, 48, x => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(6, 4); x.lineTo(44, 14); x.lineTo(18, 44); x.closePath(); x.fill(); x.strokeStyle = '#f2c14e'; x.lineWidth = 3; x.stroke(); }),
       rays: canvasTex(512, 512, x => { x.translate(256, 256); for (let i = 0; i < 18; i++) { x.rotate(Math.PI * 2 / 18); const g = x.createLinearGradient(0, 0, 0, -250); g.addColorStop(0, 'rgba(255,243,214,.9)'); g.addColorStop(1, 'rgba(255,243,214,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.lineTo(-22, -250); x.lineTo(22, -250); x.closePath(); x.fill(); } }),
       shadow: PIXI.Texture.from(shadowCanvas()),
@@ -60,6 +62,7 @@ export class Board {
   }
 
   attach(game, me) {
+    this.spotlit = null;
     this.g = game; this.me = me; this.tray = null; if (this.trayC) this.trayC.visible = false;
     for (const s of this.sprites.values()) s.destroy({ children: true });
     this.sprites.clear(); this.highlight.clear(); this.selected.clear();
@@ -387,6 +390,7 @@ export class Board {
   }
 
   place(iid, d = 260) {
+    if (iid === this.spotlit) return Promise.resolve();   // held centre stage by the victory animation
     const c = this.g.C(iid); if (!c) return Promise.resolve();
     const t = this.target(iid);
     if (this.staged.has(iid)) t.up = false;
@@ -493,6 +497,48 @@ export class Board {
     this.floatText(x, y - h / 2 - this.cw * 0.25, 'Preplan!', 0xffffff, 1.3);
     await wait(1600);
     tween(dim, { alpha: 0 }, 300).then(() => dim.destroy());
+  }
+
+  // You won: your leader card flies to centre stage, spotlights sweep, streamers rain down and a
+  // fanfare plays. About two and a half seconds, then the results window takes over.
+  async victory(iid) {
+    sfx.fanfare();
+    const W = this.W, H = this.H, x = W / 2, y = this.UH * 0.5;
+    const dim = new PIXI.Graphics().rect(0, 0, W, H).fill({ color: 0x1e1230, alpha: 0.55 }); dim.zIndex = 930; dim.alpha = 0; this.root.addChild(dim); tween(dim, { alpha: 1 }, 250);
+    const sp = this.sprites.get(iid), bs = this.bigScale() * 0.92;
+    this.spotlit = iid;
+    const extra = [];
+    if (!anim.reduced) {
+      // spotlights from the bottom corners, swaying across the card
+      for (const [bx, dir] of [[W * 0.08, 1], [W * 0.92, -1], [W * 0.5, 0]]) {
+        const b = new PIXI.Sprite(this.T.beam); b.anchor.set(0.5, 1); b.x = bx; b.y = H + 10; b.zIndex = 935; b.blendMode = 'add';
+        b.tint = dir === 0 ? 0xfff1a8 : dir > 0 ? 0xffc2e2 : 0xc7b5ff; b.alpha = 0; b.scale.set(H / 1024 * 0.42, H / 1024 * 1.25);
+        b.rotation = dir * 0.62; this.root.addChild(b); extra.push(b);
+        tween(b, { alpha: dir === 0 ? 0.35 : 0.5 }, 300);
+        const sway = async () => { for (let k = 0; k < 3 && !b.destroyed; k++) { await tween(b, { rotation: dir * 0.62 + (k % 2 ? 0.22 : -0.22) * (dir || 1) }, 520, 'inOutCubic'); } };
+        sway();
+      }
+      const r = new PIXI.Sprite(this.T.rays); r.anchor.set(0.5); r.x = x; r.y = y; r.zIndex = 940; r.alpha = 0; r.tint = 0xfff1a8; r.scale.set(this.UH / 256 * 0.9); this.root.addChild(r); extra.push(r);
+      tween(r, { alpha: 0.8 }, 300); tween(r, { rotation: 1.2 }, 2600, 'linear');
+    }
+    if (sp) {
+      killTweens(sp); sp.zIndex = 950; if (!sp.faceUp) this.flip(sp, true, 200);
+      sp.rotation = -0.3;
+      await Promise.all([tween(sp, { x, y, rotation: 0 }, 420, 'outBack'), tween(sp.scale, { x: bs, y: bs }, 420, 'outBack')]);
+    }
+    const w = CW * bs, h = CH * bs;
+    shake(this.cw * 0.14); this.flash(0.35, 0xffffff);
+    this.halo(x, y, w, h);
+    for (let i = 0; i < 3; i++) wait(i * 150).then(() => this.ring(x, y, RAINBOW[i * 2], 2.4 + i * 0.5, 2, true));
+    this.edgeSparkles(x, y, w, h);
+    this.floatText(x, y - h / 2 - this.cw * 0.28, 'Victory!', 0xffffff, 1.6);
+    // confetti cannons from the bottom corners, then streamers drifting down from the top
+    burst(this.fx, this.T.ribbon, 0, H, 40, { colors: RAINBOW, v: 7, up: 11, g: 0.2, unit: this.cw / 80, life: 1800, size: 1.2 });
+    burst(this.fx, this.T.ribbon, W, H, 40, { colors: RAINBOW, v: 7, up: 11, g: 0.2, unit: this.cw / 80, life: 1800, size: 1.2 });
+    for (let k = 0; k < 6; k++) wait(k * 170).then(() => burst(this.fx, this.T.ribbon, W / 2, -20, 22, { colors: RAINBOW, v: 1.6, up: -2.4, g: 0.035, unit: this.cw / 85, life: 2600, size: 1.3, jx: W }));
+    await wait(2100);
+    extra.forEach(e => tween(e, { alpha: 0 }, 350).then(() => e.destroy()));
+    tween(dim, { alpha: 0 }, 350).then(() => dim.destroy());
   }
 
   // the size a card is shown at when it takes centre stage (reveals, resolving events)

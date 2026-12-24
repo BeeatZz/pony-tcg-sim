@@ -26,6 +26,31 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .muted{opacity:.72}
 [hidden]{display:none!important}
 
+
+/* ---------- results window ---------- */
+#over .sheet.result{display:flex;align-items:center;gap:clamp(20px,3vw,40px);width:min(860px,94vw);max-width:none;padding:clamp(20px,3vw,34px);border-radius:30px;
+  background:#fffaf2;color:#3b2a55;box-shadow:0 0 0 5px #fff,0 24px 60px rgba(20,10,40,.45);animation:resIn .45s cubic-bezier(.34,1.56,.64,1)}
+@keyframes resIn{from{transform:translateY(24px) scale(.94);opacity:0}}
+#over .result .rcard{flex:none;width:clamp(170px,22vw,250px);transform:rotate(-4deg)}
+#over .result .rcard img{width:100%;aspect-ratio:5/7;object-fit:cover;display:block;border-radius:14px;box-shadow:0 0 0 4px #fff,0 12px 28px rgba(59,42,85,.3)}
+#over .result.won .rcard img{box-shadow:0 0 0 4px #fff,0 0 0 9px #f5c94a,0 12px 30px rgba(245,180,60,.45)}
+#over .result.lost .rcard img{filter:saturate(.55)}
+#over .result .rtext{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#over .result .rname{font:800 15px/1 'Baloo 2',Nunito,sans-serif;color:#6a5a86;background:#f1e6ff;border-radius:99px;padding:6px 14px}
+#over .result h2{margin:4px 0 0;font:800 clamp(48px,6vw,78px)/.95 'Baloo 2',Nunito,sans-serif;letter-spacing:-.01em;color:#3b2a55}
+#over .result.won h2{color:transparent;background:linear-gradient(90deg,#ff8fbf,#ffb27a,#f5c94a,#7fd38a,#5cc4ef,#a98bf0);-webkit-background-clip:text;background-clip:text;
+  filter:drop-shadow(0 3px 0 #fff) drop-shadow(0 5px 0 rgba(118,83,189,.3))}
+#over .result .rwhy{margin:2px 0 0;font:800 18px/1.3 Nunito,sans-serif}
+#over .result .rmeta{margin:0;font:700 14px/1.4 Nunito,sans-serif;color:#6a5a86}
+#over .result .rbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+#over .result .rbtns button{all:unset;cursor:var(--hand);font:800 17px 'Baloo 2',Nunito,sans-serif;padding:10px 22px;border-radius:99px;transition:transform .15s,box-shadow .15s}
+#over .result .rbtns .go{color:#fff;background:linear-gradient(135deg,#ff8fbf,#e86aa6);box-shadow:0 4px 0 #c74f8a}
+#over .result .rbtns .alt{color:#3b2a55;background:#fff;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
+#over .result .rbtns button:hover{transform:translateY(-2px)}
+#over .result .rbtns button:active{transform:translateY(2px)}
+#over .result .rbtns button:focus-visible{outline:3px solid #7653bd;outline-offset:3px}
+@media (max-width:620px){#over .sheet.result{flex-direction:column;text-align:center}#over .result .rtext{align-items:center}#over .result .rbtns{justify-content:center}}
+@media (prefers-reduced-motion:reduce){#over .sheet.result{animation:none}}
 /* ---------- music player: a drawer hanging from the top edge ---------- */
 #music{position:fixed;z-index:30;left:50%;top:0;display:flex;flex-direction:column;align-items:center;--drop:64px;
   transform:translate(-50%,calc(-1 * var(--drop)));color:#3b2a55;font:800 14px 'Baloo 2',Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;pointer-events:none}
@@ -740,8 +765,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my0z0ita"></script>
-<script src="assets/loading/ponies.js?v=my0z0ita"></script>
+<script src="assets/menu/backgrounds.js?v=my0zalnc"></script>
+<script src="assets/loading/ponies.js?v=my0zalnc"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -991,7 +1016,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my0z0ita"></script>
+<script type="module" src="js/main.js?v=my0zalnc"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
