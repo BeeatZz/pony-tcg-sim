@@ -985,6 +985,17 @@ body.showlog #logwrap{display:block}
 #packs .gopen[disabled]{cursor:default;opacity:.55;transform:none;filter:grayscale(.6)}
 #packs .gmodal{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(30,18,48,.6);backdrop-filter:blur(3px)}
 #packs .gmodal[hidden]{display:none}
+#packs .gdev{background:#2a1a4a;color:#ffe08a;box-shadow:0 3px 0 #120a24,inset 0 0 0 2px #ffe08a}
+#packs .gdevs p{max-width:60ch}
+#packs .gdevopts{display:flex;flex-wrap:wrap;gap:8px 20px;margin:14px 0;font:700 14px Nunito,sans-serif;color:#3b2a55}
+#packs .gdevopts input{accent-color:#e86aa6;width:17px;height:17px;vertical-align:-3px;margin-right:4px}
+#packs .gdevgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+#packs .gdevr{all:unset;cursor:var(--hand);display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 10px;padding:10px 14px;border-radius:14px;background:#fff;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7;transition:transform .15s}
+#packs .gdevr:hover{transform:translateY(-2px)}
+#packs .gdevr:focus-visible{outline:3px solid #8e6ccf;outline-offset:3px}
+#packs .gdevr .rdot{grid-row:span 2;margin:0}
+#packs .gdevr b{font:800 16px 'Baloo 2',Nunito,sans-serif;color:#3b2a55}
+#packs .gdevr small{font:700 12px Nunito,sans-serif;color:#6a5a86}
 #packs .gsets{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:14px}
 #packs .gset{all:unset;cursor:var(--hand);position:relative;overflow:hidden;display:flex;align-items:flex-end;gap:12px;min-height:150px;padding:14px;border-radius:18px;color:#fff;box-shadow:0 6px 18px rgba(59,42,85,.25);transition:transform .15s}
 #packs .gset:hover{transform:translateY(-3px)}
@@ -1166,8 +1177,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my15l5m9"></script>
-<script src="assets/loading/ponies.js?v=my15l5m9"></script>
+<script src="assets/menu/backgrounds.js?v=my15rzy9"></script>
+<script src="assets/loading/ponies.js?v=my15rzy9"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1444,7 +1455,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my15l5m9"></script>
+<script type="module" src="js/main.js?v=my15rzy9"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

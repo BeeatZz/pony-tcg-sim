@@ -31,7 +31,7 @@ export function stepAnim(raw, root, unit) {
   }
   const f = dt / 16.67;
   for (let i = anim.parts.length - 1; i >= 0; i--) {
-    const p = anim.parts[i]; p.life += dt; p.vy += p.g * f; p.s.x += p.vx * f * unit; p.s.y += p.vy * f * unit; p.s.rotation += p.spin * f;
+    const p = anim.parts[i]; if (p.s.destroyed) { anim.parts.splice(i, 1); continue; } p.life += dt; p.vy += p.g * f; p.s.x += p.vx * f * unit; p.s.y += p.vy * f * unit; p.s.rotation += p.spin * f;
     const k = 1 - p.life / p.max; p.s.alpha = Math.max(0, Math.min(1, k * 1.5));
     if (k <= 0) { p.s.destroy(); anim.parts.splice(i, 1); }
   }

@@ -1,11 +1,11 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my15l5m9';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my15l5m9';
-import { sfx } from './sfx.js?v=my15l5m9';
-import { CONFIG } from '../config.js?v=my15l5m9';
-import * as Journey from '../journey.js?v=my15l5m9';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my15l5m9';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my15rzy9';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my15rzy9';
+import { sfx } from './sfx.js?v=my15rzy9';
+import { CONFIG } from '../config.js?v=my15rzy9';
+import * as Journey from '../journey.js?v=my15rzy9';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my15rzy9';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,6 +22,8 @@ const BASE = r => String(r).replace('※', '');
 const RCOL = { C: 0xe9e0ff, U: 0xd2e4ff, SPR: 0x3f82ff, ER: 0x22d07f, SR: 0xdfe7f3, GR: 0xffc531, CR: null, RR: 0xff2848 };
 const SHAPE = { C: 'dot', U: 'dot', SPR: 'gem', ER: 'gem', RR: 'gem', SR: 'spark', GR: 'coin', CR: 'confetti' };
 const rcol = (r, t = 0, i = 0) => RCOL[BASE(r)] ?? hsv((t * 0.5 + i * 0.13) % 1, 0.65);
+
+const DEV = (() => { try { const q = new URLSearchParams(location.search).get('dev'); if (q === '1') localStorage.setItem('ponytcg.dev', '1'); if (q === '0') localStorage.removeItem('ponytcg.dev'); return localStorage.getItem('ponytcg.dev') === '1'; } catch (e) { return false; } })();
 
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), c); return PIXI.Texture.from(c); }
 function loadImg(src, cors) { return new Promise(res => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
@@ -62,7 +64,7 @@ export class PackScreen {
     $('packbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.onBar(b.dataset.a); });
     addEventListener('keydown', e => {
       if ($('packs').hidden || document.body.dataset.screen !== 'packs') return;
-      for (const id of ['packRates', 'packList']) if (!$(id).hidden) { if (e.key === 'Escape') this.closeModal(id); return; }
+      for (const id of ['packRates', 'packList', 'packDev']) if (!$(id).hidden) { if (e.key === 'Escape') this.closeModal(id); return; }
       if (!$('info').hidden) return;
       if (e.key === 'ArrowLeft') this.go(-1); else if (e.key === 'ArrowRight') this.go(1);
     });
@@ -106,7 +108,9 @@ export class PackScreen {
         <button class="garrow l" data-g="prev" aria-label="Previous set">${ARROW(-1)}</button><button class="garrow r" data-g="next" aria-label="Next set">${ARROW(1)}</button>
         <footer class="gfoot"><button class="gpill" data-g="rates"><span class="wide">Card list &amp; pull rates</span><span class="narrow">Cards &amp; rates</span></button><div class="gdots" id="gDots" role="tablist" aria-label="Sets"></div><div class="gpulls" id="gPulls"></div></footer>
         <div id="packRates" class="gmodal" hidden role="dialog" aria-modal="true" aria-labelledby="gRatesTitle"></div>
-        <div id="packList" class="gmodal" hidden role="dialog" aria-modal="true" aria-labelledby="gListTitle"></div>`;
+        <div id="packList" class="gmodal" hidden role="dialog" aria-modal="true" aria-labelledby="gListTitle"></div>
+        <div id="packDev" class="gmodal" hidden role="dialog" aria-modal="true" aria-labelledby="gDevTitle"></div>`;
+      if (DEV) el.querySelector('.gtopr').insertAdjacentHTML('afterbegin', '<button class="gpill gdev" data-g="dev">Dev: test pulls</button>');
       el.addEventListener('click', e => this.onClick(e));
       const st = el.querySelector('.gstage');
       this.bindSwipe(st);
@@ -115,7 +119,7 @@ export class PackScreen {
     this.render(this.idx || 0);
     this.startAmbient();
     clearInterval(this.heroTimer);
-    if (!anim.reduced) this.heroTimer = setInterval(() => { if (!document.querySelector('#packs .gheroWrap:hover, #packs .ghits:hover, #packs .gheroWrap:focus-within, #packs .ghits:focus-within') && !$('packs').hidden && $('packRates').hidden && $('packList').hidden && !document.hidden) this.feature(this.heroAt + 1); }, 4800);
+    if (!anim.reduced) this.heroTimer = setInterval(() => { if (!document.querySelector('#packs .gheroWrap:hover, #packs .ghits:hover, #packs .gheroWrap:focus-within, #packs .ghits:focus-within') && !$('packs').hidden && $('packRates').hidden && $('packList').hidden && $('packDev').hidden && !document.hidden) this.feature(this.heroAt + 1); }, 4800);
   }
 
   onClick(e) {
@@ -132,6 +136,8 @@ export class PackScreen {
     else if (a === 'dot') this.go(+b.dataset.i - this.idx);
     else if (a === 'rates') this.openRates();
     else if (a === 'list') this.openList();
+    else if (a === 'dev') this.openDev();
+    else if (a === 'devpull') { const f = { rarity: b.dataset.r, save: $('devSave').checked, isNew: $('devNew').checked }; this.closeModal('packDev'); this.hide(); this.run(this.sets[this.idx].set, 1, f); }
     else if (a === 'pick') { this.closeModal('packList'); const i = +b.dataset.i; if (i !== this.idx) this.render(i, i > this.idx ? 1 : -1); }
     else if (a === 'close') this.closeModal(b.closest('.gmodal').id);
     else if (a === 'rtab') this.ratesTab(b.dataset.t);
@@ -238,6 +244,16 @@ export class PackScreen {
     this.fixImgs(m); this.rTab = tab;
     if (m.hidden) this.openModal('packRates');
   }
+  // dev tool: open a pack whose best card is the rarity you pick (add ?dev=1 to the address to show it)
+  openDev() {
+    const p = this.sets[this.idx], pool = this.pools[p.set], m = $('packDev');
+    const rs = RANKS.filter(r => pool[r] && pool[r].length);
+    this.set = p.set;
+    m.innerHTML = `<div class="gsheet gdevs"><header><div><h2 id="gDevTitle">Test pulls · ${esc(p.name)}</h2><p>Opens one pack with a card of the rarity you pick as its last card. Pack tickets aren't used.</p></div><button class="gx" data-g="close" aria-label="Close">×</button></header>
+      <div class="gdevopts"><label><input type="checkbox" id="devNew" checked> Show it as new</label><label><input type="checkbox" id="devSave"> Add the pulls to my collection</label></div>
+      <div class="gdevgrid">${rs.map(r => { const fx = this.power(r); return `<button class="gdevr" data-g="devpull" data-r="${esc(r)}" style="--rc:${RARITY_COLOR[r]}"><span class="rdot"></span><b>${esc(RARITY_NAME[r])}</b><small>${esc(this.odds(p.set, r) || 'never in this set\'s packs')} · strength ${fx.P.toFixed(1)}${fx.hit ? ' · big reveal' : ''}</small></button>`; }).join('')}</div></div>`;
+    this.openModal('packDev');
+  }
   openModal(id) { const m = $(id); this.rFocus = document.activeElement; m.hidden = false; m.querySelector('.gx').focus(); }
   ratesTab(t) { this.rTab = t; const m = $('packRates'); for (const b of m.querySelectorAll('[data-g=rtab]')) b.setAttribute('aria-selected', b.dataset.t === t); for (const s of m.querySelectorAll('.gtab')) s.hidden = s.dataset.t !== t; }
   closeModal(id) { $(id).hidden = true; if (this.rFocus && this.rFocus.focus && document.contains(this.rFocus)) this.rFocus.focus(); }
@@ -317,8 +333,8 @@ export class PackScreen {
     return { oneIn, P, L: Math.log2(Math.max(1, P)), hit: oneIn >= 5, shining: String(r).startsWith('※'), shape: SHAPE[BASE(r)] || 'spark' };
   }
 
-  async run(set, count) {
-    this.set = set; this.left = count; this.total = count; this.product = PRODUCTS.find(p => p.set === set); this.session = [];
+  async run(set, count, force = null) {
+    this.force = force; this.set = set; this.left = count; this.total = count; this.product = PRODUCTS.find(p => p.set === set); this.session = [];
     this.o.setBoardVisible(false); this.layer.visible = true; this.layer.eventMode = 'static';
     document.body.dataset.screen = 'packs';
     this.layer.removeAllListeners();
@@ -415,10 +431,13 @@ export class PackScreen {
   }
 
   roll() {
-    if (Journey.isOn() && !Journey.spend(1)) return null;
-    const pulls = openPack(this.pools, this.set).map(p => ({ ...p, fx: this.power(p.rarity) }))
+    const f = this.force;
+    if (!f && Journey.isOn() && !Journey.spend(1)) return null;
+    let raw = openPack(this.pools, this.set);
+    if (f) { const list = this.pools[this.set][f.rarity]; raw = raw.filter(p => p.rarity !== f.rarity && this.power(p.rarity).oneIn < this.power(f.rarity).oneIn).slice(0, 4); while (raw.length < 4) raw.push({ ...this.pools[this.set].C[0], rarity: 'C' }); raw.push({ ...list[Math.floor(Math.random() * list.length)], rarity: f.rarity }); }
+    const pulls = raw.map(p => ({ ...p, fx: this.power(p.rarity) }))
       .sort((a, b) => a.fx.oneIn - b.fx.oneIn || RANKS.indexOf(b.rarity) - RANKS.indexOf(a.rarity));
-    const isNew = addPulls(loadCollection(), this.set, pulls);
+    const isNew = f && !f.save ? pulls.map((p, i) => i === pulls.length - 1 && f.isNew) : addPulls(loadCollection(), this.set, pulls);
     this.left--;
     const out = pulls.map((p, i) => ({ ...p, tier: TIER[p.rarity] || 0, isNew: isNew[i] }));
     this.session.push(...out);
