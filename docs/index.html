@@ -1425,6 +1425,11 @@ body[data-screen=game] #choice .tkopt{all:unset;cursor:pointer;display:flex;flex
 body[data-screen=game] #choice .tkopt img{width:100%;border-radius:10px;display:block}body[data-screen=game] #choice .tkopt b{font:800 14px Nunito,sans-serif;color:#3b2a55}body[data-screen=game] #choice .tkopt small{font:700 12px Nunito,sans-serif;color:#8a7aa8}
 body[data-screen=game] #choice .tkopt:hover,body[data-screen=game] #choice .tkopt:focus-visible{transform:translateY(-5px);box-shadow:0 0 0 3px #f07aa5,0 12px 26px rgba(59,42,85,.25)}body[data-screen=game] #choice .tkopt[aria-pressed=true]{box-shadow:0 0 0 4px #2aa37b,0 12px 26px rgba(42,163,123,.35);transform:translateY(-5px)}
 body[data-screen=game] #choice .tksheet .row{justify-content:center;margin-top:14px}
+#picker .pc,#pile .pc{position:relative}.stag{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);white-space:nowrap;font:800 11px/1.6 Nunito,sans-serif;font-style:normal;color:#fff;border-radius:99px;padding:0 8px;box-shadow:0 0 0 2px #fff;pointer-events:none}.stag.ok{background:#2aa37b}.stag.tp{background:#8a8098}.stag.fd{background:#5b4f8a}
+body[data-screen=game] #choice .bsheet{width:min(560px,96vw);max-height:calc(100vh - 20px);display:flex;flex-direction:column;padding:16px}.bsheet h2{margin:0}.bvs{margin:4px 0 10px;font:700 15px Nunito,sans-serif;color:#5b4b7a}
+.bopts{display:grid;gap:10px;overflow:auto;min-height:0}body[data-screen=game] #choice .bopt{all:unset;cursor:pointer;display:grid;grid-template-columns:84px 1fr;grid-template-rows:auto auto;gap:4px 12px;align-items:center;padding:8px;border-radius:14px;background:#fff;box-shadow:0 0 0 3px #eadcf8}
+.bopt img{grid-row:1/3;width:84px;border-radius:8px}.bopt span{font:600 13px/1.4 Nunito,sans-serif;color:#3b2a55}.bopt span b{display:block;font-size:15px}.bopt em{font:800 13px Nunito,sans-serif;font-style:normal;color:#8a7aa8}
+body[data-screen=game] #choice .bopt[aria-pressed=true]{box-shadow:0 0 0 4px #2aa37b;background:#effaf4}.bopt[aria-pressed=true] em{color:#2aa37b}
 .pxopts{display:grid;gap:8px;margin:6px 0 12px}.pxopts label{display:flex;gap:10px;align-items:center;font-weight:700}.pxbar{height:8px;border-radius:99px;background:#eee4fb;overflow:hidden;margin:8px 0}.pxbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f07aa5,#8e6ccf);transition:width .2s}
 .prsteps{margin:4px 0 10px 1.2em;padding:0;line-height:1.5;font-size:14px}.prsteps a{color:#7653bd;font-weight:800}
 #info .cvkw{font-weight:800;color:#7653bd;background:#f1e8fc;border-radius:6px;padding:0 5px}
@@ -1635,8 +1640,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my210gug"></script>
-<script src="assets/loading/ponies.js?v=my210gug"></script>
+<script src="assets/menu/backgrounds.js?v=my21die0"></script>
+<script src="assets/loading/ponies.js?v=my21die0"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1920,7 +1925,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my210gug"></script>
+<script type="module" src="js/main.js?v=my21die0"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

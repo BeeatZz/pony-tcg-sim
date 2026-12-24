@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my210gug';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my210gug';
-import { menuBackdrop } from './ui/glass.js?v=my210gug';
-import * as Journey from './journey.js?v=my210gug';
-import * as Challenge from './challenge.js?v=my210gug';
-import { Sparkles } from './ui/sparkles.js?v=my210gug';
-import { HomeScene } from './ui/scene.js?v=my210gug';
-import { Matchmaker } from './matchmaking.js?v=my210gug';
-import { Game } from './engine/engine.js?v=my210gug';
-import { RULESETS } from './engine/rules.js?v=my210gug';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my210gug';
-import { chooseActionExpert } from './engine/search.js?v=my210gug';
-import { randomSeed } from './engine/rng.js?v=my210gug';
-import { Board } from './ui/board.js?v=my210gug';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my210gug';
-import { fixCard } from './engine/overrides.js?v=my210gug';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my210gug';
-import * as Chat from './ui/chat.js?v=my210gug';
-import { Logger } from './ui/logger.js?v=my210gug';
-import { maybeAskSignIn } from './ui/signin.js?v=my210gug';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my210gug';
-import { PackScreen } from './ui/packopen.js?v=my210gug';
-import { wait, anim } from './ui/fx.js?v=my210gug';
-import * as Decks from './decks.js?v=my210gug';
-import * as Net from './net.js?v=my210gug';
-import * as Store from './store.js?v=my210gug';
-import * as Account from './account.js?v=my210gug';
-import { CollectionScreen } from './ui/collection.js?v=my210gug';
-import { initMusic } from './ui/music.js?v=my210gug';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my210gug';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my210gug';
+import { CONFIG } from './config.js?v=my21die0';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my21die0';
+import { menuBackdrop } from './ui/glass.js?v=my21die0';
+import * as Journey from './journey.js?v=my21die0';
+import * as Challenge from './challenge.js?v=my21die0';
+import { Sparkles } from './ui/sparkles.js?v=my21die0';
+import { HomeScene } from './ui/scene.js?v=my21die0';
+import { Matchmaker } from './matchmaking.js?v=my21die0';
+import { Game } from './engine/engine.js?v=my21die0';
+import { RULESETS } from './engine/rules.js?v=my21die0';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my21die0';
+import { chooseActionExpert } from './engine/search.js?v=my21die0';
+import { randomSeed } from './engine/rng.js?v=my21die0';
+import { Board } from './ui/board.js?v=my21die0';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my21die0';
+import { fixCard } from './engine/overrides.js?v=my21die0';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my21die0';
+import * as Chat from './ui/chat.js?v=my21die0';
+import { Logger } from './ui/logger.js?v=my21die0';
+import { maybeAskSignIn } from './ui/signin.js?v=my21die0';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my21die0';
+import { PackScreen } from './ui/packopen.js?v=my21die0';
+import { wait, anim } from './ui/fx.js?v=my21die0';
+import * as Decks from './decks.js?v=my21die0';
+import * as Net from './net.js?v=my21die0';
+import * as Store from './store.js?v=my21die0';
+import * as Account from './account.js?v=my21die0';
+import { CollectionScreen } from './ui/collection.js?v=my21die0';
+import { initMusic } from './ui/music.js?v=my21die0';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my21die0';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my21die0';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -578,6 +578,7 @@ function renderPrompt(pr) {
       if (!next) { boost.locked = false; board.staged.clear(); }
       return;
     }
+    if (isPhone()) { openBoostSheet(pr); return; }
     renderBoostBar(pr);
     return;
   }
@@ -586,7 +587,7 @@ function renderPrompt(pr) {
     if (onBoard && !pr.revealed) {
       board.setHighlights(new Map(pr.options.map(o => [o.iid, 0xff9ad5])));
       const sc = pr.options.filter(o => game.zoneOf(o.iid) === 'scenes');   // choosing scenes: lay them out big so you can read them
-      if (sc.length && sc.length === pr.options.length) board.pinTray(game.C(sc[0].iid).owner === ME ? 'me' : 'opp');
+      if (sc.length && sc.length === pr.options.length) { if (isPhone()) { board.setHighlights([]); openPicker(pr.title, game.P(game.C(sc[0].iid).owner).scenes, { multi: true, pr }); setBar(`<b>${esc(pr.title)}</b>`); return; } board.pinTray(game.C(sc[0].iid).owner === ME ? 'me' : 'opp'); }
       updateTargetBar(pr);
     } else {
       openPicker(pr.title, pr.revealed || pr.options.map(o => o.iid), { multi: true, pr });
@@ -662,6 +663,7 @@ function onCard(iid) {
   closePop();
   const inPile = game && game.zoneOf(iid) === 'retired';
   if (inPile && !(pending && pending.options && pending.options.some(o => o.iid === iid))) { openPile(game.C(iid).owner); return; }
+  if (isPhone() && game.zoneOf(iid) === 'scenes' && !(pending && pending.options && pending.options.some(o => o.iid === iid))) { openScenes(game.C(iid).owner); return; }
   if (!pending) { showInfo(iid); return; }
   const pr = pending;
   if (pr.kind === 'main' || pr.kind === 'leap') {
@@ -716,6 +718,33 @@ function renderBoostBar(pr) {
   board.setHighlights(new Map(pr.options.filter(o => o.iid && !board.staged.has(o.iid)).map(o => [o.iid, 0x9dffb0])));
   setBar(`<b>Inspiration Boost</b><span class="muted">${esc(game.name(mine))} ${game.insp(mine)} vs ${esc(game.name(theirs))} ${game.insp(theirs)} · tap glowing scenes to flip them, tap again to flip back</span>${btn(n ? `Confirm ${n} boost${n > 1 ? 's' : ''}` : 'No boosts', 'boostgo', 'go')}`);
 }
+// Phones: the boostable scenes big in a window, each with its boost text; tap to flip, then confirm
+function openBoostSheet(pr) {
+  const el = $('choice'), c = game.s.contact, mine = pr.contactChar, theirs = mine === c.a ? c.b : c.a;
+  const opts = pr.options.filter(o => o.iid);
+  const draw = () => {
+    const n = board.staged.size;
+    el.innerHTML = `<div class="sheet bsheet"><h2>Inspiration Boost</h2><p class="bvs"><b>${esc(game.name(mine))} ${game.insp(mine)}</b> vs ${esc(game.name(theirs))} ${game.insp(theirs)}</p>
+      <div class="bopts">${opts.map(o => `<button class="bopt" data-b="${o.iid}" aria-pressed="${board.staged.has(o.iid)}"><img alt="" data-fid="${esc(game.D(o.iid).id)}" src="${cardImg(o.iid)}"><span><b>${esc(game.name(o.iid))}</b>${richText(game.D(o.iid).boost || '')}</span><em>${board.staged.has(o.iid) ? 'Flipping ✓' : 'Tap to flip'}</em></button>`).join('')}</div>
+      <div class="row"><button class="go" data-bgo="1">${n ? `Confirm ${n} boost${n > 1 ? 's' : ''}` : 'No boosts'}</button></div></div>`;
+  };
+  draw(); el.hidden = false;
+  el.onclick = e => {
+    if (!pending || pending !== pr) return;
+    const b = e.target.closest('[data-b]'); if (b) { const iid = b.dataset.b; board.staged.has(iid) ? board.staged.delete(iid) : board.staged.add(iid); sfx.flip?.(); board.place(iid, 220); draw(); return; }
+    if (e.target.closest('[data-bgo]')) { el.hidden = true; confirmBoost(); }
+  };
+}
+// Phones: one player's scenes, big, with what each can do right now
+function openScenes(owner) {
+  const P = game.P(owner), el = $('pile'), ready = P.scenes.filter(x => !game.C(x).tapped).length;
+  const boost = P.scenes.filter(x => { const c = game.C(x); return c.faceUp && game.D(x).boost && c.noBoostTurn !== game.s.turn; }).length;
+  el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Scenes"><h2>${owner === ME ? 'Your' : `${esc(P.name)}'s`} scenes <small>${ready} of ${P.scenes.length} untapped · ${boost} can boost</small></h2>
+    ${P.scenes.length ? `<div class="cards">${P.scenes.map(x => `<button class="pc" data-iid="${x}"><img alt="" data-fid="${esc(game.D(x).id)}" src="${seenImg(x)}"><i class="stag ${sceneTag(x)[1]}">${sceneTag(x)[0]}</i></button>`).join('')}</div>` : '<p class="muted">No scenes yet.</p>'}
+    <div class="row"><button class="alt" data-a="other">${owner === ME ? "Rival's" : 'Your'} scenes</button><button class="go" data-a="close">Close</button></div></div>`;
+  el.hidden = false;
+  el.onclick = e => { const b = e.target.closest('button'); if (e.target === el || (b && b.dataset.a === 'close')) { el.hidden = true; return; } if (b && b.dataset.a === 'other') { openScenes(owner === ME ? AI : ME); return; } if (b && b.dataset.iid) showInfo(b.dataset.iid); };
+}
 function toggleBoost(iid) {
   if (board.staged.has(iid)) { board.staged.delete(iid); sfx.flip?.(); } else { board.staged.add(iid); sfx.flip?.(); }
   board.place(iid, 220); renderBoostBar(pending);
@@ -746,13 +775,19 @@ $('pop').addEventListener('click', e => {
 
 /* ---------- card picker (hand, revealed cards, retirement area) ---------- */
 const iidArt = new Map();   // this game's cards with art chosen in their deck
+const isPhone = () => matchMedia('(max-width: 760px), (max-height: 520px)').matches || !!(board && board.portrait);
+// what a card looks like to you: the rival's face-down scenes (and other hidden cards) show their back
+function seenImg(iid) { const c = game.C(iid), z = game.zoneOf(iid); return c.owner !== ME && ((z === 'scenes' && !c.faceUp) || z === 'hand' || z === 'plan') ? backCanvas().toDataURL() : cardImg(iid); }
+function sceneTag(iid) { const c = game.C(iid), d = game.D(iid), boost = c.faceUp && d.boost && c.noBoostTurn !== game.s.turn;
+  if (!c.faceUp) return c.owner === ME ? ['Face-down', 'fd'] : ['Face-down', 'fd'];
+  return c.tapped ? [boost ? 'Tapped · Boost' : 'Tapped', 'tp'] : [boost ? 'Ready · Boost' : 'Ready', 'ok']; }
 function cardImg(iid) { const d = game.D(iid), a = iidArt.get(iid); if (a && (CONFIG.useCardImages || /^data:/.test(a))) return a; return CONFIG.useCardImages && d.img ? d.img : faceCanvas(d).toDataURL(); }
 // a card picture that can't load falls back to the drawn face
 document.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG' && im.dataset.fid && !im.dataset.fell) { im.dataset.fell = 1; const d = db.get(im.dataset.fid); if (d) im.src = faceCanvas(d).toDataURL(); } }, true);
 function openPicker(title, iids, { readOnly = false, multi = false, pr = null, buttons = '' } = {}) {
   const el = $('picker');
   const choosable = pr ? new Set(pr.options.map(o => o.iid)) : new Set();
-  el.innerHTML = `<div class="sheet"><h2>${esc(title)}</h2><div class="cards">${iids.map(x => `<button class="pc ${!readOnly && !choosable.has(x) ? 'dim' : ''}" data-iid="${x}" ${readOnly || !choosable.has(x) ? 'tabindex="-1"' : ''}><img alt="${esc(game.name(x))}" data-fid="${esc(game.D(x).id)}" class="${game.D(x).type === 'story' ? 'wide' : ''}" src="${cardImg(x)}"></button>`).join('')}</div>
+  el.innerHTML = `<div class="sheet"><h2>${esc(title)}</h2><div class="cards">${iids.map(x => `<button class="pc ${!readOnly && !choosable.has(x) ? 'dim' : ''}" data-iid="${x}" ${readOnly || !choosable.has(x) ? 'tabindex="-1"' : ''}><img alt="${esc(game.name(x))}" data-fid="${esc(game.D(x).id)}" class="${game.D(x).type === 'story' ? 'wide' : ''}" src="${seenImg(x)}">${game.zoneOf(x) === 'scenes' ? `<i class="stag ${sceneTag(x)[1]}">${sceneTag(x)[0]}</i>` : ''}</button>`).join('')}</div>
     <div class="row">${buttons}${multi ? btn('Confirm', 'confirm', 'go') : ''}</div><p class="muted" id="pickcount"></p></div>`;
   el.hidden = false;
   const update = () => { if (pr) { $('pickcount').textContent = `${picks.size} of ${pr.min === pr.max ? pr.max : `${pr.min}–${pr.max}`} chosen`; el.querySelector('[data-key=confirm]').disabled = !(picks.size >= pr.min && picks.size <= pr.max); } };
@@ -1084,11 +1119,12 @@ new MutationObserver(mPhase).observe($('top'), { subtree: true, childList: true,
 function openGameMenu() {
   const items = [['chatBtn', 'Chat with your rival'], ['logBtn', 'Show the game log'], ['oppMatBtn', null], ['speedBtn', null], ['soundBtn', null], ['concedeBtn', 'Concede'], ['menuBtn', 'Leave the game']]
     .filter(([id]) => !$(id).hidden && (id !== 'chatBtn' || document.body.classList.contains('chat-on'))).map(([id, label]) => `<button class="${id === 'menuBtn' ? 'warn' : ''}" data-proxy="${id}">${esc(label || $(id).textContent)}</button>`).join('');
-  $('gmenu').innerHTML = `<div class="gmsheet" role="dialog" aria-modal="true" aria-labelledby="gmTitle"><h2 id="gmTitle">Game menu</h2><p class="gmsub">${esc($('rulesTag').textContent)}</p>${game ? `<button data-pilev="${ME}">Your retirement area (${game.P(ME).retired.length})</button><button data-pilev="${AI}">Rival's retirement area (${game.P(AI).retired.length})</button>` : ''}${items}<button class="go" data-proxy="close">Back to the game</button></div>`;
+  $('gmenu').innerHTML = `<div class="gmsheet" role="dialog" aria-modal="true" aria-labelledby="gmTitle"><h2 id="gmTitle">Game menu</h2><p class="gmsub">${esc($('rulesTag').textContent)}</p>${game ? `<button data-scv="${ME}">Your scenes</button><button data-scv="${AI}">Rival's scenes</button><button data-pilev="${ME}">Your retirement area (${game.P(ME).retired.length})</button><button data-pilev="${AI}">Rival's retirement area (${game.P(AI).retired.length})</button>` : ''}${items}<button class="go" data-proxy="close">Back to the game</button></div>`;
   $('gmenu').hidden = false; $('gmenu').querySelector('.go').focus();
 }
 $('mMenuBtn').onclick = openGameMenu;
 $('gmenu').onclick = e => {
+  const sv = e.target.closest('[data-scv]'); if (sv) { $('gmenu').hidden = true; openScenes(+sv.dataset.scv); return; }
   const pv = e.target.closest('[data-pilev]'); if (pv) { $('gmenu').hidden = true; openPile(+pv.dataset.pilev); return; }
   const b = e.target.closest('[data-proxy]');
   if (e.target === $('gmenu') || (b && b.dataset.proxy === 'close')) { $('gmenu').hidden = true; $('mMenuBtn').focus(); return; }

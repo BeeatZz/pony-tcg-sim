@@ -1,11 +1,11 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my210gug';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my210gug';
-import { sfx } from './sfx.js?v=my210gug';
-import { CONFIG } from '../config.js?v=my210gug';
-import * as Journey from '../journey.js?v=my210gug';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my210gug';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my21die0';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my21die0';
+import { sfx } from './sfx.js?v=my21die0';
+import { CONFIG } from '../config.js?v=my21die0';
+import * as Journey from '../journey.js?v=my21die0';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my21die0';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
