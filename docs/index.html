@@ -222,6 +222,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #builder .dc .x{position:absolute;right:-5px;top:-5px;background:linear-gradient(135deg,#ff8fbf,#e86aa6);color:#fff;font:800 12px/1 'Baloo 2',Nunito,sans-serif;padding:4px 6px;border-radius:99px;box-shadow:0 2px 0 #c74f8a}
 #builder .dc.slot{display:grid;place-items:center;aspect-ratio:5/7;border-radius:6px;background:repeating-linear-gradient(45deg,#faf5ff,#faf5ff 6px,#f2e9fc 6px,#f2e9fc 12px);box-shadow:inset 0 0 0 2px #eadff7;cursor:default;font:800 11px Nunito,sans-serif;color:var(--ink2);text-align:center;padding:4px}
 #builder .dc.slot:hover{transform:none}
+#builder .dc.slot.pick{cursor:var(--hand);color:var(--lav2)}
+#builder .dc.slot.pick:hover{box-shadow:inset 0 0 0 2px #b48cf0;transform:translateY(-3px)}
 #builder .dvbar{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;border-top:2px dashed #eadff7;padding-top:10px}
 #builder .dvbar .curve{width:220px;height:58px;margin:0}
 #builder .dvbar .counts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -987,8 +989,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my10hp29"></script>
-<script src="assets/loading/ponies.js?v=my10hp29"></script>
+<script src="assets/menu/backgrounds.js?v=my12y826"></script>
+<script src="assets/loading/ponies.js?v=my12y826"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1264,7 +1266,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my10hp29"></script>
+<script type="module" src="js/main.js?v=my12y826"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

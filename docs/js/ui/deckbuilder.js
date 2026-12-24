@@ -1,10 +1,10 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { CONFIG } from '../config.js?v=my10hp29';
-import { faceCanvas, bodyText } from './cardart.js?v=my10hp29';
-import { scriptStatus } from '../engine/engine.js?v=my10hp29';
-import * as Journey from '../journey.js?v=my10hp29';
-import * as Decks from '../decks.js?v=my10hp29';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my10hp29';
+import { CONFIG } from '../config.js?v=my12y826';
+import { faceCanvas, bodyText } from './cardart.js?v=my12y826';
+import { scriptStatus } from '../engine/engine.js?v=my12y826';
+import * as Journey from '../journey.js?v=my12y826';
+import * as Decks from '../decks.js?v=my12y826';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my12y826';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,7 +27,7 @@ export function initDeckBuilder(opts) {
   $('grid').addEventListener('contextmenu', e => { const t = e.target.closest('[data-id]'); if (t) { e.preventDefault(); removeCard(t.dataset.id); } });
   $('deckList').addEventListener('click', onListClick);
   $('deckList').addEventListener('contextmenu', e => { const t = e.target.closest('[data-card]'); if (t) { e.preventDefault(); addCard(t.dataset.card); preview(t.dataset.card); } });
-  const hov = e => { const t = e.target.closest('[data-card],.tile[data-id]'); if (t) preview(t.dataset.card || t.dataset.id); };
+  const hov = e => { const t = e.target.closest('[data-card],[data-card-hover],.tile[data-id]'); if (t) preview(t.dataset.card || t.dataset.cardHover || t.dataset.id); };
   $('deckList').addEventListener('mouseover', hov); $('grid').addEventListener('mouseover', hov);
   $('deckList').addEventListener('focusin', hov); $('grid').addEventListener('focusin', hov);
   $('bPreview').addEventListener('click', e => { const a = e.target.closest('[data-padd]'), r = e.target.closest('[data-prem]'); if (a) { addCard(a.dataset.padd); preview(a.dataset.padd); } if (r) { removeCard(r.dataset.prem); preview(r.dataset.prem); } });
@@ -167,6 +167,15 @@ function removeCard(id) {
   renderDeck(); updateCounts();
 }
 
+// show only Leaders (or Story cards) in the browser, so picking one is a click away
+function pickType(t) {
+  $('fType').value = t;
+  for (const x of $('fTypeChips').children) x.setAttribute('aria-pressed', x.dataset.t === t);
+  $('fText').value = ''; renderGrid();
+  $('grid').scrollTop = 0;
+  toastFn(t === 'main-character' ? 'Showing Leaders: click one to lead this deck.' : 'Showing Story cards: click any card of a story to use the whole story.');
+}
+
 /* ---------- deck panel: the deck shown as cards ---------- */
 const cardImg = (c, cls = '') => `<img alt="${esc(c.name)}" data-fb="${esc(c.id)}" decoding="async" class="${cls}" src="${esc(thumbOf(c))}">`;
 function renderDeck() {
@@ -183,8 +192,8 @@ function renderDeck() {
   const sceneCards = deck.scenes.map(x => { const c = db.get(x.id); return c ? one(c, `<span class="x">×${x.count}</span>`) : ''; }).join('');
   $('deckList').innerHTML = `
     <div class="dvhead">
-      <div class="dvsec"><h4>Leader</h4><div class="dcards fixed">${mc ? one(mc) : '<span class="dc slot">Pick a Leader</span>'}</div></div>
-      <div class="dvsec"><h4>Story ${st.length ? `<small class="muted">${esc(st[0].title)}</small>` : ''}</h4><div class="dcards fixed">${st.length ? st.map(c => one(c)).join('') : ['I', 'II', 'III', 'IV'].map(r => `<span class="dc slot">${r}</span>`).join('')}</div></div>
+      <div class="dvsec"><h4>Leader</h4><div class="dcards fixed">${mc ? `<button class="dc" data-pick="main-character" data-card-hover="${esc(mc.id)}" aria-label="Leader: ${esc(mc.name)}. Click to choose a different leader">${cardImg(mc)}</button>` : '<button class="dc slot pick" data-pick="main-character">Choose a leader</button>'}</div></div>
+      <div class="dvsec"><h4>Story ${st.length ? `<small class="muted">${esc(st[0].title)}</small>` : ''}</h4><div class="dcards fixed">${st.length ? st.map(c => `<button class="dc" data-pick="story" data-card-hover="${esc(c.id)}" aria-label="Story stage ${esc(c.stage)}: ${esc(c.subtitle || c.name)}. Click to choose a different story">${cardImg(c)}</button>`).join('') : ['I', 'II', 'III', 'IV'].map(r => `<button class="dc slot pick" data-pick="story" aria-label="Choose a story">${r}</button>`).join('')}</div></div>
     </div>
     <div class="dvsec"><h4>Main deck <small class="${main === 50 ? 'ok' : 'bad'}">${main}/50</small></h4><div class="dcards">${mainCards || '<span class="dc slot">Click cards on the right to add them</span>'}</div></div>
     <div class="dvsec"><h4>Scene deck <small class="${sc === 15 ? 'ok' : 'bad'}">${sc}/15</small></h4><div class="dcards">${sceneCards || '<span class="dc slot">Add 15 Scenes</span>'}</div></div>
@@ -230,6 +239,7 @@ function shortage(dk) {
 }
 
 function onListClick(e) {
+  const pk = e.target.closest('[data-pick]'); if (pk) { pickType(pk.dataset.pick); return; }
   const dc = e.target.closest('[data-card]'); if (dc) { removeCard(dc.dataset.card); preview(dc.dataset.card); return; }
   const b = e.target.closest('button,[data-info]'); if (!b) return;
   if (b.dataset.dec) removeCard(b.dataset.dec);
