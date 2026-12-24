@@ -1,11 +1,11 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my15a075';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my15a075';
-import { sfx } from './sfx.js?v=my15a075';
-import { CONFIG } from '../config.js?v=my15a075';
-import * as Journey from '../journey.js?v=my15a075';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my15a075';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my15l5m9';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my15l5m9';
+import { sfx } from './sfx.js?v=my15l5m9';
+import { CONFIG } from '../config.js?v=my15l5m9';
+import * as Journey from '../journey.js?v=my15l5m9';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my15l5m9';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -527,13 +527,13 @@ export class PackScreen {
     this.cards = this.pulls.map((pull, i) => {
       const c = new PIXI.Container(); c.pull = pull; c.tier = pull.tier; c.isNew = pull.isNew; c.fxp = pull.fx;
       c.inner = new PIXI.Container(); c.addChild(c.inner);
-      c.glow = new PIXI.Sprite(this.T.glow); c.glow.anchor.set(0.5); c.glow.alpha = 0; c.glow.blendMode = 'add'; c.glow.width = CW * 1.3; c.glow.height = CH * 1.25; c.inner.addChild(c.glow);
+      c.glow = new PIXI.Sprite(this.T.glow); c.glow.anchor.set(0.5); c.glow.alpha = 0; c.glow.blendMode = 'add'; c.glow.width = CW * 1.2; c.glow.height = CH * 1.13; c.inner.addChild(c.glow);
       c.back = new PIXI.Sprite(this.T.back); c.back.anchor.set(0.5); c.back.width = CW; c.back.height = CH;
       c.front = new PIXI.Sprite(this.cardTex(pull)); c.front.anchor.set(0.5); c.front.width = CW; c.front.height = CH; c.front.visible = false;
       c.inner.addChild(c.back, c.front);
       if (pull.fx.hit || pull.fx.shining) {
-        const m = new PIXI.Graphics().roundRect(-CW / 2, -CH / 2, CW, CH, 20).fill(0xffffff);
-        const h = new PIXI.TilingSprite({ texture: this.T.rainbow, width: CW, height: CH }); h.x = -CW / 2; h.y = -CH / 2; h.blendMode = 'add'; h.alpha = pull.fx.shining ? 0.36 : 0.18; h.tileRotation = 0.55; h.tileScale.set(1.6); h.mask = m; h.visible = false;
+        const m = new PIXI.Graphics().roundRect(-CW / 2 + 2, -CH / 2 + 2, CW - 4, CH - 4, 15).fill(0xffffff);
+        const h = new PIXI.TilingSprite({ texture: this.T.rainbow, width: CW, height: CH }); h.x = -CW / 2; h.y = -CH / 2; h.blendMode = 'add'; h.alpha = pull.fx.shining ? 0.13 : 0.07; h.tileRotation = 0.55; h.tileScale.set(1.6); h.mask = m; h.visible = false;
         if (!pull.fx.shining && RCOL[BASE(pull.rarity)]) { h.texture = this.T.beam; h.tint = RCOL[BASE(pull.rarity)]; h.tileScale.set(1.2, 4); }
         c.inner.addChild(m, h); c.holo = h;
       }
@@ -574,7 +574,7 @@ export class PackScreen {
     await this.flip(c, 85);
     const coloured = !['C', 'U'].includes(base);
     if (coloured || c.fxp.shining) {
-      this.ring(c.x, c.y, col, 2.2, k); c.glow.tint = col; c.glow.alpha = 0.5; sfx.buff(true);
+      this.ring(c.x, c.y, col, 2.2, k); c.glow.tint = col; c.glow.alpha = 0.4; sfx.buff(true);
       burst(this.fx, this.T[c.fxp.shape === 'dot' ? 'spark' : c.fxp.shape], c.x, c.y, 16, { colors: [col, 0xffffff], v: 5, g: 0.08, life: 700, size: 0.7, add: true, unit: k * 2 });
     }
     this.tag(c, coloured ? RARITY_NAME[r] : '', k, col);
@@ -629,7 +629,7 @@ export class PackScreen {
     this.rainFx = { tex: shapeT, cols, rate: Math.min(8, 0.4 + L * 0.9), k };
     if (fx.shining) this.orbit(c, Math.round(6 + L * 2), k);
     await tween(c.scale, { x: k * 1.06, y: k * 1.06 }, 240, 'outBack');
-    tween(c.glow, { alpha: 0.7 }, 400);
+    tween(c.glow, { alpha: 0.55 }, 400);
     this.title(c, k * 1.06, col, L);
     this.bar(`<span class="pbhint">${esc(RARITY_NAME[r])}${c.isNew ? ' · new!' : ''} · tap to go on</span><button data-a="skip" class="alt">Skip${this.left > 0 ? ' all' : ''}</button>`);
     anim.speed = 1;
