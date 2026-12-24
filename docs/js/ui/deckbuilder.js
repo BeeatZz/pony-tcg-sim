@@ -1,12 +1,13 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1veydx';
-import { CONFIG } from '../config.js?v=my1veydx';
-import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my1veydx';
-import { faceCanvas, bodyText, richText } from './cardart.js?v=my1veydx';
-import { scriptStatus } from '../engine/engine.js?v=my1veydx';
-import * as Journey from '../journey.js?v=my1veydx';
-import * as Decks from '../decks.js?v=my1veydx';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1veydx';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1wtfnj';
+import { CONFIG } from '../config.js?v=my1wtfnj';
+import { makeProxyPdf, proxyList } from './proxies.js?v=my1wtfnj';
+import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my1wtfnj';
+import { faceCanvas, bodyText, richText } from './cardart.js?v=my1wtfnj';
+import { scriptStatus } from '../engine/engine.js?v=my1wtfnj';
+import * as Journey from '../journey.js?v=my1wtfnj';
+import * as Decks from '../decks.js?v=my1wtfnj';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1wtfnj';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -49,7 +50,7 @@ export function initDeckBuilder(opts) {
   // keep the preview on a card while you work with its art
   $('bPreview').addEventListener('mouseover', e => e.stopPropagation());
   $('dName').addEventListener('input', () => { deck.name = $('dName').value.slice(0, 60); });
-  $('bSave').onclick = save; $('bCopy').onclick = copyCode; $('bPonyRec').onclick = copyPonyRec; $('bImport').onclick = importCode; $('bPlay').onclick = play;
+  $('bSave').onclick = save; $('bCopy').onclick = copyCode; $('bPonyRec').onclick = copyPonyRec; $('bProxy').onclick = printProxies; $('bImport').onclick = importCode; $('bPlay').onclick = play;
   $('bNew').onclick = () => openDeck(Decks.blankDeck()); $('bDelete').onclick = del; $('bClose').onclick = () => onClose();
   $('bFrom').addEventListener('change', e => { const v = e.target.value; e.target.value = ''; if (!v) return; const src = [...starters, ...Decks.loadSaved()].find(d => d.id === v); if (src) openDeck(Decks.cloneDeck(src, src.name.replace(/ starter deck$/, '') + ' (custom)')); });
   $('deckSum').addEventListener('click', () => document.body.classList.toggle('deckopen'));
@@ -325,6 +326,31 @@ async function copyCode() {
   const code = Decks.encode(deck);
   try { await navigator.clipboard.writeText(code); toastFn('Deck code copied.'); }
   catch (e) { showText('Deck code', code); }
+}
+// Proxy sheets: pick what to print, then build the PDF (the maker loads only when used)
+function printProxies() {
+  const el = $('cardModal'), n = o => proxyList(deck, o).length;
+  el.innerHTML = `<div class="sheet small"><h2>Print proxies</h2><p class="muted">An A4 PDF with 9 cards per page at real card size (63 × 88 mm) and cut marks. Print it at 100% (actual size), not "fit to page".</p>
+    <div class="pxopts"><label><input type="checkbox" data-o="leader" checked> Leader and story cards</label><label><input type="checkbox" data-o="main" checked> Main deck</label><label><input type="checkbox" data-o="scenes" checked> Scene deck</label><label><input type="checkbox" data-o="single"> Only one copy of each card</label></div>
+    <p id="pxInfo"></p><div class="pxbar" hidden><i></i></div><p class="bad" id="pxErr"></p>
+    <div class="row"><button class="go" data-a="make">Make PDF</button><button class="alt" data-a="close">Close</button></div></div>`;
+  el.hidden = false;
+  const opts = () => Object.fromEntries([...el.querySelectorAll('[data-o]')].map(b => [b.dataset.o, b.checked]));
+  const info = () => { const c = n(opts()); el.querySelector('#pxInfo').textContent = c ? `${c} card${c === 1 ? '' : 's'} on ${Math.ceil(c / 9)} page${c > 9 ? 's' : ''}.` : 'Nothing selected.'; el.querySelector('[data-a=make]').disabled = !c; };
+  info(); el.oninput = info;
+  el.onclick = async e => {
+    const a = e.target.dataset.a;
+    if (a === 'close' || e.target === el) { if (!el.dataset.busy) el.hidden = true; return; }
+    if (a !== 'make' || el.dataset.busy) return;
+    const btn = e.target, bar = el.querySelector('.pxbar'), err = el.querySelector('#pxErr');
+    el.dataset.busy = '1'; btn.disabled = true; btn.textContent = 'Making…'; bar.hidden = false; err.textContent = '';
+    try {
+      const r = await makeProxyPdf(deck, db, opts(), f => (bar.firstElementChild.style.width = Math.round(f * 100) + '%'));
+      el.querySelector('#pxInfo').textContent = `Saved "${r.name}": ${r.cards} cards on ${r.pages} page${r.pages === 1 ? '' : 's'}.${r.drawn ? ` ${r.drawn} card picture${r.drawn === 1 ? "" : "s"} couldn't load, so the drawn version is printed for ${r.drawn === 1 ? 'it' : 'them'}.` : ''}`;
+      btn.textContent = 'Make again';
+    } catch (ex) { err.textContent = ex.message; btn.textContent = 'Try again'; }
+    delete el.dataset.busy; btn.disabled = false;
+  };
 }
 // A list PonyRec's deck builder can read: copy it, then say where to paste it
 async function copyPonyRec() {
