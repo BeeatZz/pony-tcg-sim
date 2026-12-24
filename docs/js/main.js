@@ -1,31 +1,32 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my17tbal';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my17tbal';
-import { menuBackdrop } from './ui/glass.js?v=my17tbal';
-import * as Journey from './journey.js?v=my17tbal';
-import * as Challenge from './challenge.js?v=my17tbal';
-import { Sparkles } from './ui/sparkles.js?v=my17tbal';
-import { HomeScene } from './ui/scene.js?v=my17tbal';
-import { Matchmaker } from './matchmaking.js?v=my17tbal';
-import { Game } from './engine/engine.js?v=my17tbal';
-import { RULESETS } from './engine/rules.js?v=my17tbal';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my17tbal';
-import { chooseActionExpert } from './engine/search.js?v=my17tbal';
-import { randomSeed } from './engine/rng.js?v=my17tbal';
-import { Board } from './ui/board.js?v=my17tbal';
-import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my17tbal';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR } from './packs.js?v=my17tbal';
-import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my17tbal';
-import { PackScreen } from './ui/packopen.js?v=my17tbal';
-import { wait, anim } from './ui/fx.js?v=my17tbal';
-import * as Decks from './decks.js?v=my17tbal';
-import * as Net from './net.js?v=my17tbal';
-import * as Store from './store.js?v=my17tbal';
-import * as Account from './account.js?v=my17tbal';
-import { CollectionScreen } from './ui/collection.js?v=my17tbal';
-import { initMusic } from './ui/music.js?v=my17tbal';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my17tbal';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my17tbal';
+import { CONFIG } from './config.js?v=my1a6f0v';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1a6f0v';
+import { menuBackdrop } from './ui/glass.js?v=my1a6f0v';
+import * as Journey from './journey.js?v=my1a6f0v';
+import * as Challenge from './challenge.js?v=my1a6f0v';
+import { Sparkles } from './ui/sparkles.js?v=my1a6f0v';
+import { HomeScene } from './ui/scene.js?v=my1a6f0v';
+import { Matchmaker } from './matchmaking.js?v=my1a6f0v';
+import { Game } from './engine/engine.js?v=my1a6f0v';
+import { RULESETS } from './engine/rules.js?v=my1a6f0v';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my1a6f0v';
+import { chooseActionExpert } from './engine/search.js?v=my1a6f0v';
+import { randomSeed } from './engine/rng.js?v=my1a6f0v';
+import { Board } from './ui/board.js?v=my1a6f0v';
+import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my1a6f0v';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR } from './packs.js?v=my1a6f0v';
+import * as Chat from './ui/chat.js?v=my1a6f0v';
+import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1a6f0v';
+import { PackScreen } from './ui/packopen.js?v=my1a6f0v';
+import { wait, anim } from './ui/fx.js?v=my1a6f0v';
+import * as Decks from './decks.js?v=my1a6f0v';
+import * as Net from './net.js?v=my1a6f0v';
+import * as Store from './store.js?v=my1a6f0v';
+import * as Account from './account.js?v=my1a6f0v';
+import { CollectionScreen } from './ui/collection.js?v=my1a6f0v';
+import { initMusic } from './ui/music.js?v=my1a6f0v';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1a6f0v';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1a6f0v';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -142,6 +143,7 @@ async function boot() {
     return out;
   };
   initMusic();
+  Chat.initChat();
   await initArts(db, pools);
   onArtChange(id => { forgetArt(id); if (board && board.forgetArt) board.forgetArt(id); });
   showHome();
@@ -466,8 +468,9 @@ function begin({ decks: dk, names, rules, seed, first, replay = null }) {
   board.setMats(mine, theirs); board.attach(game, ME);
   addLog($('rulesTag').textContent);
   if (net) { try { net.ch.send({ t: 'mat', mat: mine }); } catch (e) { /* the picture stays local */ } }
+  Chat.setOnline(!!net, game.P(AI).name, m => net && net.ch.send(m));
   // a custom leader picture goes to the rival too (they can hide it with the rival playmat switch)
-  if (net) { const la = customArtUrl(game.D(game.P(ME).mc).id); if (la) { try { net.ch.send({ t: 'leaderArt', url: la }); } catch (e) { /* stays local */ } } }
+  if (net) { const mc = dk[ME] && dk[ME].mainCharacter, la = mc && customArtUrl(mc); if (la) { try { net.ch.send({ t: 'leaderArt', url: la }); } catch (e) { /* stays local */ } } }
   applyRivalLeaderArt();
   window.__dbg = { game, board, get pending() { return pending; }, get net() { return net; } };
   game.start();
@@ -997,8 +1000,8 @@ const mPhase = () => {
 };
 new MutationObserver(mPhase).observe($('top'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
 function openGameMenu() {
-  const items = [['logBtn', 'Show the game log'], ['oppMatBtn', null], ['speedBtn', null], ['soundBtn', null], ['concedeBtn', 'Concede'], ['menuBtn', 'Leave the game']]
-    .filter(([id]) => !$(id).hidden).map(([id, label]) => `<button class="${id === 'menuBtn' ? 'warn' : ''}" data-proxy="${id}">${esc(label || $(id).textContent)}</button>`).join('');
+  const items = [['chatBtn', 'Chat with your rival'], ['logBtn', 'Show the game log'], ['oppMatBtn', null], ['speedBtn', null], ['soundBtn', null], ['concedeBtn', 'Concede'], ['menuBtn', 'Leave the game']]
+    .filter(([id]) => !$(id).hidden && (id !== 'chatBtn' || document.body.classList.contains('chat-on'))).map(([id, label]) => `<button class="${id === 'menuBtn' ? 'warn' : ''}" data-proxy="${id}">${esc(label || $(id).textContent)}</button>`).join('');
   $('gmenu').innerHTML = `<div class="gmsheet" role="dialog" aria-modal="true" aria-labelledby="gmTitle"><h2 id="gmTitle">Game menu</h2><p class="gmsub">${esc($('rulesTag').textContent)}</p>${items}<button class="go" data-proxy="close">Back to the game</button></div>`;
   $('gmenu').hidden = false; $('gmenu').querySelector('.go').focus();
 }
@@ -1055,6 +1058,7 @@ function onNetMessage(m) {
   if (!net) return;
   if (m.t === 'leaderArt') { net.oppLeaderArt = typeof m.url === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(m.url) && m.url.length < 600000 ? m.url : null; applyRivalLeaderArt(); return; }
   if (m.t === 'mat') { net.oppMat = m.mat && typeof m.mat.id === 'string' ? { id: m.mat.id, data: typeof m.mat.data === 'string' && m.mat.data.startsWith('data:image/') ? m.mat.data : undefined } : null; if (game && net.oppMat && oppCosmetics()) board.setMats(matSpec(), net.oppMat); return; }
+  if (m.t === 'chat') { Chat.receive(typeof m.text === 'string' ? m.text : ''); return; }
   if (m.t === 'act') { if (net.waiters.length) net.waiters.shift()(m); else net.queue.push(m); }
   else if (m.t === 'concede' && game && game.s.winner == null) { net.waiters = []; net.queue = []; game.concede(AI, `${game.P(AI).name} conceded`); if (pending) { const p = pending; pending = null; setBar(''); p.resolve = null; } run(); }
   else if (['rematch', 'rematchNo', 'rmCommit', 'rmSeed', 'rmStart'].includes(m.t)) onRematchMsg(m);
@@ -1110,7 +1114,7 @@ function beginRematch(seed) {
 
 function desync(msg) { toast(msg + ' The game was stopped to keep it fair.'); $('over').innerHTML = `<div class="sheet"><h2>Game out of sync</h2><p>${esc(msg)} This shouldn't happen; please report it with what you were doing.</p><div class="row"><button class="go" id="tomenu2">Back to menu</button></div></div>`; $('over').hidden = false; $('tomenu2').onclick = () => { leaveNet(); game = null; $('over').hidden = true; showMenu(); }; }
 let hostServer = null, matcher = null;
-function leaveNet() { if (matcher) { matcher.stop(false); matcher = null; } if (hostServer && (!net || net.server !== hostServer)) { try { hostServer.close(); } catch (e) { /* ignore */ } } hostServer = null; findUI(false); if (!net) return; try { net.ch.close(); } catch (e) { /* already closed */ } try { net.server && net.server.close(); } catch (e) { /* ignore */ } net = null; $('concedeBtn').hidden = true; }
+function leaveNet() { if (matcher) { matcher.stop(false); matcher = null; } if (hostServer && (!net || net.server !== hostServer)) { try { hostServer.close(); } catch (e) { /* ignore */ } } hostServer = null; findUI(false); if (!net) return; try { net.ch.close(); } catch (e) { /* already closed */ } try { net.server && net.server.close(); } catch (e) { /* ignore */ } net = null; $('concedeBtn').hidden = true; Chat.setOnline(false); }
 
 function attachChannel(ch, host, server) {
   if (matcher && host) { matcher.stop(false); matcher = null; findUI(false); }

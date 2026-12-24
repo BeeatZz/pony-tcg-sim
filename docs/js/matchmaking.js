@@ -2,7 +2,7 @@
 // with PeerJS like a normal room. Each waiting player has one document, queue/{uid}, holding the
 // room code they host. A player looking for a game claims the oldest compatible waiting room by
 // deleting its document in a transaction (so two people can't take the same one), then joins it.
-import * as Account from './account.js?v=my17tbal';
+import * as Account from './account.js?v=my1a6f0v';
 
 const STALE = 60000, BEAT = 20000, POLL = 3000;
 
