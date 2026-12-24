@@ -1,34 +1,34 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my1cuqyb';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1cuqyb';
-import { menuBackdrop } from './ui/glass.js?v=my1cuqyb';
-import * as Journey from './journey.js?v=my1cuqyb';
-import * as Challenge from './challenge.js?v=my1cuqyb';
-import { Sparkles } from './ui/sparkles.js?v=my1cuqyb';
-import { HomeScene } from './ui/scene.js?v=my1cuqyb';
-import { Matchmaker } from './matchmaking.js?v=my1cuqyb';
-import { Game } from './engine/engine.js?v=my1cuqyb';
-import { RULESETS } from './engine/rules.js?v=my1cuqyb';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my1cuqyb';
-import { chooseActionExpert } from './engine/search.js?v=my1cuqyb';
-import { randomSeed } from './engine/rng.js?v=my1cuqyb';
-import { Board } from './ui/board.js?v=my1cuqyb';
-import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my1cuqyb';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1cuqyb';
-import * as Chat from './ui/chat.js?v=my1cuqyb';
-import { Logger } from './ui/logger.js?v=my1cuqyb';
-import { maybeAskSignIn } from './ui/signin.js?v=my1cuqyb';
-import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1cuqyb';
-import { PackScreen } from './ui/packopen.js?v=my1cuqyb';
-import { wait, anim } from './ui/fx.js?v=my1cuqyb';
-import * as Decks from './decks.js?v=my1cuqyb';
-import * as Net from './net.js?v=my1cuqyb';
-import * as Store from './store.js?v=my1cuqyb';
-import * as Account from './account.js?v=my1cuqyb';
-import { CollectionScreen } from './ui/collection.js?v=my1cuqyb';
-import { initMusic } from './ui/music.js?v=my1cuqyb';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1cuqyb';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1cuqyb';
+import { CONFIG } from './config.js?v=my1rx1pe';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1rx1pe';
+import { menuBackdrop } from './ui/glass.js?v=my1rx1pe';
+import * as Journey from './journey.js?v=my1rx1pe';
+import * as Challenge from './challenge.js?v=my1rx1pe';
+import { Sparkles } from './ui/sparkles.js?v=my1rx1pe';
+import { HomeScene } from './ui/scene.js?v=my1rx1pe';
+import { Matchmaker } from './matchmaking.js?v=my1rx1pe';
+import { Game } from './engine/engine.js?v=my1rx1pe';
+import { RULESETS } from './engine/rules.js?v=my1rx1pe';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my1rx1pe';
+import { chooseActionExpert } from './engine/search.js?v=my1rx1pe';
+import { randomSeed } from './engine/rng.js?v=my1rx1pe';
+import { Board } from './ui/board.js?v=my1rx1pe';
+import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my1rx1pe';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1rx1pe';
+import * as Chat from './ui/chat.js?v=my1rx1pe';
+import { Logger } from './ui/logger.js?v=my1rx1pe';
+import { maybeAskSignIn } from './ui/signin.js?v=my1rx1pe';
+import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1rx1pe';
+import { PackScreen } from './ui/packopen.js?v=my1rx1pe';
+import { wait, anim } from './ui/fx.js?v=my1rx1pe';
+import * as Decks from './decks.js?v=my1rx1pe';
+import * as Net from './net.js?v=my1rx1pe';
+import * as Store from './store.js?v=my1rx1pe';
+import * as Account from './account.js?v=my1rx1pe';
+import { CollectionScreen } from './ui/collection.js?v=my1rx1pe';
+import { initMusic } from './ui/music.js?v=my1rx1pe';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1rx1pe';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1rx1pe';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -238,7 +238,7 @@ function showHome() {
   // your profile card, as a little picture by your name
   { let av = null; try { av = db.get(localStorage.getItem('ponytcg.avatar')); } catch (e) { /* private mode */ }
     if (av) { const im = new Image(); im.alt = ''; im.className = 'whoav'; im.onerror = () => { im.onerror = null; im.src = faceCanvas(av).toDataURL('image/webp', 0.7); }; im.src = CONFIG.useCardImages && (av.thumb || av.img) ? (av.thumb || av.img) : faceCanvas(av).toDataURL('image/webp', 0.7); $('hWho').prepend(im); } }
-  $('hCredit').textContent = CONFIG.credit;
+  $('hCredit').innerHTML = CONFIG.creditHtml || esc(CONFIG.credit);
   homeScene && homeScene.start();
   sparkles && sparkles.start();
   renderDaily();
@@ -1057,7 +1057,7 @@ const blip = el => { if (!el || el === hoverEl) return; hoverEl = el; const sib 
 document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = menuItem(e.target); if (el) blip(el); else hoverEl = null; });
 document.addEventListener('focusin', e => { const el = menuItem(e.target); if (el && el.matches(':focus-visible')) blip(el); });
 $('speedBtn').onclick = e => { anim.reduced = !anim.reduced; e.target.textContent = anim.reduced ? 'Animations off' : 'Animations on'; };
-$('credit').textContent = CONFIG.credit;
+$('credit').innerHTML = CONFIG.creditHtml || esc(CONFIG.credit);
 
 /* ---------- online play ---------- */
 function nextRemote() {

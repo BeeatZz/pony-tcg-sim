@@ -1,7 +1,7 @@
 // The welcome sign-in window: shown when the sim opens and nobody is signed in (a guest account counts as
 // not signed in). Google, or email and password (sign in or create an account), or carry on as a guest.
 // "Don't ask again" is remembered on this device.
-import * as Account from '../account.js?v=my1cuqyb';
+import * as Account from '../account.js?v=my1rx1pe';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -2,16 +2,16 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my1cuqyb';
-import { faceCanvas, bodyText } from './cardart.js?v=my1cuqyb';
-import * as Store from '../store.js?v=my1cuqyb';
-import * as Journey from '../journey.js?v=my1cuqyb';
-import * as Account from '../account.js?v=my1cuqyb';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my1cuqyb';
-import { anim, setAnimations } from './fx.js?v=my1cuqyb';
-import { musicCtl } from './music.js?v=my1cuqyb';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my1cuqyb';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my1cuqyb';
+import { CONFIG } from '../config.js?v=my1rx1pe';
+import { faceCanvas, bodyText } from './cardart.js?v=my1rx1pe';
+import * as Store from '../store.js?v=my1rx1pe';
+import * as Journey from '../journey.js?v=my1rx1pe';
+import * as Account from '../account.js?v=my1rx1pe';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my1rx1pe';
+import { anim, setAnimations } from './fx.js?v=my1rx1pe';
+import { musicCtl } from './music.js?v=my1rx1pe';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my1rx1pe';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my1rx1pe';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -275,7 +275,7 @@ export class CollectionScreen {
         ${sw('acJourney', Journey.isOn(), 'Journey', `Pack tickets: ${Journey.tickets()}`)}</section>
       <section class="card2"><h3>Backup code</h3><p>A code that holds both collections (real cards and pulls) and your saved decks. Copy it somewhere safe, or paste it on another device or browser to bring everything over. No account needed.</p>
         <div class="crow"><button class="cbtn go" data-a="export">Copy backup code</button><button class="cbtn" data-a="import">Restore from a code</button></div></section>
-      <section class="card2"><h3>About</h3><p>${esc(CONFIG.credit || '')}</p>
+      <section class="card2"><h3>About</h3><p class="scredit">${CONFIG.creditHtml || esc(CONFIG.credit || '')}</p>
         ${sw('sDev', (() => { try { return localStorage.getItem('ponytcg.dev') === '1'; } catch (e) { return false; } })(), 'Developer tools', 'Adds a "Test pulls" button to the packs screen. Takes effect after reloading the page.')}</section>`;
     this.bindSettings();
     const cb = $('acJourney'); if (cb) cb.onchange = () => { Journey.setOn(cb.checked); this.renderAccount(); this.toast(cb.checked ? "Journey on: decks use only cards you've unlocked." : 'Journey off: every card is available and packs are free.'); };

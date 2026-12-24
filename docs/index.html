@@ -426,7 +426,9 @@ body[data-screen=packs] #top{display:none}
 #home nav button:active{transform:translateX(10px) scale(.98)}
 #home .foot{margin-top:auto;padding-top:20px}
 #home .who{background:rgba(255,250,242,.9);border-radius:99px;padding:6px 12px;font-weight:800;font-size:13px;color:var(--h-ink);box-shadow:0 2px 8px rgba(59,42,85,.12)}
-#home .credit{position:fixed;right:14px;bottom:10px;z-index:1;margin:0;max-width:440px;text-align:right;font-size:11px;color:var(--h-ink2);background:rgba(255,250,242,.75);border-radius:10px;padding:4px 8px}
+#home .credit a,#credit a,#collection .scredit a{color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+#home .credit a:hover,#collection .scredit a:hover{color:#c74f8a}
+#home .credit{position:fixed;right:14px;bottom:10px;z-index:1;margin:0;max-width:470px;text-align:right;font-size:11px;color:var(--h-ink2);background:rgba(255,250,242,.75);border-radius:10px;padding:4px 8px}
 /* the featured panel: a mirror of the left panel, on the right */
 #home .daily{grid-column:3;position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:8px;
   padding:clamp(24px,6vh,64px) clamp(20px,4vw,56px) 56px;overflow:auto;text-shadow:0 0 6px #fffaf2,0 0 12px #fffaf2,0 0 2px #fffaf2}
@@ -1567,8 +1569,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my1cuqyb"></script>
-<script src="assets/loading/ponies.js?v=my1cuqyb"></script>
+<script src="assets/menu/backgrounds.js?v=my1rx1pe"></script>
+<script src="assets/loading/ponies.js?v=my1rx1pe"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1849,7 +1851,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my1cuqyb"></script>
+<script type="module" src="js/main.js?v=my1rx1pe"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
