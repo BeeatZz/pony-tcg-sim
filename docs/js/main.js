@@ -1,29 +1,29 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0ytzhg';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0ytzhg';
-import { menuBackdrop } from './ui/glass.js?v=my0ytzhg';
-import * as Journey from './journey.js?v=my0ytzhg';
-import * as Challenge from './challenge.js?v=my0ytzhg';
-import { Sparkles } from './ui/sparkles.js?v=my0ytzhg';
-import { HomeScene } from './ui/scene.js?v=my0ytzhg';
-import { Matchmaker } from './matchmaking.js?v=my0ytzhg';
-import { Game } from './engine/engine.js?v=my0ytzhg';
-import { RULESETS } from './engine/rules.js?v=my0ytzhg';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0ytzhg';
-import { chooseActionExpert } from './engine/search.js?v=my0ytzhg';
-import { randomSeed } from './engine/rng.js?v=my0ytzhg';
-import { Board } from './ui/board.js?v=my0ytzhg';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0ytzhg';
-import { PackScreen } from './ui/packopen.js?v=my0ytzhg';
-import { wait, anim } from './ui/fx.js?v=my0ytzhg';
-import * as Decks from './decks.js?v=my0ytzhg';
-import * as Net from './net.js?v=my0ytzhg';
-import * as Store from './store.js?v=my0ytzhg';
-import * as Account from './account.js?v=my0ytzhg';
-import { CollectionScreen } from './ui/collection.js?v=my0ytzhg';
-import { initMusic } from './ui/music.js?v=my0ytzhg';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my0ytzhg';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0ytzhg';
+import { CONFIG } from './config.js?v=my0yxhv8';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0yxhv8';
+import { menuBackdrop } from './ui/glass.js?v=my0yxhv8';
+import * as Journey from './journey.js?v=my0yxhv8';
+import * as Challenge from './challenge.js?v=my0yxhv8';
+import { Sparkles } from './ui/sparkles.js?v=my0yxhv8';
+import { HomeScene } from './ui/scene.js?v=my0yxhv8';
+import { Matchmaker } from './matchmaking.js?v=my0yxhv8';
+import { Game } from './engine/engine.js?v=my0yxhv8';
+import { RULESETS } from './engine/rules.js?v=my0yxhv8';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0yxhv8';
+import { chooseActionExpert } from './engine/search.js?v=my0yxhv8';
+import { randomSeed } from './engine/rng.js?v=my0yxhv8';
+import { Board } from './ui/board.js?v=my0yxhv8';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0yxhv8';
+import { PackScreen } from './ui/packopen.js?v=my0yxhv8';
+import { wait, anim } from './ui/fx.js?v=my0yxhv8';
+import * as Decks from './decks.js?v=my0yxhv8';
+import * as Net from './net.js?v=my0yxhv8';
+import * as Store from './store.js?v=my0yxhv8';
+import * as Account from './account.js?v=my0yxhv8';
+import { CollectionScreen } from './ui/collection.js?v=my0yxhv8';
+import { initMusic } from './ui/music.js?v=my0yxhv8';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my0yxhv8';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0yxhv8';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -161,11 +161,7 @@ function renderDaily() {
   const rr = $('dailyReroll'), canRoll = Challenge.canReroll(ch);
   rr.hidden = done; rr.disabled = !canRoll; $('dailyRerollText').textContent = canRoll ? 'Reroll (1 left today)' : 'No rerolls left today';
   rr.onclick = () => rerollDaily();
-  $('dailyCard').onclick = () => {
-    const el = $('cardModal');
-    el.innerHTML = `<div class="sheet small"><img alt="" src="${esc(img.src)}"><h2>${esc(c.name)}</h2><p>${esc(bodyText(c)).replace(/\n/g, '<br>')}</p><div class="row"><button class="alt" data-a="close">Close</button></div></div>`;
-    el.hidden = false; el.onclick = e => { if (e.target.dataset.a === 'close' || e.target === el) el.hidden = true; };
-  };
+  $('dailyCard').onclick = () => showCardDetails(c, img.src);
   renderJourney();
   chaosTitle();
 }
@@ -704,15 +700,27 @@ function showInfo(iid, hover = false) {
       ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}${d.story ? `<p>${esc(d.story)}</p>` : ''}${d.boost ? `<p><b>Inspo Boost</b> ${esc(d.boost)}</p>` : ''}${nav}</div>
       <button class="alt close" aria-label="Close">Close</button></div>`;
   }
-  el.innerHTML = body; el.hidden = false; infoPinned = true;
+  el.innerHTML = body; el.classList.remove('modal'); el.hidden = false; infoPinned = true;
 }
-function hideInfo(hover = false) { if (hover) return; $('info').hidden = true; infoPinned = false; infoIid = null; }
+// The same details window, for a card outside a game (the daily challenge card on the main menu)
+function showCardDetails(d, src) {
+  const abil = bodyText({ ...d, text: null, story: null, boost: null, explore: null }).split('\n').filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
+  const el = $('info'); infoIid = null;
+  el.innerHTML = `<div class="ibox${d.type === 'story' ? ' wide' : ''}"><div class="iart"><img alt="${esc(d.name)}" data-fid="${esc(d.id)}" src="${esc(src)}"></div>
+    <div class="itext"><h3>${esc(d.title || d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${d.insp != null ? ' · Inspiration ' + d.insp : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>
+    ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}${d.story ? `<p>${esc(d.story)}</p>` : ''}${d.boost ? `<p><b>Inspo Boost</b> ${esc(d.boost)}</p>` : ''}${d.explore ? `<p><b>Explore</b> ${esc(d.explore)}</p>` : ''}${!abil && !d.text && !d.story && !d.boost && !d.explore ? '<p class="muted">No ability.</p>' : ''}</div>
+    <button class="alt close" aria-label="Close">Close</button></div>`;
+  el.classList.add('modal'); el.hidden = false; infoPinned = true;
+  el.querySelector('.close').focus();
+}
+function hideInfo(hover = false) { if (hover) return; $('info').hidden = true; $('info').classList.remove('modal'); infoPinned = false; infoIid = null; }
 $('info').addEventListener('click', e => {
   const nb = e.target.closest('[data-nav]');
   if (nb && infoIid) { const P = game.P(game.C(infoIid).owner), to = P.story[+nb.dataset.nav]; if (to) showInfo(to); return; }
   if (e.target === $('info') || e.target.closest('.close')) hideInfo();
 });
 document.addEventListener('keydown', e => {
+  if (!$('info').hidden && $('info').classList.contains('modal') && e.key === 'Escape') { hideInfo(); e.stopPropagation(); return; }
   if ($('info').hidden || !infoIid || !game) return;
   if (e.key === 'Escape') { hideInfo(); e.stopPropagation(); return; }
   const P = game.P(game.C(infoIid).owner), si = P.story.indexOf(infoIid);

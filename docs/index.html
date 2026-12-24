@@ -678,13 +678,13 @@ body[data-screen=game] .plate .gems i{border-color:#c99a2e;border-radius:3px}
 body[data-screen=game] .plate .gems i.on{background:#f5c94a;box-shadow:0 0 6px rgba(245,201,74,.8)}
 body[data-screen=game] #mePlate{border-left:0;box-shadow:inset 5px 0 0 #4fa8e6,0 0 0 3px #fff,0 6px 14px rgba(59,42,85,.18)}
 body[data-screen=game] #oppPlate{border-left:0;top:58px;box-shadow:inset 5px 0 0 #f07aa5,0 0 0 3px #fff,0 6px 14px rgba(59,42,85,.18)}
-body[data-screen=game] #bar,body[data-screen=game] #pop,body[data-screen=game] #info,body[data-screen=game] #logwrap,body[data-screen=game] .sheet{background:rgba(255,250,242,.97);color:#3b2a55;border:0;border-radius:24px;box-shadow:0 0 0 4px #fff,0 18px 40px rgba(59,42,85,.28)}
+body[data-screen=game] #bar, body[data-screen=game] #pop, body[data-screen=game] #info, body[data-screen=game] #logwrap, body[data-screen=game] .sheet, #info.modal{background:rgba(255,250,242,.97);color:#3b2a55;border:0;border-radius:24px;box-shadow:0 0 0 4px #fff,0 18px 40px rgba(59,42,85,.28)}
 body[data-screen=game] #bar{padding:14px 16px}
-body[data-screen=game] #bar b,body[data-screen=game] #pop h3,body[data-screen=game] #info h3,body[data-screen=game] .sheet h2{font-family:'Baloo 2',Nunito,sans-serif;font-weight:800;color:#3b2a55}
+body[data-screen=game] #bar b, body[data-screen=game] #pop h3, body[data-screen=game] #info h3, body[data-screen=game] .sheet h2, #info.modal h3{font-family:'Baloo 2',Nunito,sans-serif;font-weight:800;color:#3b2a55}
 body[data-screen=game] #bar b{font-size:19px;line-height:1.15}
 body[data-screen=game] .sheet h2{font-size:28px}
 body[data-screen=game] .muted{opacity:1;color:#6a5a86}
-body[data-screen=game] #bar button,body[data-screen=game] #pop button,body[data-screen=game] .sheet button:not(.pc),body[data-screen=game] #info .close{border-radius:99px;font:800 16px 'Baloo 2',Nunito,sans-serif;background:#fff;color:#3b2a55;box-shadow:0 0 0 3px #fff,0 4px 0 3px #e6d8c4;min-height:42px;padding:0 18px}
+body[data-screen=game] #bar button, body[data-screen=game] #pop button, body[data-screen=game] .sheet button:not(.pc), body[data-screen=game] #info .close, #info.modal .close{border-radius:99px;font:800 16px 'Baloo 2',Nunito,sans-serif;background:#fff;color:#3b2a55;box-shadow:0 0 0 3px #fff,0 4px 0 3px #e6d8c4;min-height:42px;padding:0 18px}
 body[data-screen=game] button.go{background:linear-gradient(#ff9fc6,#f472a8)!important;color:#fff!important;text-shadow:0 1px 0 rgba(150,30,80,.35);box-shadow:0 0 0 3px #fff,0 5px 0 3px #c9497f,0 10px 20px rgba(201,73,127,.3)!important}
 body[data-screen=game] #bar button:active,body[data-screen=game] .sheet button:not(.pc):active,body[data-screen=game] #pop button:active{transform:translateY(3px)}
 body[data-screen=game] #bar button:focus-visible,body[data-screen=game] .sheet button:focus-visible,body[data-screen=game] #pop button:focus-visible{outline:3px solid #7653bd;outline-offset:4px}
@@ -706,24 +706,24 @@ body[data-screen=game] #toast{background:#fffaf2;color:#3b2a55;border:0;border-r
   body[data-screen=game] #bar>button{grid-column:2;min-height:40px;padding:0 16px}}
 
 /* card details: a window in the middle of the screen over a darkened board */
-body[data-screen=game] #info{position:fixed;inset:0;z-index:20;width:auto;max-height:none;display:grid;place-items:center;padding:24px;background:rgba(30,18,48,.62);backdrop-filter:blur(3px);border:0;border-radius:0;box-shadow:none;overflow:auto}
-body[data-screen=game] #info[hidden]{display:none}
-body[data-screen=game] #info .ibox{position:relative;display:flex;gap:28px;align-items:flex-start;background:#fffaf2;border-radius:28px;padding:26px;box-shadow:0 0 0 5px #fff,0 24px 60px rgba(20,10,35,.5);max-width:min(980px,96vw);max-height:92vh;overflow:auto;animation:ibin .22s cubic-bezier(.3,1.4,.5,1)}
+body[data-screen=game] #info, #info.modal{position:fixed;inset:0;z-index:20;width:auto;max-height:none;display:grid;place-items:center;padding:24px;background:rgba(30,18,48,.62);backdrop-filter:blur(3px);border:0;border-radius:0;box-shadow:none;overflow:auto}
+body[data-screen=game] #info[hidden], #info.modal[hidden]{display:none}
+body[data-screen=game] #info .ibox, #info.modal .ibox{position:relative;display:flex;gap:28px;align-items:flex-start;background:#fffaf2;border-radius:28px;padding:26px;box-shadow:0 0 0 5px #fff,0 24px 60px rgba(20,10,35,.5);max-width:min(980px,96vw);max-height:92vh;overflow:auto;animation:ibin .22s cubic-bezier(.3,1.4,.5,1)}
 @keyframes ibin{from{transform:scale(.92);opacity:0}}
-body[data-screen=game] #info .iart{flex:none;width:min(360px,40vw)}
-body[data-screen=game] #info .ibox.wide .iart{width:min(500px,52vw)}
-body[data-screen=game] #info .iart img{width:100%;border-radius:16px;box-shadow:0 10px 26px rgba(40,25,60,.35)}
-body[data-screen=game] #info .itext{flex:1;min-width:240px;font:700 16px/1.45 Nunito,sans-serif;color:#3b2a55;padding-right:70px}
-body[data-screen=game] #info .itext h3{font:800 30px/1.1 'Baloo 2',sans-serif;margin:0 0 4px}
-body[data-screen=game] #info .itext .muted{font-size:14px;margin:0 0 12px}
-body[data-screen=game] #info .itext ul{padding-left:20px}
-body[data-screen=game] #info .itext li{margin:6px 0}
-body[data-screen=game] #info .live{background:#fff3d6;border-radius:12px;padding:8px 12px}
-body[data-screen=game] #info .close{position:absolute;top:18px;right:18px;float:none;margin:0}
-body[data-screen=game] #info .inav{display:flex;align-items:center;gap:12px;margin-top:18px;font:800 15px 'Baloo 2',sans-serif;color:#6a5a86}
-body[data-screen=game] #info .inav button{all:unset;cursor:var(--hand);width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 3px #fff,0 4px 0 3px #e6d8c4;font:800 28px/1 'Baloo 2',sans-serif;color:#7653bd}
-body[data-screen=game] #info .inav button:disabled{opacity:.35;cursor:default}
-body[data-screen=game] #info .inav button:focus-visible{outline:3px solid #7653bd;outline-offset:3px}
+body[data-screen=game] #info .iart, #info.modal .iart{flex:none;width:min(360px,40vw)}
+body[data-screen=game] #info .ibox.wide .iart, #info.modal .ibox.wide .iart{width:min(500px,52vw)}
+body[data-screen=game] #info .iart img, #info.modal .iart img{width:100%;border-radius:16px;box-shadow:0 10px 26px rgba(40,25,60,.35)}
+body[data-screen=game] #info .itext, #info.modal .itext{flex:1;min-width:240px;font:700 16px/1.45 Nunito,sans-serif;color:#3b2a55;padding-right:70px}
+body[data-screen=game] #info .itext h3, #info.modal .itext h3{font:800 30px/1.1 'Baloo 2',sans-serif;margin:0 0 4px}
+body[data-screen=game] #info .itext .muted, #info.modal .itext .muted{font-size:14px;margin:0 0 12px}
+body[data-screen=game] #info .itext ul, #info.modal .itext ul{padding-left:20px}
+body[data-screen=game] #info .itext li, #info.modal .itext li{margin:6px 0}
+body[data-screen=game] #info .live, #info.modal .live{background:#fff3d6;border-radius:12px;padding:8px 12px}
+body[data-screen=game] #info .close, #info.modal .close{position:absolute;top:18px;right:18px;float:none;margin:0}
+body[data-screen=game] #info .inav, #info.modal .inav{display:flex;align-items:center;gap:12px;margin-top:18px;font:800 15px 'Baloo 2',sans-serif;color:#6a5a86}
+body[data-screen=game] #info .inav button, #info.modal .inav button{all:unset;cursor:var(--hand);width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 3px #fff,0 4px 0 3px #e6d8c4;font:800 28px/1 'Baloo 2',sans-serif;color:#7653bd}
+body[data-screen=game] #info .inav button:disabled, #info.modal .inav button:disabled{opacity:.35;cursor:default}
+body[data-screen=game] #info .inav button:focus-visible, #info.modal .inav button:focus-visible{outline:3px solid #7653bd;outline-offset:3px}
 @media (max-width:760px){body[data-screen=game] #info .ibox{flex-direction:column;align-items:center}body[data-screen=game] #info .iart,body[data-screen=game] #info .ibox.wide .iart{width:min(320px,80vw)}body[data-screen=game] #info .itext{padding-right:0}}
 /* dialogs with cards (opening hand and choices): bigger cards */
 body[data-screen=game] #picker .sheet{width:min(1160px,96vw);max-width:none;box-sizing:border-box;padding:24px 28px}
@@ -740,8 +740,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my0ytzhg"></script>
-<script src="assets/loading/ponies.js?v=my0ytzhg"></script>
+<script src="assets/menu/backgrounds.js?v=my0yxhv8"></script>
+<script src="assets/loading/ponies.js?v=my0yxhv8"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -991,7 +991,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 </div>
 <div id="packbar" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my0ytzhg"></script>
+<script type="module" src="js/main.js?v=my0yxhv8"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
