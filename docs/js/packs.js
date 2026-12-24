@@ -2,7 +2,7 @@
 // Pull rates follow Kayou's published production ratios: SD01 boosters and BP01/BP02 booster boxes.
 // BP03 and BP04 have only released in Chinese without published English ratios, so they use BP01's.
 
-import * as Store from './store.js?v=my165bek';
+import * as Store from './store.js?v=my16h86m';
 
 // bg: the banner's full-screen picture (in assets/menu). Drop the set's own key art in that folder and point bg at it to use it.
 // fx: the drifting particles on the banner: sparkle, petals, chaos, fireflies or snow.
@@ -16,11 +16,11 @@ export const PRODUCTS = [
 
 // Rarity tiers for the reveal animation
 export const TIER = { C: 0, U: 0, SPR: 0, ER: 0, SR: 1, GR: 2, CR: 2, RR: 2, '※ER': 2, '※SPR': 3, '※GR': 3, '※CR': 3, '※RR': 3 };
-export const RARITY_NAME = { C: 'Common', U: 'Uncommon', SPR: 'Sapphire Rare', ER: 'Emerald Rare', SR: 'Silver Rare', GR: 'Gold Rare', CR: 'Colorful Rare', RR: 'Ruby Rare', '※ER': 'Shining Emerald Rare', '※SPR': 'Shining Sapphire Rare', '※GR': 'Shining Gold Rare', '※CR': 'Shining Colorful Rare', '※RR': 'Shining Ruby Rare' };
+export const RARITY_NAME = { PR: 'Promo', C: 'Common', U: 'Uncommon', SPR: 'Sapphire Rare', ER: 'Emerald Rare', SR: 'Silver Rare', GR: 'Gold Rare', CR: 'Colorful Rare', RR: 'Ruby Rare', '※ER': 'Shining Emerald Rare', '※SPR': 'Shining Sapphire Rare', '※GR': 'Shining Gold Rare', '※CR': 'Shining Colorful Rare', '※RR': 'Shining Ruby Rare' };
 
 // rarities from rarest down, for lists and the rates table
 export const RANKS = ['※RR', '※CR', '※GR', '※SPR', '※ER', 'RR', 'CR', 'GR', 'SR', 'ER', 'SPR', 'U', 'C'];
-export const RARITY_COLOR = { C: '#b9aecf', U: '#8fb7e0', SPR: '#4f8de8', ER: '#2fb47c', SR: '#a9b8cc', GR: '#e8b33c', CR: '#e06ad0', RR: '#e0465f', '※ER': '#2fb47c', '※SPR': '#4f8de8', '※GR': '#e8b33c', '※CR': '#e06ad0', '※RR': '#e0465f' };
+export const RARITY_COLOR = { PR: '#8e6ccf', C: '#b9aecf', U: '#8fb7e0', SPR: '#4f8de8', ER: '#2fb47c', SR: '#a9b8cc', GR: '#e8b33c', CR: '#e06ad0', RR: '#e0465f', '※ER': '#2fb47c', '※SPR': '#4f8de8', '※GR': '#e8b33c', '※CR': '#e06ad0', '※RR': '#e0465f' };
 
 // Pull rates for the rates table, measured by opening 20,000 packs with a fixed seed (so they don't change between visits)
 const rateCache = {};
@@ -76,16 +76,29 @@ export function loadCollection() {
 export function saveCollection(col) { return Store.write('collection', col); }
 
 /* ---------- real cards you own ---------- */
-export function loadIrl() { const v = Store.read('irl', null); return v && v.byId ? v : { byId: {} }; }
-export function setIrl(id, n) { const v = loadIrl(); if (n > 0) v.byId[id] = n; else delete v.byId[id]; Store.write('irl', v); return v; }
+// Counted per printing (byNum: '※BP01-RR01', 'SD01-ER01N', 'BP01-C12'…); byId keeps the total per card for the deck builder.
+export const numToId = num => String(num).replace(/^※/, '').replace(/(\d)[DN]$/, '$1');
+export function loadIrl() {
+  const v = Store.read('irl', null), o = v && v.byId ? { ...v } : { byId: {} };
+  if (!o.byNum) o.byNum = { ...o.byId };   // older saves only had per-card counts: they become the regular printing
+  return o;
+}
+function saveIrl(v) {
+  const byNum = {}, byId = {};
+  for (const [n, c] of Object.entries(v.byNum || {})) if (c > 0) { byNum[n] = c; const id = numToId(n); byId[id] = (byId[id] || 0) + c; }
+  const out = { byId, byNum }; Store.write('irl', out); return out;
+}
+export function setIrlNum(num, n) { const v = loadIrl(); v.byNum[num] = Math.max(0, Math.min(999, n | 0)); return saveIrl(v); }
+export function setIrl(id, n) { return setIrlNum(id, n); }
+export function setIrlMany(map, replace = false) { const v = loadIrl(); if (replace) v.byNum = {}; for (const [k, n] of Object.entries(map)) v.byNum[k] = Math.max(0, Math.min(999, n | 0)); return saveIrl(v); }
 export function addIrlDeck(deck) {
-  const v = loadIrl(), add = (id, n) => { v.byId[id] = (v.byId[id] || 0) + n; };
+  const v = loadIrl(), add = (id, n) => { v.byNum[id] = (v.byNum[id] || 0) + n; };
   for (const x of [...deck.main, ...deck.scenes]) add(x.id, x.count);
   if (deck.mainCharacter) add(deck.mainCharacter, 1);
   for (const id of deck.story || []) add(id, 1);
-  Store.write('irl', v); return v;
+  return saveIrl(v);
 }
-export function clearIrl() { Store.write('irl', { byId: {} }); }
+export function clearIrl() { Store.write('irl', { byId: {}, byNum: {} }); }
 
 // Adds pulled printings; returns which were new to the collection
 export function addPulls(col, set, pulls) {

@@ -1167,6 +1167,107 @@ body[data-screen=game] #picker .sheet{width:min(1160px,96vw);max-width:none;box-
 body[data-screen=game] #picker .cards{grid-template-columns:repeat(auto-fit,minmax(150px,190px));justify-content:center;gap:16px}
 body[data-screen=game] #picker .pc img.wide{aspect-ratio:auto}
 body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
+
+/* ---------- collection (cream) ---------- */
+#collection{background:#f3ecfb url("assets/menu/meadow.webp") center/cover fixed;color:#3b2a55;font-family:Nunito,system-ui,sans-serif;overflow-y:auto;display:block;--ink:#3b2a55;--ink2:#6a5a86;--acc:#e86aa6;--acc2:#ffd6ea;--accd:#c74f8a}
+#collection.mreal{--acc:#1f9e8a;--acc2:#cff3ea;--accd:#137a6a}
+#collection::before{content:"";position:fixed;inset:0;background:rgba(255,250,243,.74);pointer-events:none;z-index:0}
+#collection>*{position:relative;z-index:1}
+#collection button,#collection select,#collection input{min-height:auto}
+#collection .chead{display:flex;align-items:center;gap:14px;padding:14px 22px 6px;max-width:1500px;margin:0 auto}
+#collection .chead h2{margin:0;flex:1;font:800 30px 'Baloo 2',Nunito,sans-serif;color:var(--ink)}
+#collection .cback{all:unset;cursor:var(--hand);display:inline-flex;align-items:center;gap:4px;font:800 19px 'Baloo 2',Nunito,sans-serif;color:var(--ink2);padding:4px 12px 4px 4px;border-radius:99px}
+#collection .cback svg{width:22px;height:22px}
+#collection .cpill,#collection .cbtn{all:unset;cursor:var(--hand);display:inline-flex;align-items:center;gap:6px;font:800 15px 'Baloo 2',Nunito,sans-serif;color:var(--ink);background:#fff;border-radius:99px;padding:7px 16px;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7;transition:transform .15s;white-space:nowrap}
+#collection .cbtn.go{color:#fff;background:linear-gradient(135deg,#ff8fbf,#e86aa6);box-shadow:0 4px 0 #c74f8a}
+#collection .cbtn.warn{color:#b03a2e}
+#collection .cpill:hover,#collection .cbtn:hover,#collection .cback:hover{transform:translateY(-2px)}
+#collection :is(.cpill,.cbtn,.cback,.cmode,.cart,.cstep button,.csethd,.clink):focus-visible{outline:3px solid #8e6ccf;outline-offset:3px}
+#collection .cbtn:focus-within{outline:3px solid #8e6ccf;outline-offset:3px}
+#collection .cmodes{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:760px;margin:10px auto 0;padding:0 22px}
+#collection .cmode{all:unset;cursor:var(--hand);display:flex;flex-direction:column;gap:2px;padding:12px 18px;border-radius:20px;background:rgba(255,255,255,.75);box-shadow:inset 0 0 0 2px #eadff7;transition:transform .15s,box-shadow .2s,background .2s}
+#collection .cmode b{font:800 20px/1.1 'Baloo 2',Nunito,sans-serif;color:var(--ink)}
+#collection .cmode small{font:700 13px Nunito,sans-serif;color:var(--ink2)}
+#collection .cmode:hover{transform:translateY(-2px)}
+#collection .cmode.real[aria-selected=true]{background:#e6f8f3;box-shadow:inset 0 0 0 3px #1f9e8a,0 6px 16px rgba(31,158,138,.2)}
+#collection .cmode.game[aria-selected=true]{background:#ffeef6;box-shadow:inset 0 0 0 3px #e86aa6,0 6px 16px rgba(232,106,166,.2)}
+#collection .cmode.real[aria-selected=true] b{color:#137a6a}#collection .cmode.game[aria-selected=true] b{color:#c74f8a}
+#collection .csum{display:flex;flex-wrap:wrap;align-items:stretch;gap:12px;max-width:1500px;margin:14px auto 0;padding:0 22px}
+#collection .csum>div{background:rgba(255,255,255,.88);border-radius:18px;padding:10px 16px;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #fff;display:flex;flex-direction:column;justify-content:center}
+#collection .csum b{font:800 30px/1 'Baloo 2',Nunito,sans-serif;color:var(--acc)}
+#collection .csum span{font:700 13px Nunito,sans-serif;color:var(--ink2)}
+#collection .cbig{flex:1 1 280px}
+#collection .cbig>b{display:inline}
+#collection .cbar{display:inline-block;width:70px;height:8px;border-radius:99px;background:#efe6f8;overflow:hidden;vertical-align:middle;margin-right:8px}
+#collection .cbar.big{display:block;width:100%;height:10px;margin:8px 0 0}
+#collection .cbar i{display:block;height:100%;border-radius:99px;background:var(--acc)}
+#collection .ctools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;max-width:1500px;margin:14px auto 0;padding:0 22px}
+#collection .ctools select,#collection .cfilters select,#collection .cfilters input{font:700 15px Nunito,sans-serif;color:var(--ink);background:#fff;border:0;border-radius:99px;padding:8px 14px;box-shadow:inset 0 0 0 2px #eadff7}
+#collection .ctools select{font:800 15px 'Baloo 2',Nunito,sans-serif;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
+#collection .cfilters{display:flex;flex-wrap:wrap;gap:8px;max-width:1500px;margin:12px auto 0;padding:0 22px}
+#collection .cfilters input{flex:1 1 220px}
+#collection :is(select,input):focus-visible{outline:3px solid #8e6ccf;outline-offset:2px}
+#collection .cgrid2{max-width:1500px;margin:8px auto 0;padding:0 22px 40px}
+#collection .cset{margin-top:18px}
+#collection .cset>header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:8px 4px;border-bottom:2px dashed #e2d4f3;margin-bottom:12px}
+#collection .csethd{all:unset;cursor:var(--hand);display:inline-flex;align-items:baseline;gap:10px}
+#collection .csethd b{font:800 24px 'Baloo 2',Nunito,sans-serif;color:var(--ink)}
+#collection .csethd span:not(.cchev){font:700 15px Nunito,sans-serif;color:var(--ink2)}
+#collection .cchev{width:10px;height:10px;border-right:3px solid var(--ink2);border-bottom:3px solid var(--ink2);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+#collection .cset.shut .cchev{transform:rotate(-45deg)}
+#collection .csetp{font:800 14px Nunito,sans-serif;color:var(--ink2);margin-left:auto}
+#collection .clink{all:unset;cursor:var(--hand);font:800 14px 'Baloo 2',Nunito,sans-serif;color:#c74f8a;text-decoration:underline;text-underline-offset:3px}
+#collection .ctiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:16px 14px}
+#collection .ctile{display:flex;flex-direction:column;gap:5px;content-visibility:auto;contain-intrinsic-size:132px 250px}
+#collection .cart{all:unset;cursor:var(--hand);position:relative;display:block;border-radius:8px;transition:transform .15s}
+#collection .cart:hover{transform:translateY(-3px)}
+#collection .cimg{display:block;aspect-ratio:5/7;border-radius:8px;overflow:hidden;background:#efe6f8}
+#collection .cimg img{width:100%;height:100%;object-fit:cover;display:block}
+#collection .ctile:not(.have) .cimg img{opacity:.38;filter:grayscale(.75)}
+#collection .ctile.have .cimg{box-shadow:0 4px 12px rgba(59,42,85,.22)}
+#collection .ctile.have.shin .cimg{box-shadow:0 0 0 3px var(--rc),0 0 16px var(--rc)}
+#collection .ccount{position:absolute;top:6px;right:6px;font:800 14px Nunito,sans-serif;color:#fff;background:var(--acc);border-radius:99px;padding:2px 9px;box-shadow:0 2px 0 var(--accd)}
+#collection .cmeta{display:flex;flex-direction:column;min-width:0}
+#collection .cn{font:800 14px/1.2 'Baloo 2',Nunito,sans-serif;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#collection .cr{font:700 12px Nunito,sans-serif;color:var(--ink2);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#collection .cr i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--rc)}
+#collection .cstep{display:grid;grid-template-columns:38px 1fr 38px;align-items:center;background:#fff;border-radius:99px;box-shadow:inset 0 0 0 2px #e2d4f3}
+#collection .cstep button{all:unset;cursor:var(--hand);height:34px;display:grid;place-items:center;font:800 22px/1 Nunito,sans-serif;color:var(--acc);border-radius:99px}
+#collection .cstep button:hover{background:var(--acc2)}
+#collection .cstep button[disabled]{color:#cfc3df;cursor:default;background:none}
+#collection .cstep b{text-align:center;font:800 17px 'Baloo 2',Nunito,sans-serif;color:var(--ink)}
+#collection .ctile.pop .cstep b{animation:cPop .25s ease}
+@keyframes cPop{50%{transform:scale(1.35);color:var(--acc)}}
+#collection .cempty{font:700 16px Nunito,sans-serif;color:var(--ink2);text-align:center;padding:40px 10px}
+#collection .cacct{max-width:680px;margin:10px auto 0;padding:0 22px 40px}
+#collection .card2{background:rgba(255,255,255,.92);border:0;border-radius:22px;padding:16px 20px;margin:0 0 16px;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #fff;color:var(--ink)}
+#collection .card2 h3{margin:0 0 8px;font:800 22px 'Baloo 2',Nunito,sans-serif}
+#collection .card2 p{font:600 15px/1.5 Nunito,sans-serif}
+#collection .card2 .muted{color:var(--ink2)}
+#collection .card2 input[type=email],#collection .card2 input[type=password]{display:block;width:100%;box-sizing:border-box;font:700 15px Nunito,sans-serif;color:var(--ink);background:#fff;border:0;border-radius:14px;padding:10px 14px;box-shadow:inset 0 0 0 2px #eadff7;margin:4px 0 8px}
+#collection .card2 .ck{display:inline-flex;align-items:center;gap:8px;font:800 16px 'Baloo 2',Nunito,sans-serif;color:var(--ink);cursor:var(--hand)}
+#collection .card2 .ck input{width:20px;height:20px;margin:0;accent-color:#e86aa6}
+#collection .card2 summary{font:800 15px 'Baloo 2',Nunito,sans-serif;cursor:var(--hand)}
+#collection .crow,#cardModal .crow{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+#cardModal .cbtn{all:unset;cursor:var(--hand);font:800 16px 'Baloo 2',Nunito,sans-serif;color:#3b2a55;background:#fff;border-radius:99px;padding:8px 18px;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
+#cardModal .cbtn.go{color:#fff;background:linear-gradient(135deg,#ff8fbf,#e86aa6);box-shadow:0 4px 0 #c74f8a}
+#cardModal .cbtn.warn{color:#fff;background:#d4574a;box-shadow:0 4px 0 #a23a30}
+#cardModal .cbtn:focus-visible{outline:3px solid #8e6ccf;outline-offset:3px}
+#cardModal .sheet p{color:#3b2a55;font:600 15px/1.5 Nunito,sans-serif}
+@media (max-width:700px){
+  #collection .chead{padding:10px 12px 4px}#collection .chead h2{font-size:24px}
+  #collection .cmodes,#collection .csum,#collection .ctools,#collection .cfilters,#collection .cgrid2,#collection .cacct{padding-left:12px;padding-right:12px}
+  #collection .cmode{padding:10px 12px}#collection .cmode b{font-size:17px}#collection .cmode small{font-size:12px}
+  #collection .csum>div{padding:8px 12px;flex:1 1 40%}#collection .csum b{font-size:24px}#collection .cbig{flex-basis:100%}
+  #collection .ctiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 10px}
+  #collection .cfilters select{flex:1 1 40%}
+  #collection .ctools{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+  #collection .ctools>*{flex:none}
+  #collection .chead h2{font-size:22px}
+  #collection .cpill .wide{display:none}
+}
+#collection .cpill .narrow{display:none}@media (max-width:700px){#collection .cpill .narrow{display:inline}}
+@media (prefers-reduced-motion:reduce){#collection .ctile.pop .cstep b{animation:none}}
 </style>
 <div id="loading" role="status" aria-live="polite">
   <div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
@@ -1177,8 +1278,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my165bek"></script>
-<script src="assets/loading/ponies.js?v=my165bek"></script>
+<script src="assets/menu/backgrounds.js?v=my16h86m"></script>
+<script src="assets/loading/ponies.js?v=my16h86m"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1226,7 +1327,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
       <button id="hPlay" class="big"><span class="t">Play</span><span class="d">Duel the computer or play online</span></button>
       <button id="hDecks"><span class="t">Decks</span><span class="d">Build and edit your decks</span></button>
       <button id="hPacks"><span class="t">Packs</span><span class="d">Open booster packs</span></button>
-      <button id="hCollection"><span class="t">Collection</span><span class="d">Your cards, real and opened</span></button>
+      <button id="hCollection"><span class="t">Collection</span><span class="d">Your real cards and your pulls</span></button>
       <button id="hSettings"><span class="t">Settings</span><span class="d">Account, sound and backups</span></button>
     </nav>
     <div class="foot"><span class="who" id="hWho">Guest</span>
@@ -1455,7 +1556,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my165bek"></script>
+<script type="module" src="js/main.js?v=my16h86m"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
