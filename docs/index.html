@@ -807,7 +807,7 @@ body[data-screen=loading] #top{display:none}
 #info ul{padding-left:18px;margin:6px 0}
 #info p{margin:6px 0}
 @media (orientation:landscape){#info{left:10px;right:auto;top:48px}}
-#picker,#menu,#over,#choice{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#0a0318cc;padding:12px;touch-action:pan-y}
+#picker,#pile,#menu,#over,#choice{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#0a0318cc;padding:12px;touch-action:pan-y}
 .sheet{background:linear-gradient(rgba(58,44,122,.35),rgba(25,19,56,0) 120px),var(--panel);border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:18px;padding:18px;max-width:min(960px,96vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px #000c}
 .sheet h2{margin:0 0 12px;font-size:22px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
@@ -1140,6 +1140,7 @@ body[data-screen=game] button.go{background:linear-gradient(#ff9fc6,#f472a8)!imp
 body[data-screen=game] #bar button:active,body[data-screen=game] .sheet button:not(.pc):active,body[data-screen=game] #pop button:active{transform:translateY(3px)}
 body[data-screen=game] #bar button:focus-visible,body[data-screen=game] .sheet button:focus-visible,body[data-screen=game] #pop button:focus-visible{outline:3px solid #7653bd;outline-offset:4px}
 body[data-screen=game] #picker,body[data-screen=game] #choice,body[data-screen=game] #over{background:rgba(59,42,85,.35);backdrop-filter:blur(3px)}
+body[data-screen=game] #pile,body[data-screen=game] #choice,body[data-screen=game] #over{background:rgba(59,42,85,.35);backdrop-filter:blur(3px)}
 body[data-screen=game] .opt{background:#fff;border:0;box-shadow:0 0 0 2px #eadff5}
 body[data-screen=game] .opt:has(input:checked){box-shadow:0 0 0 3px #f5c94a;background:#fffbea}
 body[data-screen=game] .pc.on{border-color:#f5c94a;box-shadow:0 0 0 3px #fff,0 0 16px rgba(245,201,74,.8)}
@@ -1178,9 +1179,13 @@ body[data-screen=game] #info .inav button:focus-visible, #info.modal .inav butto
 @media (max-width:760px){body[data-screen=game] #info .ibox{flex-direction:column;align-items:center}body[data-screen=game] #info .iart,body[data-screen=game] #info .ibox.wide .iart{width:min(320px,80vw)}body[data-screen=game] #info .itext{padding-right:0}}
 /* dialogs with cards (opening hand and choices): bigger cards */
 body[data-screen=game] #picker .sheet{width:min(1160px,96vw);max-width:none;box-sizing:border-box;padding:24px 28px}
+body[data-screen=game] #pile .sheet{width:min(1160px,96vw);max-width:none;box-sizing:border-box;padding:24px 28px}
 body[data-screen=game] #picker .cards{grid-template-columns:repeat(auto-fit,minmax(150px,190px));justify-content:center;gap:16px}
+body[data-screen=game] #pile .cards{grid-template-columns:repeat(auto-fit,minmax(150px,190px));justify-content:center;gap:16px}
 body[data-screen=game] #picker .pc img.wide{aspect-ratio:auto}
+body[data-screen=game] #pile .pc img.wide{aspect-ratio:auto}
 body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
+body[data-screen=game] #pile .row{justify-content:center;margin-top:18px}
 
 /* ---------- collection (cream) ---------- */
 #collection{background:#f3ecfb url("assets/menu/meadow.webp") center/cover fixed;color:#3b2a55;font-family:Nunito,system-ui,sans-serif;overflow-y:auto;display:block;--ink:#3b2a55;--ink2:#6a5a86;--acc:#e86aa6;--acc2:#ffd6ea;--accd:#c74f8a}
@@ -1386,6 +1391,13 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 .ownsum{font-size:13px;font-weight:700;color:#2a8a68}.ownsum.miss{color:#b5507a}.ownsum button{margin-left:6px;font:800 12px Nunito,sans-serif;border:0;border-radius:99px;padding:3px 10px;background:#f07aa5;color:#fff;cursor:pointer}
 #deckList .dc.miss img{opacity:.28;filter:grayscale(.7)}#deckList .dc{position:relative}#deckList .dc .nown{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);white-space:nowrap;font:800 10px/1.5 Nunito,sans-serif;color:#fff;background:#b5507a;border-radius:99px;padding:0 6px;pointer-events:none}#deckList .dc .nown.part{background:#d68a2a}
 .pxopts .pxmiss{margin-top:4px;padding-top:8px;border-top:1px dashed #e2d6f2}.pxopts small{display:block;font-weight:600;color:#8a7aa8;margin-top:2px}
+#pile{z-index:9}#pile h2 small{font:700 14px Nunito,sans-serif;color:#8a7aa8;margin-left:8px}#pile .cards{display:grid;max-height:60vh;overflow:auto;padding:4px}#pile .pc{all:unset;cursor:pointer;border-radius:10px;overflow:hidden;box-shadow:0 4px 12px rgba(59,42,85,.25);transition:transform .15s}#pile .pc:hover,#pile .pc:focus-visible{transform:translateY(-4px)}#pile .pc img{display:block;width:100%}
+
+body[data-screen=game] #choice .tksheet{width:min(760px,96vw)!important;text-align:center}body[data-screen=game] #choice .tkrow{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;margin:10px 0 6px}
+body[data-screen=game] #choice .tkopt{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;width:clamp(120px,22vw,190px);padding:10px;border-radius:16px;background:#fff;box-shadow:0 0 0 3px #eadcf8,0 8px 20px rgba(59,42,85,.18);transition:transform .15s,box-shadow .15s}
+body[data-screen=game] #choice .tkopt img{width:100%;border-radius:10px;display:block}body[data-screen=game] #choice .tkopt b{font:800 14px Nunito,sans-serif;color:#3b2a55}body[data-screen=game] #choice .tkopt small{font:700 12px Nunito,sans-serif;color:#8a7aa8}
+body[data-screen=game] #choice .tkopt:hover,body[data-screen=game] #choice .tkopt:focus-visible{transform:translateY(-5px);box-shadow:0 0 0 3px #f07aa5,0 12px 26px rgba(59,42,85,.25)}body[data-screen=game] #choice .tkopt[aria-pressed=true]{box-shadow:0 0 0 4px #2aa37b,0 12px 26px rgba(42,163,123,.35);transform:translateY(-5px)}
+body[data-screen=game] #choice .tksheet .row{justify-content:center;margin-top:14px}
 .pxopts{display:grid;gap:8px;margin:6px 0 12px}.pxopts label{display:flex;gap:10px;align-items:center;font-weight:700}.pxbar{height:8px;border-radius:99px;background:#eee4fb;overflow:hidden;margin:8px 0}.pxbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f07aa5,#8e6ccf);transition:width .2s}
 .prsteps{margin:4px 0 10px 1.2em;padding:0;line-height:1.5;font-size:14px}.prsteps a{color:#7653bd;font-weight:800}
 #info .cvkw{font-weight:800;color:#7653bd;background:#f1e8fc;border-radius:6px;padding:0 5px}
@@ -1428,9 +1440,13 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   body[data-screen=game] .plate{font-size:12px;padding:3px 10px;border-radius:12px}
   body[data-screen=game] .plate b{font-size:14px}
   body[data-screen=game] #picker .sheet{padding:14px 14px 16px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+  body[data-screen=game] #pile .sheet{padding:14px 14px 16px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
   body[data-screen=game] #picker h2{font-size:20px;margin:0 0 10px}
+  body[data-screen=game] #pile h2{font-size:20px;margin:0 0 10px}
   body[data-screen=game] #picker .cards{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;overflow:auto;min-height:0}
+  body[data-screen=game] #pile .cards{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;overflow:auto;min-height:0}
   body[data-screen=game] #picker .row{margin-top:12px;flex:none}
+  body[data-screen=game] #pile .row{margin-top:12px;flex:none}
   body[data-screen=game] #bar b{font-size:15px}
   body[data-screen=game] #bar>.muted{font-size:12px;line-height:1.25}
   body[data-screen=game] #bar button{min-height:36px;padding:0 14px;font-size:15px}
@@ -1592,8 +1608,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my1wy2p3"></script>
-<script src="assets/loading/ponies.js?v=my1wy2p3"></script>
+<script src="assets/menu/backgrounds.js?v=my1y4s7w"></script>
+<script src="assets/loading/ponies.js?v=my1y4s7w"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1787,6 +1803,7 @@ body[data-screen=logger] #music{display:none}
 <aside id="info" hidden></aside>
 <div id="logwrap"><ul id="log"></ul></div>
 <div id="picker" hidden></div>
+<div id="pile" hidden></div>
 <div id="toast" hidden></div>
 <div id="over" hidden></div>
 <div id="choice" hidden></div>
@@ -1876,7 +1893,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my1wy2p3"></script>
+<script type="module" src="js/main.js?v=my1y4s7w"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

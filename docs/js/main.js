@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my1wy2p3';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1wy2p3';
-import { menuBackdrop } from './ui/glass.js?v=my1wy2p3';
-import * as Journey from './journey.js?v=my1wy2p3';
-import * as Challenge from './challenge.js?v=my1wy2p3';
-import { Sparkles } from './ui/sparkles.js?v=my1wy2p3';
-import { HomeScene } from './ui/scene.js?v=my1wy2p3';
-import { Matchmaker } from './matchmaking.js?v=my1wy2p3';
-import { Game } from './engine/engine.js?v=my1wy2p3';
-import { RULESETS } from './engine/rules.js?v=my1wy2p3';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my1wy2p3';
-import { chooseActionExpert } from './engine/search.js?v=my1wy2p3';
-import { randomSeed } from './engine/rng.js?v=my1wy2p3';
-import { Board } from './ui/board.js?v=my1wy2p3';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my1wy2p3';
-import { fixCard } from './engine/overrides.js?v=my1wy2p3';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1wy2p3';
-import * as Chat from './ui/chat.js?v=my1wy2p3';
-import { Logger } from './ui/logger.js?v=my1wy2p3';
-import { maybeAskSignIn } from './ui/signin.js?v=my1wy2p3';
-import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1wy2p3';
-import { PackScreen } from './ui/packopen.js?v=my1wy2p3';
-import { wait, anim } from './ui/fx.js?v=my1wy2p3';
-import * as Decks from './decks.js?v=my1wy2p3';
-import * as Net from './net.js?v=my1wy2p3';
-import * as Store from './store.js?v=my1wy2p3';
-import * as Account from './account.js?v=my1wy2p3';
-import { CollectionScreen } from './ui/collection.js?v=my1wy2p3';
-import { initMusic } from './ui/music.js?v=my1wy2p3';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1wy2p3';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1wy2p3';
+import { CONFIG } from './config.js?v=my1y4s7w';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1y4s7w';
+import { menuBackdrop } from './ui/glass.js?v=my1y4s7w';
+import * as Journey from './journey.js?v=my1y4s7w';
+import * as Challenge from './challenge.js?v=my1y4s7w';
+import { Sparkles } from './ui/sparkles.js?v=my1y4s7w';
+import { HomeScene } from './ui/scene.js?v=my1y4s7w';
+import { Matchmaker } from './matchmaking.js?v=my1y4s7w';
+import { Game } from './engine/engine.js?v=my1y4s7w';
+import { RULESETS } from './engine/rules.js?v=my1y4s7w';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my1y4s7w';
+import { chooseActionExpert } from './engine/search.js?v=my1y4s7w';
+import { randomSeed } from './engine/rng.js?v=my1y4s7w';
+import { Board } from './ui/board.js?v=my1y4s7w';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my1y4s7w';
+import { fixCard } from './engine/overrides.js?v=my1y4s7w';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1y4s7w';
+import * as Chat from './ui/chat.js?v=my1y4s7w';
+import { Logger } from './ui/logger.js?v=my1y4s7w';
+import { maybeAskSignIn } from './ui/signin.js?v=my1y4s7w';
+import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1y4s7w';
+import { PackScreen } from './ui/packopen.js?v=my1y4s7w';
+import { wait, anim } from './ui/fx.js?v=my1y4s7w';
+import * as Decks from './decks.js?v=my1y4s7w';
+import * as Net from './net.js?v=my1y4s7w';
+import * as Store from './store.js?v=my1y4s7w';
+import * as Account from './account.js?v=my1y4s7w';
+import { CollectionScreen } from './ui/collection.js?v=my1y4s7w';
+import { initMusic } from './ui/music.js?v=my1y4s7w';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1y4s7w';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1y4s7w';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -100,6 +100,7 @@ async function boot() {
   $('stage').appendChild(app.canvas);
   board = new Board(app, {
     onCard: iid => onCard(iid), onSlot: (o, l) => onSlot(o, l), onDrop: (iid, l) => onDrop(iid, l),
+    onPile: owner => openPile(owner),
     onHover: () => {}, onBackground: () => { closePop(); if (board.handSel) board.selectHand(null); hideInfo(); },
     canDrag: iid => pending && (pending.kind === 'main' || pending.kind === 'leap') && game.C(iid).owner === ME && game.zoneOf(iid) === 'hand',
     bottomInset: () => 0,
@@ -524,7 +525,7 @@ async function run() {
 
 function askHuman(pr) {
   return new Promise(res => {
-    pending = pr; pending.resolve = a => { pending = null; picks.clear(); board.setHighlights([]); closePop(); closePicker(); $('choice').hidden = true; setBar(''); res(a); };
+    pending = pr; pending.resolve = a => { pending = null; picks.clear(); board.pinTray(null); board.setHighlights([]); closePop(); closePicker(); $('choice').hidden = true; setBar(''); res(a); };
     if (pr.kind !== 'boost' && (boost.locked || board.staged.size)) { boost.locked = false; boost.queue = []; const st = [...board.staged]; board.staged.clear(); st.forEach(x => board.place(x, 200)); }
     renderPrompt(pr);
   });
@@ -566,6 +567,8 @@ function renderPrompt(pr) {
     const onBoard = pr.options.every(o => ['adventure', 'scenes', 'item', 'plan'].includes(game.zoneOf(o.iid)));
     if (onBoard && !pr.revealed) {
       board.setHighlights(new Map(pr.options.map(o => [o.iid, 0xff9ad5])));
+      const sc = pr.options.filter(o => game.zoneOf(o.iid) === 'scenes');   // choosing scenes: lay them out big so you can read them
+      if (sc.length && sc.length === pr.options.length) board.pinTray(game.C(sc[0].iid).owner === ME ? 'me' : 'opp');
       updateTargetBar(pr);
     } else {
       openPicker(pr.title, pr.revealed || pr.options.map(o => o.iid), { multi: true, pr });
@@ -573,7 +576,8 @@ function renderPrompt(pr) {
     }
     return;
   }
-  if (pr.kind === 'presents') { renderMultiBar(pr); return; }
+  if (pr.kind === 'presents') { openTokenPicker(pr, true); return; }
+  if (pr.options.some(o => o.token)) { openTokenPicker(pr, false); return; }
   if (pr.options.some(o => o.text) && !pr.show) { openChoice(pr); return; }
   if (pr.show) { openPicker(pr.title, [].concat(pr.show), { readOnly: true, buttons: pr.options.map(o => btn(o.label, o.key, 'go')).join('') }); setBar(`<b>${esc(pr.title)}</b>`); return; }
   // action, lane and anything else: plain buttons
@@ -587,6 +591,28 @@ function renderMultiBar(pr) {
   pending.multiBar = { chosen, draw };
 }
 
+// Choices between Treat / Present tokens: the token cards themselves, big in the middle of the screen.
+// One pick answers straight away; "presents" (open any of them) toggles cards and confirms.
+function tokenCardId(kind) { if (kind === 'treat' || kind === 'Treat') return 'TK01'; for (const [id, d] of db) if (d.type === 'token' && d.name === `${kind}'s Present`) return id; return null; }
+function openTokenPicker(pr, multi) {
+  const el = $('choice'), chosen = new Set();
+  const card = o => { const id = tokenCardId(o.token || o.kind), d = id && db.get(id); const src = d ? (CONFIG.useCardImages && d.img ? d.img : faceCanvas(d).toDataURL()) : '';
+    return `<button class="tkopt" data-key="${esc(o.key)}" aria-pressed="false">${src ? `<img alt="" data-fid="${esc(id)}" src="${esc(src)}">` : ''}<b>${esc(o.kind ? `${o.kind}'s Present` : o.label)}</b>${o.iid != null && multi ? `<small>on ${esc(game.name(o.iid))}</small>` : ''}</button>`; };
+  const tok = pr.options.filter(o => o.token || o.kind), plain = pr.options.filter(o => !(o.token || o.kind));
+  el.innerHTML = `<div class="sheet tksheet"><h2>${esc(pr.title)}</h2>${pr.src != null ? `<p class="muted">${esc(game.name(pr.src))}</p>` : ''}<div class="tkrow">${tok.map(card).join('')}</div>
+    <div class="row">${plain.map(o => btn(o.label, o.key, '')).join('')}${multi ? `<button class="go" data-done="1">${'Skip'}</button>` : ''}</div></div>`;
+  el.hidden = false;
+  for (const im of el.querySelectorAll('img[data-fid]')) im.onerror = () => { im.onerror = null; im.src = faceCanvas(db.get(im.dataset.fid)).toDataURL(); };
+  const done = el.querySelector('[data-done]');
+  el.onclick = e => {
+    if (!pending) return;
+    if (e.target.closest('[data-done]')) { el.hidden = true; answer({ keys: [...chosen] }); return; }
+    const b = e.target.closest('[data-key]'); if (!b) return;
+    if (!multi || !b.classList.contains('tkopt')) { el.hidden = true; answer({ key: b.dataset.key }); return; }
+    const k = b.dataset.key; chosen.has(k) ? chosen.delete(k) : chosen.add(k); b.setAttribute('aria-pressed', chosen.has(k));
+    done.textContent = chosen.size ? `Open ${chosen.size}` : 'Skip';
+  };
+}
 function openChoice(pr) {
   const el = $('choice');
   el.innerHTML = `<div class="sheet small"><h2>${esc(pr.title)}</h2>${pr.options.map(o => `<button class="opt2 go" data-key="${esc(o.key)}">${esc(o.label)}${o.text ? `<small>${esc(o.text)}</small>` : ''}</button>`).join('')}</div>`;
@@ -616,6 +642,8 @@ $('bar').addEventListener('click', e => {
 // popup asks what to do; otherwise its details open straight away.
 function onCard(iid) {
   closePop();
+  const inPile = game && game.zoneOf(iid) === 'retired';
+  if (inPile && !(pending && pending.options && pending.options.some(o => o.iid === iid))) { openPile(game.C(iid).owner); return; }
   if (!pending) { showInfo(iid); return; }
   const pr = pending;
   if (pr.kind === 'main' || pr.kind === 'leap') {
@@ -720,6 +748,23 @@ function openPicker(title, iids, { readOnly = false, multi = false, pr = null, b
   };
   update();
 }
+// A retirement area, newest card first. Any card opens its details; this window stays open behind them.
+function openPile(owner) {
+  if (!game) return;
+  const P = game.P(owner), ids = P.retired.slice().reverse(), el = $('pile');
+  el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Retirement area"><h2>${owner === ME ? 'Your' : `${esc(P.name)}'s`} retirement area <small>${ids.length} card${ids.length === 1 ? '' : 's'}</small></h2>
+    ${ids.length ? `<div class="cards">${ids.map(x => `<button class="pc" data-iid="${x}"><img alt="${esc(game.name(x))}" data-fid="${esc(game.D(x).id)}" src="${cardImg(x)}"></button>`).join('')}</div>` : '<p class="muted">Nothing here yet.</p>'}
+    <div class="row"><button class="alt" data-a="other">${owner === ME ? "Rival's" : 'Your'} retirement area</button><button class="go" data-a="close">Close</button></div></div>`;
+  el.hidden = false;
+  for (const im of el.querySelectorAll('img[data-fid]')) im.onerror = () => { im.onerror = null; im.src = faceCanvas(db.get(im.dataset.fid)).toDataURL(); };
+  el.onclick = e => {
+    const b = e.target.closest('button');
+    if (e.target === el || (b && b.dataset.a === 'close')) { el.hidden = true; return; }
+    if (b && b.dataset.a === 'other') { openPile(owner === ME ? AI : ME); return; }
+    if (b && b.dataset.iid) showInfo(b.dataset.iid);
+  };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pile').hidden && $('info').hidden) $('pile').hidden = true; });
 function closePicker() { $('picker').hidden = true; $('picker').innerHTML = ''; }
 
 /* ---------- card details: a window in the middle, card big on the left, text on the right ---------- */
@@ -727,19 +772,20 @@ let infoPinned = false, infoIid = null;
 function showInfo(iid, hover = false) {
   if (hover || !game) return;
   const c = game.C(iid), d = game.D(iid), zone = game.zoneOf(iid);
-  const hidden = (c.owner !== ME && zone === 'hand') || zone === 'plan' || zone === 'main' || zone === 'sceneDeck';
+  const hidden = (c.owner !== ME && zone === 'hand') || zone === 'plan' || zone === 'main' || zone === 'sceneDeck' || (zone === 'scenes' && !c.faceUp && c.owner !== ME);
   const el = $('info'); infoIid = iid;
   let body;
   if (hidden) body = `<div class="ibox"><div class="itext"><h3>Face-down card</h3><p class="muted">You can't look at this card.</p></div><button class="alt close" aria-label="Close">Close</button></div>`;
   else {
     const toks = [c.treat ? 'Treat' : '', ...(c.presents || []).map(k => `${k}'s Present`)].filter(Boolean).join(', ');
+    const sceneNote = zone === 'scenes' ? `<p class="live"><b>${c.faceUp ? (c.tapped ? 'Face-up · tapped' : 'Face-up · untapped') : 'Face-down: only you can see this card'}</b>${c.faceUp && d.boost && c.noBoostTurn !== game.s.turn ? ' · can Inspo Boost' : ''}</p>` : '';
     const live = zone === 'adventure' ? `<p class="live"><b>Inspiration now: ${game.insp(iid)}</b> (printed ${d.insp ?? 0})${c.tapped ? ' · tapped' : ''}${c.mods.some(m => m.protect) ? ' · protected' : ''}${toks ? ' · ' + esc(toks) : ''}${c.item ? ' · adorned with ' + esc(game.name(c.item)) : ''}</p>` : '';
     const abil = bodyText({ ...d, text: null, story: null, boost: null, explore: null }).split('\n').filter(Boolean).map(t => `<li>${richText(t)}</li>`).join('');
     // a story card: arrows to step through that player's story
     const P = game.P(c.owner), si = P.story.indexOf(iid);
     const nav = si >= 0 ? `<div class="inav"><button class="alt" data-nav="${si - 1}" ${si === 0 ? 'disabled' : ''} aria-label="Previous story card">‹</button><span>Story · stage ${['I', 'II', 'III', 'IV'][si] || si + 1} of ${P.story.length}${P.stage === si ? ' · here now' : ''}</span><button class="alt" data-nav="${si + 1}" ${si >= P.story.length - 1 ? 'disabled' : ''} aria-label="Next story card">›</button></div>` : '';
     body = `<div class="ibox${d.type === 'story' ? ' wide' : ''}"><div class="iart"><img alt="${esc(d.name)}" data-fid="${esc(d.id)}" src="${cardImg(iid)}"></div>
-      <div class="itext"><h3>${esc(d.title || d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>${live}
+      <div class="itext"><h3>${esc(d.title || d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>${live}${sceneNote}
       ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${richText(d.text)}</p>` : ''}${d.story ? `<p>${richText(d.story)}</p>` : ''}${d.boost ? `<p>${richText('Inspo Boost: ' + d.boost)}</p>` : ''}${d.explore ? `<p>${richText('Explore: ' + d.explore)}</p>` : ''}${nav}</div>
       <button class="alt close" aria-label="Close">Close</button></div>`;
   }
@@ -1019,11 +1065,12 @@ new MutationObserver(mPhase).observe($('top'), { subtree: true, childList: true,
 function openGameMenu() {
   const items = [['chatBtn', 'Chat with your rival'], ['logBtn', 'Show the game log'], ['oppMatBtn', null], ['speedBtn', null], ['soundBtn', null], ['concedeBtn', 'Concede'], ['menuBtn', 'Leave the game']]
     .filter(([id]) => !$(id).hidden && (id !== 'chatBtn' || document.body.classList.contains('chat-on'))).map(([id, label]) => `<button class="${id === 'menuBtn' ? 'warn' : ''}" data-proxy="${id}">${esc(label || $(id).textContent)}</button>`).join('');
-  $('gmenu').innerHTML = `<div class="gmsheet" role="dialog" aria-modal="true" aria-labelledby="gmTitle"><h2 id="gmTitle">Game menu</h2><p class="gmsub">${esc($('rulesTag').textContent)}</p>${items}<button class="go" data-proxy="close">Back to the game</button></div>`;
+  $('gmenu').innerHTML = `<div class="gmsheet" role="dialog" aria-modal="true" aria-labelledby="gmTitle"><h2 id="gmTitle">Game menu</h2><p class="gmsub">${esc($('rulesTag').textContent)}</p>${game ? `<button data-pilev="${ME}">Your retirement area (${game.P(ME).retired.length})</button><button data-pilev="${AI}">Rival's retirement area (${game.P(AI).retired.length})</button>` : ''}${items}<button class="go" data-proxy="close">Back to the game</button></div>`;
   $('gmenu').hidden = false; $('gmenu').querySelector('.go').focus();
 }
 $('mMenuBtn').onclick = openGameMenu;
 $('gmenu').onclick = e => {
+  const pv = e.target.closest('[data-pilev]'); if (pv) { $('gmenu').hidden = true; openPile(+pv.dataset.pilev); return; }
   const b = e.target.closest('[data-proxy]');
   if (e.target === $('gmenu') || (b && b.dataset.proxy === 'close')) { $('gmenu').hidden = true; $('mMenuBtn').focus(); return; }
   if (!b) return;

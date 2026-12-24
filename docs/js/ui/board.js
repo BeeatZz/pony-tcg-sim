@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my1wy2p3';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my1wy2p3';
-import { loadMat } from './mats.js?v=my1wy2p3';
-import { sfx } from './sfx.js?v=my1wy2p3';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my1y4s7w';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my1y4s7w';
+import { loadMat } from './mats.js?v=my1y4s7w';
+import { sfx } from './sfx.js?v=my1y4s7w';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -148,10 +148,11 @@ export class Board {
   trayRect(sd) {
     const P = this.g.P(sd === 'me' ? this.me : 1 - this.me), n = Math.max(1, P.scenes.length), cw = this.cw, ch = this.ch, L = this.L;
     const s = 0.6, tw = cw * s, th = ch * s, gap = cw * 0.07, pad = cw * 0.12, head = cw * 0.26;
-    const cols = Math.min(6, n), rows = Math.ceil(n / cols), w = cols * tw + (cols - 1) * gap + pad * 2, h = head + rows * th + (rows - 1) * gap + pad * 2;
-    const r = Math.min(this.W - 14, L.sceneStack.right + cw * 0.3), l = r - w, ss = L.sceneS[sd];
-    const t = sd === 'me' ? L.sceneY.me - ch * ss / 2 - 16 - h : L.sceneY.opp + ch * ss / 2 + 16;
-    return { l, t, w, h, s, head, pos: i => ({ x: l + pad + tw / 2 + (i % cols) * (tw + gap), y: t + head + pad + th / 2 + Math.floor(i / cols) * (th + gap) }) };
+    const cols = Math.min(6, n), rows = Math.ceil(n / cols), w = Math.max(cw * 3.4, cols * tw + (cols - 1) * gap + pad * 2), h = head + rows * th + (rows - 1) * gap + pad * 2;
+    let r = Math.min(this.W - 14, L.sceneStack.right + cw * 0.3), l = r - w, ss = L.sceneS[sd];
+    let t = sd === 'me' ? L.sceneY.me - ch * ss / 2 - 16 - h : L.sceneY.opp + ch * ss / 2 + 16;
+    if (this.pinScenes) { l = Math.max(8, (this.W - w) / 2); t = Math.max(8, Math.min(this.UH - h - 8, L.slotY[sd] - h / 2)); }   // choosing: centred over that side's lanes, clear of the side panel
+    return { l, t, w, h, s, head, pos: i => ({ x: l + (w - (cols * tw + (cols - 1) * gap)) / 2 + tw / 2 + (i % cols) * (tw + gap), y: t + head + pad + th / 2 + Math.floor(i / cols) * (th + gap) }) };
   }
   openTray(sd) {
     if (this.tray === sd) return;
@@ -159,16 +160,22 @@ export class Board {
     const R = this.trayRect(sd), P = this.g.P(sd === 'me' ? this.me : 1 - this.me);
     this.trayG.clear().roundRect(R.l, R.t, R.w, R.h, this.cw * 0.14).fill({ color: 0xfffaf2, alpha: 0.98 }).stroke({ width: 4, color: 0xffffff });
     this.trayC.children.slice(1).forEach(c => c.destroy());
-    const t = this.text(`${sd === 'me' ? 'Your' : "Rival's"} scenes · ${P.scenes.length}`, this.cw * 0.12, 0x3b2a55, '800', 0xfffaf2); t.anchor.set(0, 0.5); t.x = R.l + this.cw * 0.12; t.y = R.t + R.head * 0.62; this.trayC.addChild(t);
+    const ready = P.scenes.filter(x => !this.g.C(x).tapped).length, boost = P.scenes.filter(x => { const c = this.g.C(x); return c.faceUp && this.g.D(x).boost && c.noBoostTurn !== this.g.s.turn; }).length;
+    const t = this.text(`${sd === 'me' ? 'Your' : "Rival's"} scenes · ${ready} of ${P.scenes.length} untapped · ${boost} can boost`, this.cw * 0.12, 0x3b2a55, '800', 0xfffaf2); t.anchor.set(0, 0.5); t.x = R.l + this.cw * 0.12; t.y = R.t + R.head * 0.62; this.trayC.addChild(t);
     this.trayC.visible = true;
     for (const iid of P.scenes) this.place(iid, 160);
+  }
+  // keep one side's scenes laid out big while you choose among them (null lets the tray close again)
+  pinTray(sd) {
+    this.pinScenes = !!sd;
+    if (sd && !this.portrait) { this.tray = null; this.openTray(sd); } else if (!sd) this.closeTray();
   }
   closeTray(instant) {
     if (!this.tray) return; const sd = this.tray; this.tray = null; this.trayC.visible = false;
     if (this.g) for (const iid of this.g.P(sd === 'me' ? this.me : 1 - this.me).scenes) this.place(iid, instant ? 0 : 160);
   }
   trayCheck(p) {
-    if (!this.tray || !this.g) return;
+    if (!this.tray || !this.g || this.pinScenes) return;
     const R = this.trayRect(this.tray), S = this.L.sceneStack, ss = this.L.sceneS[this.tray], y = this.L.sceneY[this.tray];
     const inTray = p.x >= R.l - 10 && p.x <= R.l + R.w + 10 && p.y >= R.t - 10 && p.y <= R.t + R.h + 10;
     const inStack = p.x >= S.right - S.width - 10 && p.x <= S.right + 10 && Math.abs(p.y - y) <= this.ch * ss / 2 + 20;
@@ -222,9 +229,19 @@ export class Board {
       // piles
       for (const [kind, label] of [['main', 'Deck'], ['scene', 'Scenes'], ['retired', 'Retired']]) {
         const px = L.pileX[kind], py = L.pileY[sd]; zone(px, py, cw * L.pileS + 6, ch * L.pileS + 6, 7);
-        if (!this.portrait && cw >= 80) lab(label, cw * 0.085, px, py + dir * (ch * L.pileS / 2 + cw * 0.1), 0.85);
+        const t = !this.portrait && cw >= 80 ? lab(label, cw * 0.085, px, py + dir * (ch * L.pileS / 2 + cw * 0.1), 0.85) : null;
+        if (kind === 'retired') {   // the whole spot opens the retirement area, even when it's empty
+          (this.retLabel ||= {})[sd] = t;
+          const owner = sd === 'me' ? this.me : 1 - this.me, hw = cw * L.pileS + 10, hh = ch * L.pileS + 10;
+          const hit = new PIXI.Graphics().rect(px - hw / 2, py - hh / 2, hw, hh).fill({ color: 0xffffff, alpha: 0.001 }); hit.eventMode = 'static'; hit.cursor = 'pointer'; hit.zIndex = 1;
+          hit.on('pointertap', () => this.h.onPile?.(owner)); this.root.addChild(hit); this.slotHits.push(hit);
+        }
       }
       if (!this.portrait) { const S = L.sceneStack, ss = L.sceneS[sd]; zone(S.right - S.width / 2, L.sceneY[sd], S.width + 8, ch * ss + 8, 8); this.sceneLabel = this.sceneLabel || {}; this.sceneLabel[sd] = lab('Scenes', cw * 0.11, S.right - S.width / 2, L.sceneY[sd] + dir * (ch * ss / 2 + cw * 0.12), 0.85); }
+      else {   // upright phones: the counts sit just under each scene row
+        const ss = typeof L.sceneS === 'number' ? L.sceneS : L.small * 0.62, t = lab('', Math.max(11, cw * 0.11), sd === 'me' ? 6 : this.W - 6, L.sceneY[sd] + ch * ss / 2 + Math.max(9, cw * 0.1), 0.9);
+        t.anchor.set(sd === 'me' ? 0 : 1, 0.5); (this.sceneLabel ||= {})[sd] = t;
+      }
     }
     // lane names along the line between the mats
     if (!this.portrait) for (let k = 0; k < 3; k++) lab(`Lane ${this.laneOfCol(k) + 1}`, cw * 0.12, L.slotX(k), mid, 1);
@@ -259,7 +276,7 @@ export class Board {
         p.children.forEach((s, i) => { if (s === p.count) return; s.scale.set(k); s.x = -i * 1.2; s.y = -i * 1.6; s.visible = arr.length > i * 10; });
         p.count.text = String(arr.length); p.count.style.fontSize = Math.round(this.cw * 0.2); p.count.y = 0;
       }
-      if (this.sceneLabel && this.sceneLabel[sd]) this.sceneLabel[sd].text = P.scenes.length ? `Scenes · ${P.scenes.length}` : 'Scenes';
+      if (this.sceneLabel && this.sceneLabel[sd]) { const ready = P.scenes.filter(x => !g.C(x).tapped).length, boost = P.scenes.filter(x => { const c = g.C(x); return c.faceUp && g.D(x).boost && c.noBoostTurn !== g.s.turn; }).length; this.sceneLabel[sd].text = P.scenes.length ? `${ready}/${P.scenes.length} untapped · ${boost} boost` : 'Scenes'; this.sceneLabel[sd].style.fontSize = this.portrait ? Math.max(11, Math.round(this.cw * 0.11)) : Math.round(this.cw * (P.scenes.length ? 0.085 : 0.11)); }
     }
   }
 
@@ -298,6 +315,8 @@ export class Board {
     s.back = new PIXI.Sprite(this.g.D(iid).type === 'scene' ? this.T.sceneBack : this.T.back); s.back.anchor.set(0.5);
     s.front = new PIXI.Sprite(this.texFor(iid)); s.front.anchor.set(0.5); s.front.width = CW; s.front.height = CH;
     s.inner.addChild(s.back, s.front);
+    s.toks = new PIXI.Container(); s.inner.addChild(s.toks); s.tokKey = '';   // Treat / Present token cards resting on the card
+    s.tag = new PIXI.Container(); s.tagBg = new PIXI.Graphics(); s.tagT = this.text('', 40, 0xffffff, '800'); s.tag.addChild(s.tagBg, s.tagT); s.tag.y = CH / 2 - 44; s.tag.visible = false; s.inner.addChild(s.tag);   // scene state: Ready, Tapped, Boost, Face-down
     s.badge = new PIXI.Container(); s.badgeBg = new PIXI.Sprite(this.T.star); s.badgeBg.anchor.set(0.5); s.badgeBg.scale.set(1.05); s.badgeT = this.text('', 36, 0x2a1250, '800'); s.badgeT.style.stroke = { color: 0xfff4c2, width: 5 }; s.badgeT.y = 3;
     s.badgeT.style.fontSize = 50; s.badgeBg.scale.set(1.45); s.badge.addChild(s.badgeBg, s.badgeT); s.badge.x = CW / 2 - 50; s.badge.y = CH / 2 - 50; s.badge.visible = false; s.inner.addChild(s.badge);
     s.cost = new PIXI.Container(); s.costBg = new PIXI.Graphics().circle(0, 0, 42).fill({ color: 0xf07aa5 }).stroke({ width: 7, color: 0xffffff }); s.costT = this.text('', 52, 0xffffff, '800', 0xa8355f); s.costT.y = 2;
@@ -318,10 +337,44 @@ export class Board {
     return s;
   }
 
-  setFace(s, up) { if (s.faceUp === up) return; s.faceUp = up; s.front.visible = up; s.back.visible = !up; }
+  // A face-down card normally shows its back; your own face-down scenes show their front, dimmed, so you know what they are
+  setFace(s, up) {
+    const peek = !up && this.peekable(s.iid);
+    if (s.faceUp === up && s.peek === peek) return; s.faceUp = up; s.peek = peek;
+    s.front.visible = up || peek; s.back.visible = !up && !peek; s.front.alpha = peek ? 0.55 : 1; s.front.tint = peek ? 0x9aa6ff : 0xffffff;
+  }
+  peekable(iid) { const g = this.g; if (!g || iid == null || !g.C(iid)) return false; const c = g.C(iid); return c.owner === this.me && g.zoneOf(iid) === 'scenes' && !c.faceUp; }
+  tokenTex(id) {
+    this.tokTex = this.tokTex || new Map(); if (this.tokTex.has(id)) return this.tokTex.get(id);
+    const d = this.g.db.get(id); if (!d) return null;
+    const t = { tex: PIXI.Texture.from(faceCanvas(d)) }; this.tokTex.set(id, t);
+    loadArt(d, img => { try { t.tex = PIXI.Texture.from(artCanvas(img)); } catch (e) { return; } for (const [, sp] of this.sprites) if (sp.tokKey) { sp.tokKey = ''; this.drawTokens(sp); } });
+    return t;
+  }
+  tokenId(kind) { if (kind === 'treat') return 'TK01'; for (const [id, d] of this.g.db) if (d.type === 'token' && d.name === `${kind}'s Present`) return id; return null; }
+  // the Treat and each Present as small token cards in a row along the bottom edge, shrinking so they never overlap
+  drawTokens(s) {
+    const c = this.g.C(s.iid), on = c && this.g.zoneOf(s.iid) === 'adventure', kinds = on ? [...(c.treat ? ['treat'] : []), ...(c.presents || [])] : [];
+    const key = kinds.join('|'); if (key === s.tokKey) return; s.tokKey = key;
+    s.toks.removeChildren().forEach(x => x.destroy());
+    if (!kinds.length) return;
+    const n = kinds.length, gap = CW * 0.03, maxW = CW * 0.36, w = Math.min(maxW, (CW * 0.7 - gap * (n - 1)) / n), h = w * CH / CW, total = n * w + (n - 1) * gap, cx = -CW * 0.13;   // clear of the Inspiration star
+    kinds.forEach((k, i) => {
+      const id = this.tokenId(k), t = id && this.tokenTex(id); if (!t) return;
+      const sp = new PIXI.Sprite(t.tex); sp.anchor.set(0.5); sp.width = w; sp.height = h;
+      const fr = new PIXI.Graphics().roundRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 10).fill({ color: 0xffffff }).stroke({ width: 3, color: k === 'treat' ? 0xef6a2c : 0x2f6fd0 });
+      const one = new PIXI.Container(); one.addChild(fr, sp); one.x = cx - total / 2 + w / 2 + i * (w + gap); one.y = CH / 2 - h * 0.42; one.rotation = (i - (n - 1) / 2) * 0.04;
+      s.toks.addChild(one);
+    });
+  }
+  setTag(s, text, color) {
+    if (!text) { s.tag.visible = false; return; }
+    if (s.tagT.text !== text || s.tagColor !== color) { s.tagT.text = text; s.tagColor = color; const w = s.tagT.width + 34, h = 58; s.tagBg.clear().roundRect(-w / 2, -h / 2, w, h, h / 2).fill({ color }).stroke({ width: 4, color: 0xffffff }); }
+    s.tag.visible = true;
+  }
 
   async flip(s, up, d = 220) {
-    if (s.faceUp === up) return;
+    if (s.faceUp === up) { this.setFace(s, up); return; }
     await tween(s.inner.scale, { x: 0 }, d / 2, 'inQuad');
     if (s.destroyed) return;
     this.setFace(s, up);
@@ -377,7 +430,7 @@ export class Board {
     } else if (zone === 'scenes' && !this.portrait) {
       const n = P.scenes.length, i = P.scenes.indexOf(iid);
       t.up = c.faceUp; t.r = c.tapped ? Math.PI / 2 : 0;
-      if (this.tray === sd) { const R = this.trayRect(sd), p = R.pos(i); t.x = p.x; t.y = p.y; t.s = k * R.s; t.z = 890 + i; t.r = 0; t.lift = 1; }
+      if (this.tray === sd) { const R = this.trayRect(sd), p = R.pos(i); t.x = p.x; t.y = p.y; t.s = k * R.s * (c.tapped ? 0.78 : 1); t.z = 890 + i; t.r = c.tapped ? Math.PI / 2 : 0; t.lift = 1; }
       else {
         const S = L.sceneStack, ss = L.sceneS[sd], sw = cw * ss, step = n > 1 ? Math.min(cw * 0.25, (S.width - sw) / (n - 1)) : 0;
         t.x = S.right - S.width + sw / 2 + i * step; t.y = L.sceneY[sd]; t.s = k * ss; t.z = 20 + i;
@@ -410,8 +463,13 @@ export class Board {
     } else if (zone === 'main' || zone === 'sceneDeck') {
       t.x = zone === 'main' ? L.pileX.main : L.pileX.scene; t.y = L.pileY[sd]; t.s = k * L.pileS; t.up = false; t.show = false; t.z = 7;
     } else if (zone === 'resolving' || zone === 'revealed') {
-      if (this.choosing) { const d = this.dockPos(); t.x = d.x; t.y = d.y; t.s = d.s; t.z = 900; }   // out of the way while you pick targets
-      else { t.x = this.W / 2; t.y = this.UH * 0.46; t.s = this.bigScale(); t.z = 900; }
+      if (this.choosing && zone === 'resolving') { const d = this.dockPos(); t.x = d.x; t.y = d.y; t.s = d.s; t.z = 900; }   // out of the way while you pick targets
+      else {
+        // several cards revealed at once (e.g. Twilight Sparkle's Present) sit side by side instead of on top of each other
+        const row = Object.values(g.s.cards).filter(x => x.zone === zone).map(x => x.iid), n = row.length, i = Math.max(0, row.indexOf(iid));
+        const bs = this.bigScale() * (n > 1 ? Math.min(1, 0.92 * this.W / (n * CW * this.bigScale() * 1.08)) : 1), step = CW * bs * 1.08;
+        t.x = this.W / 2 + (i - (n - 1) / 2) * step; t.y = this.UH * 0.46; t.s = bs; t.z = 900 + i;
+      }
     } else t.show = false;
     return t;
   }
@@ -441,16 +499,25 @@ export class Board {
     if (d) { ps.push(tween(s, { x: t.x, y: t.y, rotation: t.r }, d, 'outCubic'), tween(s.scale, { x: t.s, y: t.s }, d, 'outCubic')); }
     else { s.x = t.x; s.y = t.y; s.rotation = t.r; s.scale.set(t.s); }
     if (s.faceUp !== t.up) ps.push(d ? this.flip(s, t.up, Math.min(220, d)) : (this.setFace(s, t.up), Promise.resolve()));
+    else this.setFace(s, t.up);
     // live inspiration badge on characters in play
     const zone = this.g.zoneOf(iid);
     if (zone === 'adventure') {
       const v = this.g.insp(iid), base = this.g.D(iid).insp || 0;
       s.badge.visible = true; s.badgeT.text = String(v);
       s.badgeT.style.fill = v > base ? 0x14703a : v < base ? 0xa0142e : 0x2a1250;
-      const c2 = this.g.C(iid), tk = [c2.treat ? 'Treat' : '', c2.presents && c2.presents.length ? `Gift×${c2.presents.length}` : ''].filter(Boolean).join(' ');
-      s.tok.text = tk; s.tok.visible = !!tk;
+      s.tok.visible = false;
       s.badge.scale.set(v !== base ? 1.12 : 1);
     } else { s.badge.visible = false; s.tok.visible = false; }
+    this.drawTokens(s);
+    // scenes: say what each one can do right now (shown when they're big enough to read: in the tray or a row)
+    if (zone === 'scenes' && (this.tray === this.side(c.owner) || this.portrait || this.pinScenes)) {
+      const d1 = this.g.D(iid), canBoost = c.faceUp && d1.boost && c.noBoostTurn !== this.g.s.turn;
+      if (!c.faceUp) this.setTag(s, c.owner === this.me ? 'Face-down' : '', 0x5b4f8a);
+      else if (c.tapped) this.setTag(s, canBoost ? 'Tapped · Boost' : 'Tapped', 0x8a8098);
+      else this.setTag(s, canBoost ? 'Ready · Boost' : 'Ready', 0x2aa37b);
+    } else this.setTag(s, '');
+    s.tag.rotation = zone === 'scenes' && c.tapped && this.tray === this.side(c.owner) ? -Math.PI / 2 : 0;   // keep the tag upright on a turned card
     // cost bubble on cards in your hand, and Inspiration on characters in your hand
     const inHand = zone === 'hand' && c.owner === this.me, d0 = this.g.D(iid);
     s.cost.visible = inHand && d0.cost != null; if (s.cost.visible) s.costT.text = String(this.g.cost ? this.g.cost(iid) : d0.cost);
