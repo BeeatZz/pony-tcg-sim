@@ -1,11 +1,11 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1tubix';
-import { CONFIG } from '../config.js?v=my1tubix';
-import { faceCanvas, bodyText, richText } from './cardart.js?v=my1tubix';
-import { scriptStatus } from '../engine/engine.js?v=my1tubix';
-import * as Journey from '../journey.js?v=my1tubix';
-import * as Decks from '../decks.js?v=my1tubix';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1tubix';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1ufjyi';
+import { CONFIG } from '../config.js?v=my1ufjyi';
+import { faceCanvas, bodyText, richText } from './cardart.js?v=my1ufjyi';
+import { scriptStatus } from '../engine/engine.js?v=my1ufjyi';
+import * as Journey from '../journey.js?v=my1ufjyi';
+import * as Decks from '../decks.js?v=my1ufjyi';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1ufjyi';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

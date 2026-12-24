@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my1tubix';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1tubix';
-import { menuBackdrop } from './ui/glass.js?v=my1tubix';
-import * as Journey from './journey.js?v=my1tubix';
-import * as Challenge from './challenge.js?v=my1tubix';
-import { Sparkles } from './ui/sparkles.js?v=my1tubix';
-import { HomeScene } from './ui/scene.js?v=my1tubix';
-import { Matchmaker } from './matchmaking.js?v=my1tubix';
-import { Game } from './engine/engine.js?v=my1tubix';
-import { RULESETS } from './engine/rules.js?v=my1tubix';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my1tubix';
-import { chooseActionExpert } from './engine/search.js?v=my1tubix';
-import { randomSeed } from './engine/rng.js?v=my1tubix';
-import { Board } from './ui/board.js?v=my1tubix';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my1tubix';
-import { fixCard } from './engine/overrides.js?v=my1tubix';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1tubix';
-import * as Chat from './ui/chat.js?v=my1tubix';
-import { Logger } from './ui/logger.js?v=my1tubix';
-import { maybeAskSignIn } from './ui/signin.js?v=my1tubix';
-import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1tubix';
-import { PackScreen } from './ui/packopen.js?v=my1tubix';
-import { wait, anim } from './ui/fx.js?v=my1tubix';
-import * as Decks from './decks.js?v=my1tubix';
-import * as Net from './net.js?v=my1tubix';
-import * as Store from './store.js?v=my1tubix';
-import * as Account from './account.js?v=my1tubix';
-import { CollectionScreen } from './ui/collection.js?v=my1tubix';
-import { initMusic } from './ui/music.js?v=my1tubix';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1tubix';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1tubix';
+import { CONFIG } from './config.js?v=my1ufjyi';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1ufjyi';
+import { menuBackdrop } from './ui/glass.js?v=my1ufjyi';
+import * as Journey from './journey.js?v=my1ufjyi';
+import * as Challenge from './challenge.js?v=my1ufjyi';
+import { Sparkles } from './ui/sparkles.js?v=my1ufjyi';
+import { HomeScene } from './ui/scene.js?v=my1ufjyi';
+import { Matchmaker } from './matchmaking.js?v=my1ufjyi';
+import { Game } from './engine/engine.js?v=my1ufjyi';
+import { RULESETS } from './engine/rules.js?v=my1ufjyi';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my1ufjyi';
+import { chooseActionExpert } from './engine/search.js?v=my1ufjyi';
+import { randomSeed } from './engine/rng.js?v=my1ufjyi';
+import { Board } from './ui/board.js?v=my1ufjyi';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my1ufjyi';
+import { fixCard } from './engine/overrides.js?v=my1ufjyi';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1ufjyi';
+import * as Chat from './ui/chat.js?v=my1ufjyi';
+import { Logger } from './ui/logger.js?v=my1ufjyi';
+import { maybeAskSignIn } from './ui/signin.js?v=my1ufjyi';
+import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1ufjyi';
+import { PackScreen } from './ui/packopen.js?v=my1ufjyi';
+import { wait, anim } from './ui/fx.js?v=my1ufjyi';
+import * as Decks from './decks.js?v=my1ufjyi';
+import * as Net from './net.js?v=my1ufjyi';
+import * as Store from './store.js?v=my1ufjyi';
+import * as Account from './account.js?v=my1ufjyi';
+import { CollectionScreen } from './ui/collection.js?v=my1ufjyi';
+import { initMusic } from './ui/music.js?v=my1ufjyi';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1ufjyi';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1ufjyi';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -193,12 +193,18 @@ async function rerollDaily() {
   const pool = [...db.values()].filter(c => ['character', 'event', 'item'].includes(c.type) && c.status === 'released');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait2 = ms => new Promise(r => setTimeout(r, ms));
+  // real card pictures for the spin: load a few small ones first (at most about a second), falling back to drawn cards
+  const picks = Array.from({ length: reduced ? 0 : 8 }, () => pool[Math.floor(Math.random() * pool.length)]);
+  const srcs = await Promise.all(picks.map(c => !CONFIG.useCardImages || !(c.thumb || c.img) ? faceCanvas(c).toDataURL() : new Promise(res => {
+    const im = new Image(), done = ok => { clearTimeout(t); res(ok ? im.src : faceCanvas(c).toDataURL()); }, t = setTimeout(() => done(im.complete && im.naturalWidth), 1200);
+    im.onload = () => done(true); im.onerror = () => done(false); im.src = c.thumb || c.img;
+  })));
+  const landing = db.get(next.card); if (CONFIG.useCardImages && landing?.img) { const im = new Image(); im.src = landing.img; }   // the card it lands on starts loading during the spin
   card.classList.add('flip');
-  for (let i = 0; i < (reduced ? 0 : 8); i++) {
+  for (let i = 0; i < srcs.length; i++) {
     const d = 45 + i * i * 5;                                  // slows down like a wheel (about 2 seconds)
     card.style.transform = 'rotateY(90deg)'; await wait2(d);
-    const c = pool[Math.floor(Math.random() * pool.length)];
-    img.onerror = null; img.src = faceCanvas(c).toDataURL();
+    img.onerror = null; img.src = srcs[i];
     card.style.transform = 'rotateY(0deg)'; await wait2(d); sfx.flip && sfx.flip();
   }
   card.classList.remove('flip'); card.style.transform = '';

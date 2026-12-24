@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my1tubix';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my1tubix';
-import { loadMat } from './mats.js?v=my1tubix';
-import { sfx } from './sfx.js?v=my1tubix';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my1ufjyi';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my1ufjyi';
+import { loadMat } from './mats.js?v=my1ufjyi';
+import { sfx } from './sfx.js?v=my1ufjyi';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -328,6 +328,18 @@ export class Board {
     await tween(s.inner.scale, { x: 1 }, d / 2, 'outQuad');
   }
 
+  // With the mouse on a hand card, the cards to its right slide over so the raised card no longer
+  // covers the next one, and the raised card and those to its left slide the other way by the same amount.
+  handSpread(hand, i, cardW, step, grow, cx, left, right) {
+    const h = this.handHover != null && this.handSel == null ? hand.indexOf(this.handHover) : -1;
+    if (h < 0) return 0;
+    const n = hand.length, need = Math.max(0, cardW * grow / 2 + cardW / 2 - step + 6) / 2;
+    // keep the whole fan inside its space: slide it back if either end would spill over
+    const lo = cx - (n - 1) / 2 * step - (h > 0 ? need : need) - cardW / 2, hi = cx + (n - 1) / 2 * step + (h < n - 1 ? need : -need) + cardW / 2;
+    const fix = hi > right ? right - hi : lo < left ? left - lo : 0;
+    return (i > h ? need : -need) + fix;
+  }
+
   // Where a card should be right now
   target(iid) {
     const g = this.g, c = g.C(iid), P = g.P(c.owner), sd = this.side(c.owner), L = this.L, cw = this.cw, ch = this.ch, k = this.k;
@@ -341,7 +353,7 @@ export class Board {
         const cs = 0.94, cardW = cw * cs, span = Math.max(0, right - left - cardW);
         const step = n > 1 ? Math.min(cw * 0.7, span / (n - 1)) : 0, off = i - (n - 1) / 2;
         const sel = this.handSel === iid, hov = !sel && this.handHover === iid;
-        t.x = (left + right) / 2 + off * step; t.r = sel || hov ? 0 : Math.max(-0.2, Math.min(0.2, off * 0.06));
+        t.x = (left + right) / 2 + off * step + this.handSpread(P.hand, i, cardW, step, 1.08, (left + right) / 2, left, right); t.r = sel || hov ? 0 : Math.max(-0.2, Math.min(0.2, off * 0.06));
         t.y = sel || hov ? this.UH - ch * cs * 0.56 - 8 : L.handY.me + Math.abs(off) * cw * 0.03;
         t.s = k * cs * (sel ? 1.12 : hov ? 1.08 : 1); t.z = 200 + i + (sel ? 100 : hov ? 80 : 0); t.lift = sel || hov ? 1 : 0.4;
       } else if (sd === 'opp' && !this.portrait) {
@@ -351,7 +363,7 @@ export class Board {
         const hs = L.handS || 1, maxW = this.portrait ? this.W - cw * hs * 0.9 : Math.min(this.W * 0.44, cw * 7.5);
         const step = n > 1 ? Math.min(cw * hs * 0.78, maxW / (n - 1)) : 0, off = i - (n - 1) / 2;
         const sel = this.handSel === iid, hov = !sel && this.handHover === iid;
-        t.x = this.W / 2 + off * step; t.y = L.handY.me + off * off * cw * 0.015 - (sel ? ch * 0.5 : hov ? ch * 0.3 : 0); t.r = sel || hov ? 0 : off * 0.035; t.z = 200 + i + (sel ? 100 : hov ? 80 : 0); t.s = k * hs * (sel ? 1.2 : hov ? 1.1 : 1); t.lift = sel || hov ? 1 : 0.4;
+        t.x = this.W / 2 + off * step + this.handSpread(P.hand, i, cw * hs, step, 1.1, this.W / 2, 4, this.W - 4); t.y = L.handY.me + off * off * cw * 0.015 - (sel ? ch * 0.5 : hov ? ch * 0.3 : 0); t.r = sel || hov ? 0 : off * 0.035; t.z = 200 + i + (sel ? 100 : hov ? 80 : 0); t.s = k * hs * (sel ? 1.2 : hov ? 1.1 : 1); t.lift = sel || hov ? 1 : 0.4;
       } else {
         const step = n > 1 ? Math.min(cw * 0.22, (this.portrait ? this.W * 0.35 : cw * 4) / (n - 1)) : 0, off = i - (n - 1) / 2;
         t.x = this.W / 2 + off * step; t.y = L.handY.opp; t.r = Math.PI - off * 0.04; t.s = k * 0.45; t.up = false; t.z = 150 + i;
@@ -398,7 +410,8 @@ export class Board {
     } else if (zone === 'main' || zone === 'sceneDeck') {
       t.x = zone === 'main' ? L.pileX.main : L.pileX.scene; t.y = L.pileY[sd]; t.s = k * L.pileS; t.up = false; t.show = false; t.z = 7;
     } else if (zone === 'resolving' || zone === 'revealed') {
-      t.x = this.W / 2; t.y = this.UH * 0.46; t.s = this.bigScale(); t.z = 900;
+      if (this.choosing) { const d = this.dockPos(); t.x = d.x; t.y = d.y; t.s = d.s; t.z = 900; }   // out of the way while you pick targets
+      else { t.x = this.W / 2; t.y = this.UH * 0.46; t.s = this.bigScale(); t.z = 900; }
     } else t.show = false;
     return t;
   }
@@ -463,6 +476,20 @@ export class Board {
   setHighlights(map) {
     for (const [iid] of this.highlight) { const s = this.sprites.get(iid); if (s) s.glow.alpha = 0; }
     this.highlight = new Map(map); this.selected.clear();
+    const was = this.choosing; this.choosing = this.highlight.size > 0;
+    if (was !== this.choosing) for (const c of Object.values(this.g.s.cards)) if (c.zone === 'resolving' || c.zone === 'revealed') this.place(c.iid, 280);
+  }
+  // Where a resolving card waits while you choose: beside the lanes, clear of every slot and of the side panel
+  dockPos() {
+    const L = this.L, cw = this.cw;
+    if (this.portrait) {   // just above your hand, at the right edge (the bar covers the middle row)
+      const handTop = L.handY.me - this.ch * (L.handS || 1) * 0.5, s = Math.min(this.ch * 0.8 / CH, cw * 0.8 / CW);
+      return { x: this.W - CW * s / 2 - 8, y: handTop - CH * s / 2 - 6, s };
+    }
+    const bar = typeof document !== 'undefined' && document.getElementById('bar'), br = bar && !bar.hidden ? bar.getBoundingClientRect() : null;
+    const laneR = L.slotX(2) + cw * (L.laneS || 1) / 2, barL = br && br.width ? br.left : this.W - 284, room = Math.max(60, barL - laneR - 16);
+    const s = Math.min(room / CW, this.UH * 0.3 / CH);
+    return { x: Math.min(laneR + 8 + CW * s / 2, this.W - CW * s / 2 - 8), y: L.mid ?? this.UH * 0.45, s };
   }
   toggleSelected(iid, on) { if (on) this.selected.add(iid); else this.selected.delete(iid); }
   selectHand(iid) { this.handSel = iid; for (const x of this.g.P(this.me).hand) this.place(x, 180); }
