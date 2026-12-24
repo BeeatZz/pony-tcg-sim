@@ -1,29 +1,29 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my0zalnc';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0zalnc';
-import { menuBackdrop } from './ui/glass.js?v=my0zalnc';
-import * as Journey from './journey.js?v=my0zalnc';
-import * as Challenge from './challenge.js?v=my0zalnc';
-import { Sparkles } from './ui/sparkles.js?v=my0zalnc';
-import { HomeScene } from './ui/scene.js?v=my0zalnc';
-import { Matchmaker } from './matchmaking.js?v=my0zalnc';
-import { Game } from './engine/engine.js?v=my0zalnc';
-import { RULESETS } from './engine/rules.js?v=my0zalnc';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my0zalnc';
-import { chooseActionExpert } from './engine/search.js?v=my0zalnc';
-import { randomSeed } from './engine/rng.js?v=my0zalnc';
-import { Board } from './ui/board.js?v=my0zalnc';
-import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0zalnc';
-import { PackScreen } from './ui/packopen.js?v=my0zalnc';
-import { wait, anim } from './ui/fx.js?v=my0zalnc';
-import * as Decks from './decks.js?v=my0zalnc';
-import * as Net from './net.js?v=my0zalnc';
-import * as Store from './store.js?v=my0zalnc';
-import * as Account from './account.js?v=my0zalnc';
-import { CollectionScreen } from './ui/collection.js?v=my0zalnc';
-import { initMusic } from './ui/music.js?v=my0zalnc';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my0zalnc';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0zalnc';
+import { CONFIG } from './config.js?v=my0zl2mb';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my0zl2mb';
+import { menuBackdrop } from './ui/glass.js?v=my0zl2mb';
+import * as Journey from './journey.js?v=my0zl2mb';
+import * as Challenge from './challenge.js?v=my0zl2mb';
+import { Sparkles } from './ui/sparkles.js?v=my0zl2mb';
+import { HomeScene } from './ui/scene.js?v=my0zl2mb';
+import { Matchmaker } from './matchmaking.js?v=my0zl2mb';
+import { Game } from './engine/engine.js?v=my0zl2mb';
+import { RULESETS } from './engine/rules.js?v=my0zl2mb';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my0zl2mb';
+import { chooseActionExpert } from './engine/search.js?v=my0zl2mb';
+import { randomSeed } from './engine/rng.js?v=my0zl2mb';
+import { Board } from './ui/board.js?v=my0zl2mb';
+import { faceCanvas, bodyText, backCanvas } from './ui/cardart.js?v=my0zl2mb';
+import { PackScreen } from './ui/packopen.js?v=my0zl2mb';
+import { wait, anim } from './ui/fx.js?v=my0zl2mb';
+import * as Decks from './decks.js?v=my0zl2mb';
+import * as Net from './net.js?v=my0zl2mb';
+import * as Store from './store.js?v=my0zl2mb';
+import * as Account from './account.js?v=my0zl2mb';
+import { CollectionScreen } from './ui/collection.js?v=my0zl2mb';
+import { initMusic } from './ui/music.js?v=my0zl2mb';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my0zl2mb';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my0zl2mb';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -797,12 +797,14 @@ async function showOver() {
       <h2 id="resTitle">${won ? 'Victory!' : 'Defeat'}</h2>
       <p class="rwhy">${esc(reason)}.</p>
       <p class="rmeta">${esc(mc.name)} vs ${esc(op.name)} · Turn ${s.turn}${me.stage >= 0 ? ` · Story stage ${me.stage + 1} of 4` : ''}</p>
-      <div class="rbtns">${net ? '' : '<button class="go" id="again">Rematch</button>'}<button class="${net ? 'go' : 'alt'}" id="changeDeck">Change deck</button><button class="alt" id="toMain">Main menu</button></div>
+      <div class="rbtns"><button class="go" id="again">Rematch</button><button class="alt" id="changeDeck">Change deck</button><button class="alt" id="toMain">Main menu</button></div>
+      <p class="rnote" id="rmNote" aria-live="polite"></p>
     </div></div>`;
   $('over').hidden = false;
   const rimg = $('over').querySelector('.rcard img'); rimg.onerror = () => { rimg.onerror = null; rimg.src = faceCanvas(mc).toDataURL(); };
-  const leave = () => { leaveNet(); game = null; pending = null; $('over').hidden = true; };
+  const leave = () => { if (net) { try { net.ch.send({ t: 'rematchNo' }); } catch (e) { /* already gone */ } } leaveNet(); game = null; pending = null; $('over').hidden = true; };
   if (!net) $('again').onclick = () => { $('over').hidden = true; startGame(); };
+  else { net.rematch = { me: false, them: net.rematch && net.rematch.early }; $('again').onclick = () => askRematch(); renderRematch(); }
   $('changeDeck').onclick = () => { const online = !!net, mode = $('hLobby').dataset.mode || 'find'; leave(); if (online) showLobby(mode); else showMenu(); };
   $('toMain').onclick = () => { leave(); hideDuel(); hideLobby(); hidePlay(); showHome(); };
   ($('again') || $('changeDeck')).focus({ preventScroll: true });
@@ -857,10 +859,57 @@ function onNetMessage(m) {
   if (m.t === 'mat') { net.oppMat = m.mat && typeof m.mat.id === 'string' ? { id: m.mat.id, data: typeof m.mat.data === 'string' && m.mat.data.startsWith('data:image/') ? m.mat.data : undefined } : null; if (game && net.oppMat && oppCosmetics()) board.setMats(matSpec(), net.oppMat); return; }
   if (m.t === 'act') { if (net.waiters.length) net.waiters.shift()(m); else net.queue.push(m); }
   else if (m.t === 'concede' && game && game.s.winner == null) { net.waiters = []; net.queue = []; game.concede(AI, `${game.P(AI).name} conceded`); if (pending) { const p = pending; pending = null; setBar(''); p.resolve = null; } run(); }
+  else if (['rematch', 'rematchNo', 'rmCommit', 'rmSeed', 'rmStart'].includes(m.t)) onRematchMsg(m);
   else if (m.t === 'hello' && net.host && net.setup) {          // opponent reconnected: send them the game so far
     net.ch.send({ t: 'resume', setup: net.setup, log: game ? game.log : [] });
   }
 }
+/* ---------- online rematch: both players agree, then a fresh seed is agreed the same fair way as the first game ---------- */
+function renderRematch() {
+  const b = $('again'), note = $('rmNote'); if (!b || !net || !net.rematch) return;
+  const r = net.rematch, op = game ? game.P(AI).name : 'Your opponent';
+  if (r.gone) { b.disabled = true; b.textContent = 'Rematch'; note.textContent = `${op} left the table.`; return; }
+  if (r.declined) { b.disabled = true; b.textContent = 'Rematch'; note.textContent = `${op} doesn't want a rematch.`; return; }
+  b.disabled = r.me && !r.them;
+  b.textContent = r.me && !r.them ? 'Waiting…' : r.them ? 'Accept rematch' : 'Rematch';
+  note.textContent = r.me && !r.them ? `Asked ${op} for a rematch.` : r.them ? `${op} wants a rematch!` : '';
+}
+function askRematch() {
+  if (!net || !net.rematch || net.rematch.gone) return;
+  net.rematch.me = true; net.ch.send({ t: 'rematch' }); renderRematch();
+  if (net.rematch.them) startRematch();
+}
+async function startRematch() {
+  if (!net || net.rematch.starting) return; net.rematch.starting = true;
+  $('rmNote').textContent = 'Shuffling up…';
+  if (net.host) {
+    const hs = Net.randomU32(); net.rmHostSeed = hs;
+    net.ch.send({ t: 'rmCommit', hash: await Net.sha256('seed:' + hs) });
+  }
+}
+async function onRematchMsg(m) {
+  const r = net.rematch || (net.rematch = { me: false, them: false });
+  if (m.t === 'rematch') { if (!$('over').hidden) { r.them = true; renderRematch(); if (r.me) startRematch(); } else r.early = true; return; }
+  if (m.t === 'rematchNo') { r.declined = true; renderRematch(); return; }
+  if (m.t === 'rmCommit' && !net.host) { net.rmCommit = m.hash; net.rmGuestSeed = Net.randomU32(); net.ch.send({ t: 'rmSeed', seed: net.rmGuestSeed }); return; }
+  if (m.t === 'rmSeed' && net.host) {
+    const seed = (net.rmHostSeed ^ m.seed) >>> 0;
+    net.ch.send({ t: 'rmStart', hostSeed: net.rmHostSeed });
+    beginRematch(seed); return;
+  }
+  if (m.t === 'rmStart' && !net.host) {
+    if ((await Net.sha256('seed:' + m.hostSeed)) !== net.rmCommit) { desync('The rematch shuffle could not be checked.'); return; }
+    beginRematch((m.hostSeed ^ net.rmGuestSeed) >>> 0);
+  }
+}
+function beginRematch(seed) {
+  const setup = { ...net.setup, seed, first: seed & 1 };
+  net.setup = setup; net.queue = []; net.waiters = []; net.rematch = null;
+  $('over').hidden = true;
+  begin(setup);
+  toast('Rematch!');
+}
+
 function desync(msg) { toast(msg + ' The game was stopped to keep it fair.'); $('over').innerHTML = `<div class="sheet"><h2>Game out of sync</h2><p>${esc(msg)} This shouldn't happen; please report it with what you were doing.</p><div class="row"><button class="go" id="tomenu2">Back to menu</button></div></div>`; $('over').hidden = false; $('tomenu2').onclick = () => { leaveNet(); game = null; $('over').hidden = true; showMenu(); }; }
 let hostServer = null, matcher = null;
 function leaveNet() { if (matcher) { matcher.stop(false); matcher = null; } if (hostServer && (!net || net.server !== hostServer)) { try { hostServer.close(); } catch (e) { /* ignore */ } } hostServer = null; findUI(false); if (!net) return; try { net.ch.close(); } catch (e) { /* already closed */ } try { net.server && net.server.close(); } catch (e) { /* ignore */ } net = null; $('concedeBtn').hidden = true; }
@@ -869,7 +918,7 @@ function attachChannel(ch, host, server) {
   if (matcher && host) { matcher.stop(false); matcher = null; findUI(false); }
   net = { ch, host, server, queue: [], waiters: [], setup: null };
   ch.onMessage(onNetMessage);
-  ch.onClose(() => { if (net && net.ch === ch) { toast('Your opponent disconnected.'); if (!host) netStatus('Connection lost. Join again with the same code to resume.'); } });
+  ch.onClose(() => { if (net && net.ch === ch) { if (net.rematch) { net.rematch.gone = true; renderRematch(); return; } toast('Your opponent disconnected.'); if (!host) netStatus('Connection lost. Join again with the same code to resume.'); } });
 }
 
 function showOnline() {
