@@ -1,11 +1,11 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my160hb7';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my160hb7';
-import { sfx } from './sfx.js?v=my160hb7';
-import { CONFIG } from '../config.js?v=my160hb7';
-import * as Journey from '../journey.js?v=my160hb7';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my160hb7';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my165bek';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my165bek';
+import { sfx } from './sfx.js?v=my165bek';
+import { CONFIG } from '../config.js?v=my165bek';
+import * as Journey from '../journey.js?v=my165bek';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my165bek';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -534,7 +534,7 @@ export class PackScreen {
     sfx.packBeam(Math.min(3, Math.round(best.L)));
     tween(pk.leak, { alpha: 1, height: 220 }, 300);
     await tween(beam, { height: H * 1.15 }, 300, 'outCubic');
-    burst(this.fx, this.T[best.shape === 'dot' ? 'spark' : best.shape], pk.x, topY, Math.round(14 + 10 * best.L), { colors: [bcol, 0xffffff], v: 6 + best.L, g: 0.06, life: 900, size: 0.8, add: true, unit: k * 2.4 });
+    burst(this.fx, this.T[best.shape === 'dot' ? 'spark' : best.shape], pk.x, topY, Math.round((14 + 10 * best.L) * (best.shape === 'ribbon' ? 0.4 : 1)), { colors: [bcol, 0xffffff], v: 6 + best.L, g: 0.06, life: 900, size: 0.8, add: true, unit: k * 2.4 });
     if (best.shining) {   // the plain colour turns rainbow: a Shining card is inside
       await wait(180); sfx.upgrade(); this.shake(8 + best.L); this.flashScreen(0xffffff, 0.75, 360);
       beam.rainbow = true; pk.aura.rainbow = true; pk.aura.base = 1;
@@ -648,12 +648,12 @@ export class PackScreen {
     const pc = Math.min(320, Math.round(40 * Math.max(1, fx.P) ** 0.6));
     const lite = (((col >> 16 & 255) + 255) >> 1) << 16 | (((col >> 8 & 255) + 255) >> 1) << 8 | (((col & 255) + 255) >> 1), deep = ((col >> 16 & 255) * 0.8 | 0) << 16 | ((col >> 8 & 255) * 0.8 | 0) << 8 | ((col & 255) * 0.8 | 0);
     const cols = rainbow ? [0xff7ab6, 0xffcf5a, 0x7dffb0, 0x6fd3ff, 0xb98cff] : [col, lite, deep, col];
-    burst(this.backFx, shapeT, cx, cy, pc, { colors: cols, v: 9 + L * 1.5, g: 0.07, life: 1500 + L * 150, size: 1.1, add: fx.shape === 'spark', unit: k * 2.4 });
+    burst(this.backFx, shapeT, cx, cy, fx.shape === 'ribbon' ? Math.round(pc * 0.35) : pc, { colors: cols, v: 9 + L * 1.5, g: 0.07, life: 1500 + L * 150, size: 1.1, add: fx.shape === 'spark', unit: k * 2.4 });
     burst(this.backFx, this.T.spark, cx, cy, Math.round(pc / 2), { colors: [0xffffff, col], v: 6 + L, g: 0.02, life: 1300, size: 0.9, add: true, unit: k * 2.4 });
     burst(this.fx, this.T.spark, cx, cy, Math.min(24, 8 + Math.round(L * 3)), { colors: fx.shining ? [0xffffff, col, hsv(0.1), hsv(0.5)] : [0xffffff, col], v: 7 + L, g: 0.03, life: 900, size: 0.6, add: true, unit: k * 2.4 });
     for (let i = 0; i <= Math.floor(L / 1.4); i++) setTimeout(() => this.layer.visible && this.ring(cx, cy, rainbow ? hsv(i * 0.18) : col, 4 + i * 1.6, k), i * 140);
     // something keeps falling while the card is up, by name: gems, coins, silver stars or rainbow confetti
-    this.rainFx = { tex: shapeT, cols, rate: Math.min(8, 0.4 + L * 0.9), k };
+    this.rainFx = { tex: shapeT, cols, rate: Math.min(8, 0.4 + L * 0.9) * (fx.shape === 'ribbon' ? 0.3 : 1), k };
     if (fx.shining) this.orbit(c, Math.round(6 + L * 2), k);
     await tween(c.scale, { x: k * 1.06, y: k * 1.06 }, 240, 'outBack');
     tween(c.glow, { alpha: 0.55 }, 400);
