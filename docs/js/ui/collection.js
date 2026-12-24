@@ -2,16 +2,16 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my16ykqv';
-import { faceCanvas, bodyText } from './cardart.js?v=my16ykqv';
-import * as Store from '../store.js?v=my16ykqv';
-import * as Journey from '../journey.js?v=my16ykqv';
-import * as Account from '../account.js?v=my16ykqv';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my16ykqv';
-import { anim, setAnimations } from './fx.js?v=my16ykqv';
-import { musicCtl } from './music.js?v=my16ykqv';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my16ykqv';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my16ykqv';
+import { CONFIG } from '../config.js?v=my178p0v';
+import { faceCanvas, bodyText } from './cardart.js?v=my178p0v';
+import * as Store from '../store.js?v=my178p0v';
+import * as Journey from '../journey.js?v=my178p0v';
+import * as Account from '../account.js?v=my178p0v';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my178p0v';
+import { anim, setAnimations } from './fx.js?v=my178p0v';
+import { musicCtl } from './music.js?v=my178p0v';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my178p0v';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my178p0v';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -165,7 +165,8 @@ export class CollectionScreen {
       const n = loadIrl().byNum[num] || 0;
       return [{ label: 'Add one real copy', go: true, fn: () => { this.bump(num, 1); this.showCard(num); } }, { label: `Remove one (you have ${n})`, off: !n, fn: () => { this.bump(num, -1); this.showCard(num); } }];
     };
-    this.details({ ...c, img: p.img || c.img }, src, acts(), `${RARITY_NAME[p.rarity] || p.rarity} · ${p.num}${p.alt ? ' (' + p.alt + ' version)' : ''}`);
+    const own = this.counts(), list = this.prints.filter(x => this.match(x, own)).map(x => x.num), at = list.indexOf(num);
+    this.details({ ...c, img: p.img || c.img }, src, acts(), `${RARITY_NAME[p.rarity] || p.rarity} · ${p.num}${p.alt ? ' (' + p.alt + ' version)' : ''}`, at < 0 ? null : { list, at, open: x => this.showCard(x) });
   }
 
   addDeck(id) {

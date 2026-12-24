@@ -1,30 +1,31 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my16ykqv';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my16ykqv';
-import { menuBackdrop } from './ui/glass.js?v=my16ykqv';
-import * as Journey from './journey.js?v=my16ykqv';
-import * as Challenge from './challenge.js?v=my16ykqv';
-import { Sparkles } from './ui/sparkles.js?v=my16ykqv';
-import { HomeScene } from './ui/scene.js?v=my16ykqv';
-import { Matchmaker } from './matchmaking.js?v=my16ykqv';
-import { Game } from './engine/engine.js?v=my16ykqv';
-import { RULESETS } from './engine/rules.js?v=my16ykqv';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my16ykqv';
-import { chooseActionExpert } from './engine/search.js?v=my16ykqv';
-import { randomSeed } from './engine/rng.js?v=my16ykqv';
-import { Board } from './ui/board.js?v=my16ykqv';
-import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my16ykqv';
-import { initArts, onArtChange, customArtUrl } from './ui/arts.js?v=my16ykqv';
-import { PackScreen } from './ui/packopen.js?v=my16ykqv';
-import { wait, anim } from './ui/fx.js?v=my16ykqv';
-import * as Decks from './decks.js?v=my16ykqv';
-import * as Net from './net.js?v=my16ykqv';
-import * as Store from './store.js?v=my16ykqv';
-import * as Account from './account.js?v=my16ykqv';
-import { CollectionScreen } from './ui/collection.js?v=my16ykqv';
-import { initMusic } from './ui/music.js?v=my16ykqv';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my16ykqv';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my16ykqv';
+import { CONFIG } from './config.js?v=my178p0v';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my178p0v';
+import { menuBackdrop } from './ui/glass.js?v=my178p0v';
+import * as Journey from './journey.js?v=my178p0v';
+import * as Challenge from './challenge.js?v=my178p0v';
+import { Sparkles } from './ui/sparkles.js?v=my178p0v';
+import { HomeScene } from './ui/scene.js?v=my178p0v';
+import { Matchmaker } from './matchmaking.js?v=my178p0v';
+import { Game } from './engine/engine.js?v=my178p0v';
+import { RULESETS } from './engine/rules.js?v=my178p0v';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my178p0v';
+import { chooseActionExpert } from './engine/search.js?v=my178p0v';
+import { randomSeed } from './engine/rng.js?v=my178p0v';
+import { Board } from './ui/board.js?v=my178p0v';
+import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my178p0v';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR } from './packs.js?v=my178p0v';
+import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my178p0v';
+import { PackScreen } from './ui/packopen.js?v=my178p0v';
+import { wait, anim } from './ui/fx.js?v=my178p0v';
+import * as Decks from './decks.js?v=my178p0v';
+import * as Net from './net.js?v=my178p0v';
+import * as Store from './store.js?v=my178p0v';
+import * as Account from './account.js?v=my178p0v';
+import { CollectionScreen } from './ui/collection.js?v=my178p0v';
+import { initMusic } from './ui/music.js?v=my178p0v';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my178p0v';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my178p0v';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -103,11 +104,11 @@ async function boot() {
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (game) board.layout(); drawMenuBg(); }, 120); });
   drawMenuBg();
   setInterval(() => ($('fps').textContent = Math.round(app.ticker.FPS) + ' fps'), 600);
-  packs = new PackScreen(app, { db, pools, backCanvas, toast, details: (d, src) => showCardDetails(d, src),
+  packs = new PackScreen(app, { db, pools, backCanvas, toast, details: (d, src, nav) => showCardDetails(d, src, [], '', { nav }),
     setBoardVisible: v => { for (const k of ['bg', 'zoneG', 'labels', 'root', 'fx']) board[k].visible = v; },
     onClose: () => showHome(), onCollection: () => collection.open('packs') });
   collection = new CollectionScreen({ db, pools, starters: decks, toast, onClose: () => showHome(), savedDecks: () => Decks.loadSaved(),
-    details: (d, src, acts, note) => showCardDetails(d, src, acts, note),
+    details: (d, src, acts, note, nav) => showCardDetails(d, src, acts, note, { nav }),
     onPacks: set => { const i = packs.sets.findIndex(p => p.set === set); if (i >= 0) packs.idx = i; packs.showPicker(); },
     onBuild: owned => openInBuilder(Decks.blankDeck(), { owned }),
     levels: LEVELS, randomName: () => randomPonyName(),
@@ -115,7 +116,7 @@ async function boot() {
     onMat: () => { renderMatBtn($('dMat')); renderMatBtn($('oMat')); if (game && board) board.setMats(matSpec(), rivalMat()); syncCosm && syncCosm(); } });
   Account.onChange((u, status) => { updateAcctLine(status); if (status === 'synced' && $('home').classList.contains('duel')) showMenu(); if (!$('home').hidden) showHome(); });
   Account.init();
-  initDeckBuilder({ db, starters: decks, toast, details: (c, acts, note) => showCardDetails(c, cardSrc(c), acts, note), onPlay: d => { $('builder').hidden = true; fillMenu(d.id); startGame(); }, onClose: () => { $('builder').hidden = true; showHome(); } });
+  initDeckBuilder({ db, starters: decks, toast, details: (c, acts, note, nav) => showCardDetails(c, cardSrc(c), acts, note, { nav }), onPlay: d => { $('builder').hidden = true; fillMenu(d.id); startGame(); }, onClose: () => { $('builder').hidden = true; showHome(); } });
   homeScene = new HomeScene($('homeScene'));
   sparkles = new Sparkles($('homeSparkles'));
   // sparkles also drift off the title text, today's challenge title, and whichever option is under the pointer
@@ -738,35 +739,83 @@ function storySiblings(d) {
   return [...byStage.values()].sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage));
 }
 const cardSrc = d => (CONFIG.useCardImages && d.img ? d.img : faceCanvas(d).toDataURL());
-function showCardDetails(d, src = cardSrc(d), acts = [], note = '') {
+// The card viewer: big card that tilts under the pointer (click it to zoom), its printings, its text,
+// how many you own, and arrows through whatever list it was opened from.
+function cardPrints(d) {
+  const base = db.get(d.id) || d;
+  return artOptions(db, base).filter(o => !o.custom).map(o => {
+    const num = o.key === 'own' ? base.id : o.key.slice(6);
+    return { num, img: o.full || o.img, label: o.key === 'own' ? `${RARITY_NAME[base.rarity] || base.rarity || 'Original'} ${base.id}` : o.label };
+  });
+}
+const kwHtml = t => esc(t).replace(/\[([^\]]+)\]/g, '<span class="cvkw">$1</span>').replace(/&lt;([^&]+)&gt;/g, '<span class="cvtok">$1</span>');
+function showCardDetails(d, src = cardSrc(d), acts = [], note = '', opt = {}) {
   const sib = storySiblings(d), si = sib.indexOf(d);
-  const nav = sib.length > 1 ? `<div class="inav"><button class="alt" data-snav="${si - 1}" ${si === 0 ? 'disabled' : ''} aria-label="Previous story card">‹</button><span>Story · stage ${esc(d.stage || si + 1)} of ${sib.length}</span><button class="alt" data-snav="${si + 1}" ${si >= sib.length - 1 ? 'disabled' : ''} aria-label="Next story card">›</button></div>` : '';
-  detailSib = sib; detailActs = acts; detailNote = note;
-  const abil = bodyText({ ...d, text: null, story: null, boost: null, explore: null }).split('\n').filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
+  detailSib = sib; detailActs = acts; detailNote = note; detailNav = opt.nav || null; detailCard = d;
+  const nav = detailNav, prints = cardPrints(d), real = loadIrl().byNum, pulled = loadCollection().cards || {};
+  const nReal = prints.reduce((a, p) => a + (real[p.num] || 0), 0), nPull = prints.reduce((a, p) => a + (pulled[p.num] || 0), 0);
+  const rarity = String(d.rarity || ''), foil = /※|GR|CR|RR/.test(rarity) || /^※/.test(opt.num || '');
+  const abil = bodyText({ ...d, text: null, story: null, boost: null, explore: null }).split('\n').filter(Boolean).map(t => `<li>${kwHtml(t)}</li>`).join('');
+  const chips = [esc(d.type === 'main-character' ? 'Leader' : d.type ? d.type[0].toUpperCase() + d.type.slice(1) : ''), d.cost != null ? `<b class="cvcost">${d.cost}</b> cost` : '', d.insp != null ? `<b class="cvinsp">${d.insp}</b> Inspiration` : '', RARITY_NAME[rarity] ? `<span class="cvrar" style="--rc:${RARITY_COLOR[rarity] || '#b9aecf'}"></span>${esc(RARITY_NAME[rarity])}` : '', esc(d.id)].filter(Boolean);
   const el = $('info'); infoIid = null;
-  el.innerHTML = `<div class="ibox${d.type === 'story' ? ' wide' : ''}"><div class="iart"><img alt="${esc(d.name)}" data-fid="${esc(d.id)}" src="${esc(src)}"></div>
-    <div class="itext"><h3>${esc(d.title || d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${d.insp != null ? ' · Inspiration ' + d.insp : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>
-    ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}${d.story ? `<p>${esc(d.story)}</p>` : ''}${d.boost ? `<p><b>Inspo Boost</b> ${esc(d.boost)}</p>` : ''}${d.explore ? `<p><b>Explore</b> ${esc(d.explore)}</p>` : ''}${!abil && !d.text && !d.story && !d.boost && !d.explore ? '<p class="muted">No ability.</p>' : ''}${note ? `<p class="inote">${esc(note)}</p>` : ''}${nav}${acts.length ? `<div class="iacts">${acts.map((a, i) => `<button class="${a.go ? 'go' : 'alt'}" data-act="${i}" ${a.off ? 'disabled' : ''}>${esc(a.label)}</button>`).join('')}</div>` : ''}</div>
+  el.innerHTML = `<div class="ibox cv${d.type === 'story' ? ' wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(d.title || d.name)}">
+    ${nav && nav.list.length > 1 ? `<div class="cvnav"><button class="cvarr" data-lnav="-1" aria-label="Previous card" ${nav.at <= 0 ? 'disabled' : ''}>‹</button><span>${nav.at + 1} of ${nav.list.length}</span><button class="cvarr" data-lnav="1" aria-label="Next card" ${nav.at >= nav.list.length - 1 ? 'disabled' : ''}>›</button></div>` : ''}
+    <div class="iart cvart"><button class="cvcard${foil ? ' foil' : ''}" data-zoom aria-label="Zoom in on the card"><img alt="${esc(d.name)}" data-fid="${esc(d.id)}" src="${esc(src)}"><span class="cvglare" aria-hidden="true"></span></button>
+      ${prints.length > 1 ? `<div class="cvprints" role="radiogroup" aria-label="Printings">${prints.map(p => `<button role="radio" aria-checked="${p.img === src || (!opt.num && p.num === d.id && src === cardSrc(d))}" data-print="${esc(p.num)}" data-img="${esc(p.img || '')}" title="${esc(p.label)}" aria-label="${esc(p.label)}"><img alt="" data-fid="${esc(d.id)}" src="${esc(CONFIG.useCardImages && p.img ? p.img : faceCanvas(d).toDataURL('image/webp', 0.6))}">${real[p.num] || pulled[p.num] ? `<i>${real[p.num] ? 'R' + real[p.num] : ''}${real[p.num] && pulled[p.num] ? ' ' : ''}${pulled[p.num] ? 'P' + pulled[p.num] : ''}</i>` : ''}</button>`).join('')}</div>` : ''}</div>
+    <div class="itext cvtext"><h3>${esc(d.title || d.name)}</h3>${d.title && d.name !== d.title ? `<p class="cvsub">${esc(d.name)}</p>` : ''}
+      <p class="cvchips">${chips.map(c => `<span>${c}</span>`).join('')}</p>
+      ${(d.kw || []).length ? `<p class="cvtraits">${d.kw.map(k => `<span>${esc(k)}</span>`).join('')}</p>` : ''}
+      ${abil ? `<ul class="cvab">${abil}</ul>` : ''}${d.text ? `<p class="cvp">${kwHtml(d.text)}</p>` : ''}${d.story ? `<p class="cvp">${kwHtml(d.story)}</p>` : ''}${d.boost ? `<p class="cvp"><b class="cvlab">Inspo Boost</b>${kwHtml(d.boost)}</p>` : ''}${d.explore ? `<p class="cvp"><b class="cvlab">Explore</b>${kwHtml(d.explore)}</p>` : ''}${!abil && !d.text && !d.story && !d.boost && !d.explore ? '<p class="muted">No ability.</p>' : ''}
+      ${note ? `<p class="inote">${esc(note)}</p>` : ''}
+      ${sib.length > 1 ? `<div class="inav"><button class="alt" data-snav="${si - 1}" ${si === 0 ? 'disabled' : ''} aria-label="Previous story card">‹</button><span>Story · stage ${esc(d.stage || si + 1)} of ${sib.length}</span><button class="alt" data-snav="${si + 1}" ${si >= sib.length - 1 ? 'disabled' : ''} aria-label="Next story card">›</button></div>` : ''}
+      <p class="cvown"><span class="r"><b>${nReal}</b> real</span><span class="p"><b>${nPull}</b> pulled</span></p>
+      ${acts.length ? `<div class="iacts">${acts.map((a, i) => `<button class="${a.go ? 'go' : 'alt'}" data-act="${i}" ${a.off ? 'disabled' : ''}>${esc(a.label)}</button>`).join('')}</div>` : ''}
+    </div>
     <button class="alt close" aria-label="Close">Close</button></div>`;
+  for (const im of el.querySelectorAll('img[data-fid]')) im.onerror = () => { im.onerror = null; const c = db.get(im.dataset.fid); if (c) im.src = faceCanvas(c).toDataURL(); };
   el.classList.add('modal'); el.hidden = false; infoPinned = true;
   el.querySelector('.close').focus();
+  bindTilt(el.querySelector('.cvcard'));
 }
+// the card leans toward the pointer, with a soft glare where the light would catch it
+function bindTilt(card) {
+  if (!card || anim.reduced) return;
+  card.onpointermove = e => { const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; card.style.setProperty('--rx', ((0.5 - y) * 14).toFixed(2) + 'deg'); card.style.setProperty('--ry', ((x - 0.5) * 16).toFixed(2) + 'deg'); card.style.setProperty('--gx', x * 100 + '%'); card.style.setProperty('--gy', y * 100 + '%'); card.classList.add('lit'); };
+  card.onpointerleave = () => { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); card.classList.remove('lit'); };
+}
+function zoomCard(src, alt) {
+  const z = document.createElement('div'); z.className = 'cvzoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', 'Zoomed card');
+  z.innerHTML = `<img alt="${esc(alt)}" src="${esc(src)}"><button class="close" aria-label="Close zoom">Close</button>`;
+  const back = document.activeElement, shut = () => { z.remove(); back && back.focus && back.focus(); };
+  z.onclick = shut; z.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } };
+  document.body.appendChild(z); z.querySelector('.close').focus();
+}
+let detailNav = null, detailCard = null;
 let detailSib = [], detailActs = [], detailNote = '';
 function hideInfo(hover = false) { if (hover) return; $('info').hidden = true; $('info').classList.remove('modal'); infoPinned = false; infoIid = null; }
 $('info').addEventListener('click', e => {
   const ab = e.target.closest('[data-act]');
   if (ab && detailActs[+ab.dataset.act]) { detailActs[+ab.dataset.act].fn(); return; }
+  if (e.target.closest('[data-zoom]')) { const im = $('info').querySelector('.cvcard img'); zoomCard(im.src, im.alt); return; }
+  const pb = e.target.closest('[data-print]');
+  if (pb) { const im = $('info').querySelector('.cvcard img'), src = CONFIG.useCardImages && pb.dataset.img ? pb.dataset.img : im.src; im.onerror = () => { im.onerror = null; const c = db.get(im.dataset.fid); if (c) im.src = faceCanvas(c).toDataURL(); }; im.src = src; for (const x of $('info').querySelectorAll('[data-print]')) x.setAttribute('aria-checked', x === pb); $('info').querySelector('.cvcard').classList.toggle('foil', /^※|RR|GR|CR/.test(pb.dataset.print) || /Shining|Gold|Ruby|Colorful/.test(pb.title)); return; }
+  const lb = e.target.closest('[data-lnav]');
+  if (lb && detailNav) { const at = detailNav.at + +lb.dataset.lnav, item = detailNav.list[at]; if (item != null) detailNav.open(item, at); return; }
   const sb = e.target.closest('[data-snav]');
-  if (sb) { const to = detailSib[+sb.dataset.snav]; if (to) showCardDetails(to, cardSrc(to), detailActs, detailNote); return; }
+  if (sb) { const to = detailSib[+sb.dataset.snav]; if (to) showCardDetails(to, cardSrc(to), detailActs, detailNote, { nav: detailNav }); return; }
   const nb = e.target.closest('[data-nav]');
   if (nb && infoIid) { const P = game.P(game.C(infoIid).owner), to = P.story[+nb.dataset.nav]; if (to) showInfo(to); return; }
   if (e.target === $('info') || e.target.closest('.close')) hideInfo();
 });
 document.addEventListener('keydown', e => {
+  if (document.querySelector('.cvzoom')) return;   // the zoom closes itself
   if (!$('info').hidden && $('info').classList.contains('modal')) {
     if (e.key === 'Escape') { hideInfo(); e.stopPropagation(); return; }
-    const cur = detailSib.findIndex(x => $('info').querySelector(`[data-fid="${x.id}"]`));
-    if (cur >= 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const to = detailSib[cur + (e.key === 'ArrowLeft' ? -1 : 1)]; if (to) showCardDetails(to); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const step = e.key === 'ArrowLeft' ? -1 : 1;
+      if (detailNav) { const item = detailNav.list[detailNav.at + step]; if (item != null) detailNav.open(item, detailNav.at + step); return; }
+      const cur = detailSib.indexOf(detailCard); const to = detailSib[cur + step]; if (cur >= 0 && to) showCardDetails(to, cardSrc(to), detailActs, detailNote);
+    }
     return;
   }
   if ($('info').hidden || !infoIid || !game) return;

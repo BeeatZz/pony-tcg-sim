@@ -1,11 +1,11 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my16ykqv';
-import { CONFIG } from '../config.js?v=my16ykqv';
-import { faceCanvas, bodyText } from './cardart.js?v=my16ykqv';
-import { scriptStatus } from '../engine/engine.js?v=my16ykqv';
-import * as Journey from '../journey.js?v=my16ykqv';
-import * as Decks from '../decks.js?v=my16ykqv';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my16ykqv';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my178p0v';
+import { CONFIG } from '../config.js?v=my178p0v';
+import { faceCanvas, bodyText } from './cardart.js?v=my178p0v';
+import { scriptStatus } from '../engine/engine.js?v=my178p0v';
+import * as Journey from '../journey.js?v=my178p0v';
+import * as Decks from '../decks.js?v=my178p0v';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my178p0v';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -287,11 +287,13 @@ function onListClick(e) {
 }
 
 const thumbOf = c => (CONFIG.useCardImages && (c.thumb || c.img)) || faceCanvas(c).toDataURL('image/webp', 0.8);
+// arrows in the card viewer step through the cards the browser is showing
+function navFor(id) { const list = filtered.map(c => c.id), at = list.indexOf(id); return at < 0 ? null : { list, at, open: x => showCard(x) }; }
 function showCard(id) {
   const c = db.get(id); if (!c) return;
   if (detailsFn) {
     const canAdd = ['character', 'event', 'item', 'scene', 'story', 'main-character'].includes(c.type);
-    detailsFn(c, canAdd ? [{ label: inDeck(id) && ['main-character', 'story'].includes(c.type) ? 'In this deck' : 'Add to deck', go: true, fn: () => { addCard(id); showCard(id); }, off: !!(inDeck(id) && ['main-character', 'story'].includes(c.type)) }, { label: 'Remove one', fn: () => { removeCard(id); showCard(id); }, off: !inDeck(id) }] : [], scripted(c) ? '' : "Some of this card's effects aren't scripted yet; in a game they're announced and skipped.");
+    detailsFn(c, canAdd ? [{ label: inDeck(id) && ['main-character', 'story'].includes(c.type) ? 'In this deck' : 'Add to deck', go: true, fn: () => { addCard(id); showCard(id); }, off: !!(inDeck(id) && ['main-character', 'story'].includes(c.type)) }, { label: 'Remove one', fn: () => { removeCard(id); showCard(id); }, off: !inDeck(id) }] : [], scripted(c) ? '' : "Some of this card's effects aren't scripted yet; in a game they're announced and skipped.", navFor(id));
     return;
   }
   const el = $('cardModal');

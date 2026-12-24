@@ -1,11 +1,11 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my16ykqv';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my16ykqv';
-import { sfx } from './sfx.js?v=my16ykqv';
-import { CONFIG } from '../config.js?v=my16ykqv';
-import * as Journey from '../journey.js?v=my16ykqv';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my16ykqv';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my178p0v';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my178p0v';
+import { sfx } from './sfx.js?v=my178p0v';
+import { CONFIG } from '../config.js?v=my178p0v';
+import * as Journey from '../journey.js?v=my178p0v';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my178p0v';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -152,8 +152,8 @@ export class PackScreen {
   }
   details(id, num) {
     const d = this.db.get(id); if (!d || !this.o.details) return;
-    const pull = Object.values(this.pools[this.sets[this.idx].set]).flat().find(x => x.num === num);
-    this.o.details(d, pull && CONFIG.useCardImages && pull.img ? pull.img : undefined);
+    const pool = this.pools[this.sets[this.idx].set], all = RANKS.flatMap(r => pool[r] || []), pull = all.find(x => x.num === num), list = all.map(x => x.num), at = list.indexOf(num);
+    this.o.details(d, pull && CONFIG.useCardImages && pull.img ? pull.img : undefined, at < 0 ? null : { list, at, open: n => this.details((all.find(x => x.num === n) || {}).id, n) });
   }
   hide() { $('packs').hidden = true; this.stopAmbient(); clearInterval(this.heroTimer); }
 

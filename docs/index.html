@@ -1320,6 +1320,51 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 #collection .smat.up input{position:absolute;opacity:0;width:1px;height:1px}
 @media (max-width:560px){#collection .srange{grid-template-columns:1fr 48px}#collection .srange label{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){#collection .sw .trk,#collection .sw .kn{transition:none}}
+
+/* ---------- card viewer ---------- */
+#info .ibox.cv{padding-top:30px}
+#info .ibox.cv:has(.cvnav){padding-top:56px}
+#info .cvnav{position:absolute;left:22px;top:12px;display:flex;align-items:center;gap:8px;font:800 13px Nunito,sans-serif;color:#6a5a86}
+#info .cvarr{all:unset;cursor:var(--hand);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 20px/1 Nunito,sans-serif;color:#3b2a55;background:#fff;box-shadow:0 2px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
+#info .cvarr:disabled{opacity:.35;cursor:default}
+#info .cvarr:focus-visible,#info .cvcard:focus-visible,#info .cvprints button:focus-visible{outline:3px solid #7653bd;outline-offset:3px}
+#info .cvart{display:flex;flex-direction:column;gap:12px;perspective:1000px}
+#info .cvcard{all:unset;cursor:zoom-in;position:relative;display:block;border-radius:16px;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform .18s ease-out,box-shadow .2s;box-shadow:0 10px 26px rgba(40,25,60,.35)}
+#info .cvcard.lit{transition:transform .06s linear;box-shadow:0 18px 40px rgba(40,25,60,.42)}
+#info .cvcard img{display:block;width:100%;border-radius:16px;box-shadow:none!important}
+#info .cvglare{position:absolute;inset:0;border-radius:16px;pointer-events:none;opacity:0;transition:opacity .2s;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.32),rgba(255,255,255,0) 45%);mix-blend-mode:soft-light}
+#info .cvcard.lit .cvglare{opacity:1}
+#info .cvcard.foil .cvglare{background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.3),rgba(255,255,255,0) 45%),linear-gradient(115deg,transparent 30%,rgba(255,150,210,.16) 42%,rgba(255,240,150,.16) 50%,rgba(140,240,255,.16) 58%,transparent 70%);background-size:100% 100%,200% 200%;background-position:0 0,var(--gx,50%) var(--gy,50%);mix-blend-mode:screen}
+#info .cvprints{display:flex;flex-wrap:wrap;gap:8px}
+#info .cvprints button{all:unset;cursor:var(--hand);position:relative;width:46px;border-radius:6px;transition:transform .15s}
+#info .cvprints button:hover{transform:translateY(-2px)}
+#info .cvprints img{display:block;width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:6px;box-shadow:0 0 0 2px #eadff7!important}
+#info .cvprints button[aria-checked=true] img{box-shadow:0 0 0 3px #fff,0 0 0 5px #e86aa6!important}
+#info .cvprints i{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font:800 10px Nunito,sans-serif;font-style:normal;color:#fff;background:#3b2a55;border-radius:99px;padding:0 5px;white-space:nowrap}
+#info .cvtext h3{margin-bottom:2px!important}
+#info .cvsub{margin:0 0 8px;font:700 15px Nunito,sans-serif;color:#6a5a86}
+#info .cvchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+#info .cvchips>span{display:inline-flex;align-items:center;gap:5px;font:700 13px Nunito,sans-serif;color:#6a5a86;background:#f6f0fc;border-radius:99px;padding:3px 11px}
+#info .cvcost,#info .cvinsp{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:50%;font:800 13px 'Baloo 2',Nunito,sans-serif;color:#fff}
+#info .cvcost{background:#e86aa6;border-radius:5px;transform:rotate(45deg)}#info .cvcost{line-height:1}
+#info .cvinsp{background:#e8b33c}
+#info .cvrar{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--rc)}
+#info .cvtraits{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+#info .cvtraits span{font:800 12px Nunito,sans-serif;color:#7653bd;border:2px solid #e2d4f3;border-radius:99px;padding:1px 9px}
+#info .cvkw{font-weight:800;color:#7653bd;background:#f1e8fc;border-radius:6px;padding:0 5px}
+#info .cvtok{font-weight:800;color:#b4580e;background:#fff1d6;border-radius:6px;padding:0 5px}
+#info .cvlab{display:inline-block;font:800 12px Nunito,sans-serif;color:#fff;background:#8e6ccf;border-radius:99px;padding:1px 9px;margin-right:8px;vertical-align:1px}
+#info .cvp{margin:8px 0}
+#info .cvown{display:flex;gap:8px;margin:14px 0 0}
+#info .cvown span{font:700 13px Nunito,sans-serif;border-radius:99px;padding:4px 12px}
+#info .cvown b{font:800 15px 'Baloo 2',Nunito,sans-serif;margin-right:3px}
+#info .cvown .r{color:#137a6a;background:#e6f8f3}#info .cvown .p{color:#c74f8a;background:#ffeef6}
+.cvzoom{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(20,10,35,.85);cursor:zoom-out;padding:16px;animation:ibin .18s ease-out}
+.cvzoom img{max-width:96vw;max-height:94vh;border-radius:2.5%/1.8%;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.cvzoom .close{position:absolute;top:14px;right:14px;all:unset;cursor:var(--hand);position:absolute;top:14px;right:14px;font:800 16px 'Baloo 2',Nunito,sans-serif;color:#3b2a55;background:#fff;border-radius:99px;padding:8px 18px}
+.cvzoom .close:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (max-width:700px){#info.modal .ibox.cv{flex-direction:column;align-items:center;padding:44px 16px 18px}#info.modal .cvart{width:min(280px,72vw)}#info.modal .ibox.wide .cvart{width:min(420px,88vw)}#info.modal .cvtext{padding-right:0;min-width:0}}
+@media (prefers-reduced-motion:reduce){#info .cvcard{transform:none!important;transition:none}.cvzoom{animation:none}}
 </style>
 <div id="loading" role="status" aria-live="polite">
   <div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
@@ -1330,8 +1375,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my16ykqv"></script>
-<script src="assets/loading/ponies.js?v=my16ykqv"></script>
+<script src="assets/menu/backgrounds.js?v=my178p0v"></script>
+<script src="assets/loading/ponies.js?v=my178p0v"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1608,7 +1653,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my16ykqv"></script>
+<script type="module" src="js/main.js?v=my178p0v"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
