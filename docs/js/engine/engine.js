@@ -3,10 +3,10 @@
 // Every input is an action, so replaying the same seed and actions gives the same game:
 // that's what online play will send between the two players.
 
-import { makeRng, shuffle } from './rng.js?v=my0s8m7u';
-import { RULESETS, CONSTANTS } from './rules.js?v=my0s8m7u';
-import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my0s8m7u';
-import { fixCard } from './overrides.js?v=my0s8m7u';
+import { makeRng, shuffle } from './rng.js?v=my0wyezv';
+import { RULESETS, CONSTANTS } from './rules.js?v=my0wyezv';
+import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my0wyezv';
+import { fixCard } from './overrides.js?v=my0wyezv';
 
 export class GameOver extends Error {
   constructor(winner, reason) { super(reason); this.winner = winner; this.reason = reason; }
