@@ -1,11 +1,11 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my20c5ng';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my20c5ng';
-import { CONFIG } from '../config.js?v=my20c5ng';
-import { loadMat } from './mats.js?v=my20c5ng';
-import { sfx } from './sfx.js?v=my20c5ng';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my20ggd2';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my20ggd2';
+import { CONFIG } from '../config.js?v=my20ggd2';
+import { loadMat } from './mats.js?v=my20ggd2';
+import { sfx } from './sfx.js?v=my20ggd2';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
