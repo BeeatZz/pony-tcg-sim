@@ -1239,7 +1239,9 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 #collection .ctile.pop .cstep b{animation:cPop .25s ease}
 @keyframes cPop{50%{transform:scale(1.35);color:var(--acc)}}
 #collection .cempty{font:700 16px Nunito,sans-serif;color:var(--ink2);text-align:center;padding:40px 10px}
-#collection .cacct{max-width:680px;margin:10px auto 0;padding:0 22px 40px}
+#collection .cacct{max-width:1180px;margin:10px auto 0;padding:0 22px 40px;column-count:2;column-gap:18px}
+#collection .cacct .card2{break-inside:avoid;display:inline-block;width:100%;box-sizing:border-box}
+@media (max-width:900px){#collection .cacct{column-count:1;max-width:680px}}
 #collection .card2{background:rgba(255,255,255,.92);border:0;border-radius:22px;padding:16px 20px;margin:0 0 16px;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #fff;color:var(--ink)}
 #collection .card2 h3{margin:0 0 8px;font:800 22px 'Baloo 2',Nunito,sans-serif}
 #collection .card2 p{font:600 15px/1.5 Nunito,sans-serif}
@@ -1268,6 +1270,56 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 }
 #collection .cpill .narrow{display:none}@media (max-width:700px){#collection .cpill .narrow{display:inline}}
 @media (prefers-reduced-motion:reduce){#collection .ctile.pop .cstep b{animation:none}}
+
+/* ---------- settings ---------- */
+#home .who .whoav{width:22px;height:30px;object-fit:cover;border-radius:4px;vertical-align:middle;margin:-6px 8px -6px -4px;box-shadow:0 1px 4px rgba(59,42,85,.3)}
+#collection .card2 .f{display:block;font:800 15px 'Baloo 2',Nunito,sans-serif;color:var(--ink);margin:14px 0 6px}
+#collection .card2 select{font:700 15px Nunito,sans-serif;color:var(--ink);background:#fff;border:0;border-radius:14px;padding:9px 14px;box-shadow:inset 0 0 0 2px #eadff7;width:100%;max-width:100%}
+#collection .sprow{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+#collection .savatar{all:unset;cursor:var(--hand);position:relative;width:96px;aspect-ratio:5/7;border-radius:10px;background:#efe6f8;display:grid;place-items:center;font:800 40px 'Baloo 2',Nunito,sans-serif;color:#b9a6d6;box-shadow:0 0 0 3px #fff,0 6px 16px rgba(59,42,85,.25);overflow:hidden;transform:rotate(-3deg);transition:transform .15s}
+#collection .savatar:hover{transform:rotate(-1deg) scale(1.03)}
+#collection .savatar:focus-visible{outline:3px solid #8e6ccf;outline-offset:4px}
+#collection .savatar img{width:100%;height:100%;object-fit:cover}
+#collection .savatar em{position:absolute;left:0;right:0;bottom:0;font:800 12px Nunito,sans-serif;font-style:normal;color:#fff;background:rgba(59,42,85,.7);padding:3px 0;text-align:center}
+#collection .spname{flex:1 1 240px;min-width:0}
+#collection .spname .f{margin-top:0}
+#collection .sinline{display:flex;gap:8px;flex-wrap:wrap}
+#collection .sinline input{flex:1 1 160px;font:800 17px 'Baloo 2',Nunito,sans-serif;color:var(--ink);background:#fff;border:0;border-radius:14px;padding:8px 14px;box-shadow:inset 0 0 0 2px #eadff7}
+#collection .sstats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#collection .sstats span{font:700 13px Nunito,sans-serif;color:var(--ink2);background:#f6f0fc;border-radius:99px;padding:5px 12px}
+#collection .sstats b{font:800 15px 'Baloo 2',Nunito,sans-serif;color:var(--ink);margin-right:3px}
+#collection .spick{margin-top:12px}
+#collection .spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;max-height:260px;overflow:auto;padding:4px}
+#collection .spgrid button{all:unset;cursor:var(--hand);border-radius:6px;transition:transform .15s}
+#collection .spgrid button:hover{transform:translateY(-2px)}
+#collection .spgrid button:focus-visible{outline:3px solid #8e6ccf;outline-offset:2px}
+#collection .spgrid img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:6px;display:block;box-shadow:0 2px 6px rgba(59,42,85,.2)}
+#collection .srange{display:grid;grid-template-columns:130px 1fr 48px;align-items:center;gap:12px;margin:10px 0}
+#collection .srange label{font:800 16px 'Baloo 2',Nunito,sans-serif;color:var(--ink)}
+#collection .srange output{font:800 14px Nunito,sans-serif;color:var(--ink2);text-align:right}
+#collection .srange input{-webkit-appearance:none;appearance:none;height:10px;border-radius:99px;background:linear-gradient(90deg,#e86aa6 var(--v,50%),#efe6f8 var(--v,50%));cursor:var(--hand)}
+#collection .srange input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(59,42,85,.35),inset 0 0 0 3px #e86aa6}
+#collection .srange input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(59,42,85,.35),inset 0 0 0 3px #e86aa6}
+#collection .srange input:focus-visible{outline:3px solid #8e6ccf;outline-offset:4px}
+#collection .sw{display:flex;align-items:flex-start;gap:12px;margin:12px 0;cursor:var(--hand)}
+#collection .sw input{position:absolute;opacity:0;width:1px;height:1px}
+#collection .sw .trk{flex:none;position:relative;width:46px;height:26px;border-radius:99px;background:#e2d4f3;transition:background .2s;margin-top:2px}
+#collection .sw .kn{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(59,42,85,.3);transition:transform .2s}
+#collection .sw input:checked+.trk{background:#e86aa6}
+#collection .sw input:checked+.trk .kn{transform:translateX(20px)}
+#collection .sw input:focus-visible+.trk{outline:3px solid #8e6ccf;outline-offset:3px}
+#collection .swt{font:800 16px 'Baloo 2',Nunito,sans-serif;color:var(--ink);display:flex;flex-direction:column}
+#collection .swt small{font:600 13px/1.4 Nunito,sans-serif;color:var(--ink2)}
+#collection .smats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+#collection .smat{all:unset;cursor:var(--hand);display:flex;flex-direction:column;gap:5px;font:800 13px 'Baloo 2',Nunito,sans-serif;color:var(--ink);text-align:center;border-radius:12px;padding:4px;transition:transform .15s}
+#collection .smat>span{display:grid;place-items:center;aspect-ratio:16/10;border-radius:10px;background:#efe6f8 center/cover;box-shadow:inset 0 0 0 2px #eadff7}
+#collection .smat[aria-checked=true]>span{box-shadow:0 0 0 3px #fff,0 0 0 6px #e86aa6}
+#collection .smat:hover{transform:translateY(-2px)}
+#collection .smat:focus-visible,#collection .smat.up:focus-within{outline:3px solid #8e6ccf;outline-offset:3px}
+#collection .smat.up>span{font:800 30px 'Baloo 2',Nunito,sans-serif;color:#8e6ccf;background:repeating-linear-gradient(45deg,#faf5ff,#faf5ff 6px,#f2e9fc 6px,#f2e9fc 12px)}
+#collection .smat.up input{position:absolute;opacity:0;width:1px;height:1px}
+@media (max-width:560px){#collection .srange{grid-template-columns:1fr 48px}#collection .srange label{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){#collection .sw .trk,#collection .sw .kn{transition:none}}
 </style>
 <div id="loading" role="status" aria-live="polite">
   <div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
@@ -1278,8 +1330,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my16h86m"></script>
-<script src="assets/loading/ponies.js?v=my16h86m"></script>
+<script src="assets/menu/backgrounds.js?v=my16ykqv"></script>
+<script src="assets/loading/ponies.js?v=my16ykqv"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1328,7 +1380,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
       <button id="hDecks"><span class="t">Decks</span><span class="d">Build and edit your decks</span></button>
       <button id="hPacks"><span class="t">Packs</span><span class="d">Open booster packs</span></button>
       <button id="hCollection"><span class="t">Collection</span><span class="d">Your real cards and your pulls</span></button>
-      <button id="hSettings"><span class="t">Settings</span><span class="d">Account, sound and backups</span></button>
+      <button id="hSettings"><span class="t">Settings</span><span class="d">Profile, sound, duels and backups</span></button>
     </nav>
     <div class="foot"><span class="who" id="hWho">Guest</span>
       <label class="jtoggle" title="Journey: build decks only from cards you've unlocked, and earn packs from daily challenges"><input type="checkbox" id="hJourney"><span class="sw" aria-hidden="true"></span><span>Journey</span><span class="tix" id="hTickets"></span></label></div>
@@ -1556,7 +1608,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my16h86m"></script>
+<script type="module" src="js/main.js?v=my16ykqv"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

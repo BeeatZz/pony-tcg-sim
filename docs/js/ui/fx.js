@@ -5,7 +5,9 @@ export const E = {
   outBack: t => { const c = 1.70158, c3 = c + 1; return 1 + c3 * ((t - 1) ** 3) + c * ((t - 1) ** 2); },
 };
 
-export const anim = { speed: 1, tweens: [], parts: [], shakeA: 0, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
+const animPref = (() => { try { return localStorage.getItem('ponytcg.anim'); } catch (e) { return null; } })();   // 'off', 'on' or unset (follow the system)
+export const anim = { speed: 1, tweens: [], parts: [], shakeA: 0, reduced: animPref === 'off' || (animPref !== 'on' && matchMedia('(prefers-reduced-motion: reduce)').matches) };
+export function setAnimations(on) { anim.reduced = !on; try { localStorage.setItem('ponytcg.anim', on ? 'on' : 'off'); } catch (e) { /* private mode */ } }
 
 export function tween(o, to, dur = 300, ease = 'outCubic', delay = 0, upd = null) {
   if (anim.reduced || document.hidden) { Object.assign(o, to); if (upd) upd(1); return Promise.resolve(); }   // hidden tabs don't animate, so skip

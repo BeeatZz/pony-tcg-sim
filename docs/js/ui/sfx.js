@@ -7,12 +7,15 @@ function ac() {
   if (muted) return null;
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.7 * vol; master.connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
 }
 
+let vol = (() => { try { const v = parseFloat(localStorage.getItem('ponytcg.sfxVol')); return v >= 0 && v <= 1 ? v : 0.7; } catch (e) { return 0.7; } })();
+export function getVolume() { return vol; }
+export function setVolume(v) { vol = Math.max(0, Math.min(1, v)); try { localStorage.setItem('ponytcg.sfxVol', String(vol)); } catch (e) { /* private mode */ } if (master) master.gain.value = 0.7 * vol; }
 export function isMuted() { return muted; }
 export function setMuted(v) { muted = v; try { localStorage.setItem('ponytcg.muted', v ? '1' : '0'); } catch (e) { /* private mode */ } if (v && ctx) ctx.suspend(); }
 

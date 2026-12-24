@@ -2,12 +2,16 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my16h86m';
-import { faceCanvas, bodyText } from './cardart.js?v=my16h86m';
-import * as Store from '../store.js?v=my16h86m';
-import * as Journey from '../journey.js?v=my16h86m';
-import * as Account from '../account.js?v=my16h86m';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my16h86m';
+import { CONFIG } from '../config.js?v=my16ykqv';
+import { faceCanvas, bodyText } from './cardart.js?v=my16ykqv';
+import * as Store from '../store.js?v=my16ykqv';
+import * as Journey from '../journey.js?v=my16ykqv';
+import * as Account from '../account.js?v=my16ykqv';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my16ykqv';
+import { anim, setAnimations } from './fx.js?v=my16ykqv';
+import { musicCtl } from './music.js?v=my16ykqv';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my16ykqv';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my16ykqv';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,8 +21,8 @@ const SET_NAME = Object.fromEntries([...PRODUCTS.map(p => [p.set, p.name]), ['PR
 const RANK = r => { const i = RANKS.indexOf(r); return i < 0 ? 99 : i; };
 
 export class CollectionScreen {
-  constructor({ db, pools = {}, starters, toast, onClose, savedDecks, details, onPacks, onBuild }) {
-    Object.assign(this, { db, pools, starters, toast, onClose, savedDecks, details, onPacks, onBuild });
+  constructor({ db, pools = {}, starters, toast, onClose, savedDecks, details, onPacks, onBuild, levels = [], randomName, onProfile, onMat }) {
+    Object.assign(this, { db, pools, starters, toast, onClose, savedDecks, details, onPacks, onBuild, levels, randomName, onProfile, onMat });
     this.mode = 'real'; this.view = 'cards'; this.f = { q: '', set: '', type: '', rar: '', show: 'all', print: 'all' }; this.collapsed = new Set();
     // every printing: each card as printed, plus the Shining parallel arts that only exist in the pack lists
     const out = new Map();
@@ -36,7 +40,7 @@ export class CollectionScreen {
 
   // open('real' | 'packs' | 'account')
   open(which = this.mode) {
-    if (which === 'account') this.view = 'account'; else { this.view = 'cards'; this.mode = which === 'packs' || which === 'game' ? 'game' : 'real'; }
+    if (which === 'account') { this.view = 'account'; this.acctFrom = 'home'; } else { this.view = 'cards'; this.mode = which === 'packs' || which === 'game' ? 'game' : 'real'; }
     $('collection').hidden = false; document.body.dataset.screen = 'collection'; this.render();
   }
   close() { $('collection').hidden = true; this.onClose(); }
@@ -50,8 +54,8 @@ export class CollectionScreen {
     const el = $('collection'), real = this.mode === 'real', acct = this.view === 'account';
     el.className = acct ? 'acct' : real ? 'mreal' : 'mgame';
     const sets = SET_ORDER.filter(s => this.prints.some(p => p.set === s));
-    el.innerHTML = `<header class="chead"><button class="cback" data-a="${acct ? 'cards' : 'back'}">${BACK}${acct ? 'Collection' : 'Back'}</button><h2>${acct ? 'Account & backup' : 'Collection'}</h2>
-        ${acct ? '' : '<button class="cpill" data-a="account"><span class="wide">Account &amp; backup</span><span class="narrow">Account</span></button>'}</header>
+    el.innerHTML = `<header class="chead"><button class="cback" data-a="${acct && this.acctFrom !== 'home' ? 'cards' : 'back'}">${BACK}${acct && this.acctFrom !== 'home' ? 'Collection' : 'Back'}</button><h2>${acct ? 'Settings' : 'Collection'}</h2>
+        ${acct ? '' : '<button class="cpill" data-a="account"><span class="wide">Settings &amp; backup</span><span class="narrow">Settings</span></button>'}</header>
       ${acct ? '<div class="cacct" id="acct"></div>' : `
       <div class="cmodes" role="tablist" aria-label="Which collection">
         <button role="tab" class="cmode real" data-a="mode" data-m="real" aria-selected="${real}"><b>My real cards</b><small>Track the physical cards you own</small></button>
@@ -209,7 +213,7 @@ export class CollectionScreen {
     const a = b.dataset.a, tile = b.closest('.ctile');
     if (a === 'back') return this.close();
     if (a === 'cards') { this.view = 'cards'; return this.render(); }
-    if (a === 'account') { this.view = 'account'; return this.render(); }
+    if (a === 'account') { this.view = 'account'; this.acctFrom = 'cards'; return this.render(); }
     if (a === 'mode') { if (this.mode !== b.dataset.m) { this.mode = b.dataset.m; this.render(); $('collection').querySelector(`.cmode[data-m="${this.mode}"]`).focus(); } return; }
     if (a === 'toggle') { const s = b.dataset.set; if (this.collapsed.has(s)) this.collapsed.delete(s); else this.collapsed.add(s); return this.renderGrid(); }
     if (a === 'inc' || a === 'dec') return this.bump(tile.dataset.num, a === 'inc' ? 1 : -1);
@@ -217,6 +221,10 @@ export class CollectionScreen {
     if (a === 'packs') { $('collection').hidden = true; return this.onPacks && this.onPacks(b.dataset.set || this.f.set || ''); }
     if (a === 'build') { $('collection').hidden = true; return this.onBuild && this.onBuild(this.mode === 'real' ? 'real' : 'packs'); }
     if (a === 'csv') return this.exportCsv();
+    if (a === 'avatar') return this.pickAvatar();
+    if (a === 'setavatar') { try { localStorage.setItem('ponytcg.avatar', b.dataset.id); } catch (err) { /* private mode */ } this.onProfile && this.onProfile(); this.renderAccount(); this.toast('Profile card changed.'); $('acct').querySelector('.savatar').focus(); return; }
+    if (a === 'rname') { const n = this.randomName ? this.randomName() : ''; $('sName').value = n; $('sName').onchange(); return; }
+    if (a === 'mat') { setMatPref(b.dataset.id); this.onMat && this.onMat(); for (const x of $('acct').querySelectorAll('.smat[role=radio]')) x.setAttribute('aria-checked', x === b); return; }
     if (a === 'clearIrl') return this.confirm('Clear your real cards?', "This sets every real card count back to 0 in this browser, and in your account if you're signed in. Export the list or make a backup code first if you might want it back.", 'Clear real cards', () => { clearIrl(); this.renderGrid(); this.toast('Real cards cleared.'); });
     // account & backup
     try {
@@ -235,7 +243,24 @@ export class CollectionScreen {
     const u = Account.current(), on = Account.enabled();
     const who = u ? (u.isAnonymous ? 'a guest account' : esc(u.email || u.displayName || 'your account')) : '';
     const statusText = status.startsWith('error:') ? `<p class="bad">${esc(status.slice(6))}</p>` : status === 'syncing' ? '<p class="muted">Syncing…</p>' : status === 'synced' ? '<p class="ok">Up to date.</p>' : '';
-    el.innerHTML = `<section class="card2"><h3>Account</h3>
+    const av = this.avatar(), real = loadIrl().byNum, col = loadCollection(), mv = musicCtl.ready ? musicCtl.get() : null, cur = matPref(), cm = customMat();
+    const lv = Store.read('level', 'normal');
+    const sw = (id, on, label, hint) => `<label class="sw"><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}><span class="trk" aria-hidden="true"><span class="kn"></span></span><span class="swt">${label}${hint ? `<small>${hint}</small>` : ''}</span></label>`;
+    el.innerHTML = `<section class="card2 sprof"><h3>Profile</h3>
+        <div class="sprow"><button class="savatar" data-a="avatar" aria-label="Change your profile card">${av ? `<img alt="" src="${esc(av.src)}" data-fid="${esc(av.id)}">` : '<span aria-hidden="true">?</span>'}<em>Change</em></button>
+          <div class="spname"><label class="f" for="sName">Your name</label><div class="sinline"><input id="sName" maxlength="20" autocomplete="nickname" value="${esc(Store.read('name', '') || (this.randomName ? (Store.write('name', this.randomName()), Store.read('name', '')) : ''))}" placeholder="Your name"><button class="cbtn" data-a="rname">Random name</button></div>
+          <p class="muted small">Shown to your rival in online games.</p></div></div>
+        <div class="sstats"><span><b>${Object.values(real).filter(n => n > 0).length}</b> real printings</span><span><b>${Object.keys(col.cards || {}).length}</b> printings pulled</span><span><b>${col.packs || 0}</b> packs opened</span><span><b>${this.savedDecks().length}</b> saved decks</span></div>
+        <div class="spick" id="sPick" hidden></div></section>
+      <section class="card2"><h3>Sound</h3>
+        <div class="srange"><label for="sMusic">Music</label><input type="range" id="sMusic" min="0" max="100" value="${mv ? Math.round((mv.muted ? 0 : mv.vol) * 100) : 35}" ${mv ? '' : 'disabled'}><output id="sMusicV">${mv ? Math.round((mv.muted ? 0 : mv.vol) * 100) : 35}%</output></div>
+        <div class="srange"><label for="sSfx">Sound effects</label><input type="range" id="sSfx" min="0" max="100" value="${isMuted() ? 0 : Math.round(getVolume() * 100)}"><output id="sSfxV">${isMuted() ? 0 : Math.round(getVolume() * 100)}%</output></div></section>
+      <section class="card2"><h3>Duels</h3>
+        ${sw('sAnim', !anim.reduced, 'Animations', 'Card moves, effects and celebrations. Turn off for a calmer, faster game.')}
+        ${sw('sRival', oppCosmetics(), "Show your rival's playmat, sleeves and custom art", 'Turn off to see the standard playmat and normal card art on their side.')}
+        <label class="f" for="sLevel">Computer level</label><select id="sLevel">${this.levels.map(l => `<option value="${esc(l.id)}" ${l.id === lv ? 'selected' : ''}>${esc(l.name)}: ${esc(l.blurb)}</option>`).join('')}</select>
+        <p class="f">Your playmat</p><div class="smats" role="radiogroup" aria-label="Your playmat">${MATS.map(m => `<button class="smat" role="radio" aria-checked="${m.id === cur}" data-a="mat" data-id="${m.id}"><span style="${m.src ? `background-image:url('${m.src}')` : ''}"></span>${esc(m.name)}</button>`).join('')}${cm ? `<button class="smat" role="radio" aria-checked="${cur === 'custom'}" data-a="mat" data-id="custom"><span style="background-image:url('${cm}')"></span>Your picture</button>` : ''}<label class="smat up"><span aria-hidden="true">+</span>Upload your own<input type="file" id="sMatFile" accept="image/*"></label></div></section>
+      <section class="card2"><h3>Account</h3>
       ${!on ? '<p class="muted">Accounts aren\'t set up for this copy of the game. Everything is saved in this browser.</p>' : u ? `<p>Signed in as <b>${who}</b>. Both collections and your decks sync to your account and follow you to other devices where you sign in.</p>${statusText}<div class="crow"><button class="cbtn" data-a="signout">Sign out</button></div>`
         : `<p>You're playing as a guest: everything is saved in this browser only. Sign in to keep your collections and decks on every device.</p>
         <div class="crow"><button class="cbtn go" data-a="google">Sign in with Google</button><button class="cbtn" data-a="guest">Use a guest account</button></div>
@@ -244,10 +269,43 @@ export class CollectionScreen {
         <p class="bad" id="acErr"></p><p class="muted small">Signing in merges what's in this browser with your account; nothing is lost.</p>`}
       </section>
       <section class="card2"><h3>Journey</h3><p>A just-for-fun progression mode. With Journey on, your decks can only use cards you've unlocked: the starter decks' cards plus what you pull from packs. Each pack costs one pack ticket; you get ${Journey.WELCOME_PACKS} to start and ${Journey.DAILY_PACKS} for every daily challenge you complete.</p>
-        <label class="ck"><input type="checkbox" id="acJourney" ${Journey.isOn() ? 'checked' : ''}> Journey on</label><p class="muted small">Pack tickets: ${Journey.tickets()}</p></section>
+        ${sw('acJourney', Journey.isOn(), 'Journey', `Pack tickets: ${Journey.tickets()}`)}</section>
       <section class="card2"><h3>Backup code</h3><p>A code that holds both collections (real cards and pulls) and your saved decks. Copy it somewhere safe, or paste it on another device or browser to bring everything over. No account needed.</p>
-        <div class="crow"><button class="cbtn go" data-a="export">Copy backup code</button><button class="cbtn" data-a="import">Restore from a code</button></div></section>`;
+        <div class="crow"><button class="cbtn go" data-a="export">Copy backup code</button><button class="cbtn" data-a="import">Restore from a code</button></div></section>
+      <section class="card2"><h3>About</h3><p>${esc(CONFIG.credit || '')}</p>
+        ${sw('sDev', (() => { try { return localStorage.getItem('ponytcg.dev') === '1'; } catch (e) { return false; } })(), 'Developer tools', 'Adds a "Test pulls" button to the packs screen. Takes effect after reloading the page.')}</section>`;
+    this.bindSettings();
     const cb = $('acJourney'); if (cb) cb.onchange = () => { Journey.setOn(cb.checked); this.renderAccount(); this.toast(cb.checked ? "Journey on: decks use only cards you've unlocked." : 'Journey off: every card is available and packs are free.'); };
+  }
+
+  avatar() {
+    let id = null; try { id = localStorage.getItem('ponytcg.avatar'); } catch (e) { /* private mode */ }
+    const c = id && this.db.get(id); if (!c) return null;
+    return { id, src: CONFIG.useCardImages && (c.thumb || c.img) ? (c.thumb || c.img) : faceCanvas(c).toDataURL('image/webp', 0.8) };
+  }
+  bindSettings() {
+    const im = $('acct').querySelector('.savatar img'); if (im) im.onerror = () => { im.onerror = null; const c = this.db.get(im.dataset.fid); if (c) im.src = faceCanvas(c).toDataURL('image/webp', 0.8); };
+    const name = $('sName'); name.onchange = () => { const v = name.value.trim().slice(0, 20); Store.write('name', v || (this.randomName ? this.randomName() : '')); name.value = Store.read('name', ''); this.onProfile && this.onProfile(); this.toast('Name saved.'); };
+    const range = (id, out, fn) => { const r = $(id); r.oninput = () => { $(out).textContent = r.value + '%'; r.style.setProperty('--v', r.value + '%'); fn(r.value / 100); }; r.style.setProperty('--v', r.value + '%'); };
+    range('sMusic', 'sMusicV', v => musicCtl.ready && musicCtl.setVol(v));
+    range('sSfx', 'sSfxV', v => { setMuted(v === 0); setVolume(v); clearTimeout(this.sfxT); this.sfxT = setTimeout(() => { if (v > 0) sfx.pop(); }, 150); });
+    $('sAnim').onchange = e => { setAnimations(e.target.checked); const b = $('speedBtn'); if (b) b.textContent = anim.reduced ? 'Animations off' : 'Animations on'; };
+    $('sDev').onchange = e => { try { if (e.target.checked) localStorage.setItem('ponytcg.dev', '1'); else localStorage.removeItem('ponytcg.dev'); } catch (err) { /* private mode */ } this.toast('Reload the page to apply this.'); };
+    $('sRival').onchange = e => { setOppCosmetics(e.target.checked); this.onMat && this.onMat(); };
+    $('sLevel').onchange = e => { Store.write('level', e.target.value, { silent: true }); this.onProfile && this.onProfile(); };
+    $('sMatFile').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { saveCustomMat(await readMatFile(f)); setMatPref('custom'); this.onMat && this.onMat(); this.renderAccount(); this.toast('Your picture is now your playmat.'); }
+      catch (err) { this.toast(/quota/i.test(err.name + err.message) ? 'That picture is too big to save here. Try a smaller one.' : err.message); }
+    };
+  }
+  // pick the card that shows as your profile picture: any leader
+  pickAvatar() {
+    const box = $('sPick'); if (!box.hidden) { box.hidden = true; return; }
+    const leaders = [...this.db.values()].filter(c => c.type === 'main-character' && c.status === 'released').sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    box.innerHTML = `<p class="f">Choose a leader for your profile card</p><div class="spgrid">${leaders.map(c => `<button data-a="setavatar" data-id="${esc(c.id)}" aria-label="${esc(c.name)} ${esc(c.id)}"><img alt="" data-fid="${esc(c.id)}" loading="lazy" src="${esc(CONFIG.useCardImages && (c.thumb || c.img) ? (c.thumb || c.img) : faceCanvas(c).toDataURL('image/webp', 0.7))}"></button>`).join('')}</div>`;
+    for (const im of box.querySelectorAll('img')) im.onerror = () => { im.onerror = null; const c = this.db.get(im.dataset.fid); if (c) im.src = faceCanvas(c).toDataURL('image/webp', 0.7); };
+    box.hidden = false; box.querySelector('button').focus();
   }
 
   async exportCode() {

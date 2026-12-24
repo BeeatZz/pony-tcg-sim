@@ -17,6 +17,8 @@ const ICON = {
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 function save(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* private mode */ } }
 
+// lets the settings screen change the music volume
+export const musicCtl = { ready: false };
 export async function initMusic() {
   let tracks;
   try { tracks = await fetch(BASE + 'tracks.json?v=4').then(r => r.json()); } catch (e) { return; }
@@ -77,6 +79,7 @@ export async function initMusic() {
     if (resumeAt) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = resumeAt; } catch (e) { /* not seekable yet */ } }, { once: true });
     st.t = resumeAt; save(st);
   };
+  Object.assign(musicCtl, { ready: true, get: () => ({ vol: st.vol, muted: st.muted }), setVol: v => { st.vol = Math.max(0, Math.min(1, v)); if (st.vol > 0) st.muted = false; applyVol(); save(st); }, setMuted: m => { st.muted = !!m; applyVol(); save(st); } });
   let unlocked = false;
   const play = () => { if (!unlocked) return; audio.play().catch(() => {}); };
   const go = d => { st.pos = (st.pos + d + tracks.length) % tracks.length; setTrack(); if (!st.paused) play(); };
