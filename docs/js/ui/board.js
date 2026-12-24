@@ -1,11 +1,11 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my21die0';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my21die0';
-import { CONFIG } from '../config.js?v=my21die0';
-import { loadMat } from './mats.js?v=my21die0';
-import { sfx } from './sfx.js?v=my21die0';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my21kmb2';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my21kmb2';
+import { CONFIG } from '../config.js?v=my21kmb2';
+import { loadMat } from './mats.js?v=my21kmb2';
+import { sfx } from './sfx.js?v=my21kmb2';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -416,7 +416,7 @@ export class Board {
         const step = n > 1 ? Math.min(cw * 0.2, cw * 1.6 / (n - 1)) : 0, off = i - (n - 1) / 2;
         t.x = this.W / 2 + off * step; t.y = L.handY.opp + Math.abs(off) * cw * 0.02; t.r = Math.PI - Math.max(-0.25, Math.min(0.25, off * 0.07)); t.s = k * 0.36; t.up = false; t.z = 150 + i;
       } else if (sd === 'me') {
-        const hs = L.handS || 1, maxW = this.portrait ? this.W - cw * hs * 0.9 : Math.min(this.W * 0.44, cw * 7.5);
+        const hs = L.handS || 1, maxW = this.portrait ? this.W - cw * hs * 1.12 - 10 : Math.min(this.W * 0.44, cw * 7.5);   // upright: the outer cards stay on screen, fan tilt included
         const step = n > 1 ? Math.min(cw * hs * 0.78, maxW / (n - 1)) : 0, off = i - (n - 1) / 2;
         const sel = this.handSel === iid, hov = !sel && this.handHover === iid;
         t.x = this.W / 2 + off * step + this.handSpread(P.hand, i, cw * hs, step, 1.1, this.W / 2, 4, this.W - 4); t.y = L.handY.me + off * off * cw * 0.015 - (sel ? ch * 0.5 : hov ? ch * 0.3 : 0); t.r = sel || hov ? 0 : off * 0.035; t.z = 200 + i + (sel ? 100 : hov ? 80 : 0); t.s = k * hs * (sel ? 1.2 : hov ? 1.1 : 1); t.lift = sel || hov ? 1 : 0.4;
@@ -514,7 +514,7 @@ export class Board {
     } else { s.badge.visible = false; s.tok.visible = false; }
     this.drawTokens(s);
     // scenes: say what each one can do right now (shown when they're big enough to read: in the tray or a row)
-    if (zone === 'scenes' && (this.tray === this.side(c.owner) || this.portrait || this.pinScenes)) {
+    if (zone === 'scenes' && (this.tray === this.side(c.owner) || this.pinScenes)) {
       const d1 = this.g.D(iid), canBoost = c.faceUp && d1.boost && c.noBoostTurn !== this.g.s.turn;
       if (!c.faceUp) this.setTag(s, c.owner === this.me ? 'Face-down' : '', 0x5b4f8a);
       else if (c.tapped) this.setTag(s, canBoost ? 'Tapped · Boost' : 'Tapped', 0x8a8098);

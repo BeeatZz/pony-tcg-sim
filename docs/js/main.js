@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my21die0';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my21die0';
-import { menuBackdrop } from './ui/glass.js?v=my21die0';
-import * as Journey from './journey.js?v=my21die0';
-import * as Challenge from './challenge.js?v=my21die0';
-import { Sparkles } from './ui/sparkles.js?v=my21die0';
-import { HomeScene } from './ui/scene.js?v=my21die0';
-import { Matchmaker } from './matchmaking.js?v=my21die0';
-import { Game } from './engine/engine.js?v=my21die0';
-import { RULESETS } from './engine/rules.js?v=my21die0';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my21die0';
-import { chooseActionExpert } from './engine/search.js?v=my21die0';
-import { randomSeed } from './engine/rng.js?v=my21die0';
-import { Board } from './ui/board.js?v=my21die0';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my21die0';
-import { fixCard } from './engine/overrides.js?v=my21die0';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my21die0';
-import * as Chat from './ui/chat.js?v=my21die0';
-import { Logger } from './ui/logger.js?v=my21die0';
-import { maybeAskSignIn } from './ui/signin.js?v=my21die0';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my21die0';
-import { PackScreen } from './ui/packopen.js?v=my21die0';
-import { wait, anim } from './ui/fx.js?v=my21die0';
-import * as Decks from './decks.js?v=my21die0';
-import * as Net from './net.js?v=my21die0';
-import * as Store from './store.js?v=my21die0';
-import * as Account from './account.js?v=my21die0';
-import { CollectionScreen } from './ui/collection.js?v=my21die0';
-import { initMusic } from './ui/music.js?v=my21die0';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my21die0';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my21die0';
+import { CONFIG } from './config.js?v=my21kmb2';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my21kmb2';
+import { menuBackdrop } from './ui/glass.js?v=my21kmb2';
+import * as Journey from './journey.js?v=my21kmb2';
+import * as Challenge from './challenge.js?v=my21kmb2';
+import { Sparkles } from './ui/sparkles.js?v=my21kmb2';
+import { HomeScene } from './ui/scene.js?v=my21kmb2';
+import { Matchmaker } from './matchmaking.js?v=my21kmb2';
+import { Game } from './engine/engine.js?v=my21kmb2';
+import { RULESETS } from './engine/rules.js?v=my21kmb2';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my21kmb2';
+import { chooseActionExpert } from './engine/search.js?v=my21kmb2';
+import { randomSeed } from './engine/rng.js?v=my21kmb2';
+import { Board } from './ui/board.js?v=my21kmb2';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my21kmb2';
+import { fixCard } from './engine/overrides.js?v=my21kmb2';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my21kmb2';
+import * as Chat from './ui/chat.js?v=my21kmb2';
+import { Logger } from './ui/logger.js?v=my21kmb2';
+import { maybeAskSignIn } from './ui/signin.js?v=my21kmb2';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my21kmb2';
+import { PackScreen } from './ui/packopen.js?v=my21kmb2';
+import { wait, anim } from './ui/fx.js?v=my21kmb2';
+import * as Decks from './decks.js?v=my21kmb2';
+import * as Net from './net.js?v=my21kmb2';
+import * as Store from './store.js?v=my21kmb2';
+import * as Account from './account.js?v=my21kmb2';
+import { CollectionScreen } from './ui/collection.js?v=my21kmb2';
+import { initMusic } from './ui/music.js?v=my21kmb2';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my21kmb2';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my21kmb2';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -525,13 +525,13 @@ async function run() {
     const pr = g.prompt; if (!pr) return;
     if (pr.player === AI) {
       if (net) {
-        setBar(`<span class="muted">Waiting for ${esc(g.P(AI).name)}…</span>`);
+        setBar(`<span class="muted wait">Waiting for ${esc(g.P(AI).name)}…</span>`);
         const m = await nextRemote(); if (g !== game || !m) return;
         try { g.submit(AI, m.action); } catch (err) { desync('Your opponent sent a move this game can\'t accept (' + err.message + ').'); return; }
         if (m.h && m.h !== Net.stateHash(g)) desync('The two copies of the game no longer match.');
         continue;
       }
-      setBar(`<span class="muted">Opponent is thinking…</span>`); await wait(level === 'expert' ? 60 : 280); if (g !== game) return;
+      setBar(`<span class="muted wait">Opponent is thinking…</span>`); await wait(level === 'expert' ? 60 : 280); if (g !== game) return;
       if (level === 'expert') { const act = await chooseActionExpert(g, pr); if (g !== game) return; g.submit(AI, act); continue; }
       g.submit(AI, chooseAction(g, pr)); continue;
     }

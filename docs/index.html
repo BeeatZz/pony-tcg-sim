@@ -1494,6 +1494,7 @@ body[data-screen=game] #choice .bopt[aria-pressed=true]{box-shadow:0 0 0 4px #2a
   body[data-screen=game] #bar>.muted{display:none}
   body[data-screen=game] #bar>button{grid-column:2}
   body[data-screen=game] #bar:empty{display:none}
+  body[data-screen=game] #bar:has(>.wait:only-child){display:none}
 }
 @media (orientation:landscape) and (max-height:520px){
   body[data-screen=game] #mhud{left:12px;top:calc(var(--boardMid,45vh) - 92px)}
@@ -1640,8 +1641,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my21die0"></script>
-<script src="assets/loading/ponies.js?v=my21die0"></script>
+<script src="assets/menu/backgrounds.js?v=my21kmb2"></script>
+<script src="assets/loading/ponies.js?v=my21kmb2"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1925,7 +1926,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my21die0"></script>
+<script type="module" src="js/main.js?v=my21kmb2"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
