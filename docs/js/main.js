@@ -1,31 +1,31 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my178p0v';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my178p0v';
-import { menuBackdrop } from './ui/glass.js?v=my178p0v';
-import * as Journey from './journey.js?v=my178p0v';
-import * as Challenge from './challenge.js?v=my178p0v';
-import { Sparkles } from './ui/sparkles.js?v=my178p0v';
-import { HomeScene } from './ui/scene.js?v=my178p0v';
-import { Matchmaker } from './matchmaking.js?v=my178p0v';
-import { Game } from './engine/engine.js?v=my178p0v';
-import { RULESETS } from './engine/rules.js?v=my178p0v';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my178p0v';
-import { chooseActionExpert } from './engine/search.js?v=my178p0v';
-import { randomSeed } from './engine/rng.js?v=my178p0v';
-import { Board } from './ui/board.js?v=my178p0v';
-import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my178p0v';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR } from './packs.js?v=my178p0v';
-import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my178p0v';
-import { PackScreen } from './ui/packopen.js?v=my178p0v';
-import { wait, anim } from './ui/fx.js?v=my178p0v';
-import * as Decks from './decks.js?v=my178p0v';
-import * as Net from './net.js?v=my178p0v';
-import * as Store from './store.js?v=my178p0v';
-import * as Account from './account.js?v=my178p0v';
-import { CollectionScreen } from './ui/collection.js?v=my178p0v';
-import { initMusic } from './ui/music.js?v=my178p0v';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my178p0v';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my178p0v';
+import { CONFIG } from './config.js?v=my17tbal';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my17tbal';
+import { menuBackdrop } from './ui/glass.js?v=my17tbal';
+import * as Journey from './journey.js?v=my17tbal';
+import * as Challenge from './challenge.js?v=my17tbal';
+import { Sparkles } from './ui/sparkles.js?v=my17tbal';
+import { HomeScene } from './ui/scene.js?v=my17tbal';
+import { Matchmaker } from './matchmaking.js?v=my17tbal';
+import { Game } from './engine/engine.js?v=my17tbal';
+import { RULESETS } from './engine/rules.js?v=my17tbal';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my17tbal';
+import { chooseActionExpert } from './engine/search.js?v=my17tbal';
+import { randomSeed } from './engine/rng.js?v=my17tbal';
+import { Board } from './ui/board.js?v=my17tbal';
+import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my17tbal';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR } from './packs.js?v=my17tbal';
+import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my17tbal';
+import { PackScreen } from './ui/packopen.js?v=my17tbal';
+import { wait, anim } from './ui/fx.js?v=my17tbal';
+import * as Decks from './decks.js?v=my17tbal';
+import * as Net from './net.js?v=my17tbal';
+import * as Store from './store.js?v=my17tbal';
+import * as Account from './account.js?v=my17tbal';
+import { CollectionScreen } from './ui/collection.js?v=my17tbal';
+import { initMusic } from './ui/music.js?v=my17tbal';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my17tbal';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my17tbal';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -98,7 +98,7 @@ async function boot() {
     onCard: iid => onCard(iid), onSlot: (o, l) => onSlot(o, l), onDrop: (iid, l) => onDrop(iid, l),
     onHover: () => {}, onBackground: () => { closePop(); if (board.handSel) board.selectHand(null); hideInfo(); },
     canDrag: iid => pending && (pending.kind === 'main' || pending.kind === 'leap') && game.C(iid).owner === ME && game.zoneOf(iid) === 'hand',
-    bottomInset: () => (innerHeight > innerWidth * 1.05 ? 72 : 0),
+    bottomInset: () => 0,
     onPhase: () => game && refreshTop(),
   });
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (game) board.layout(); drawMenuBg(); }, 120); });
@@ -989,6 +989,27 @@ async function showOver() {
 $('start').onclick = startGame;
 $('openBuilder').onclick = () => { $('menu').hidden = true; openBuilder(); };
 $('openPacks').onclick = () => { $('menu').hidden = true; packs.showPicker(); };
+// Phones: the top bar folds into a small menu button and a phase pill; the rest lives in the game menu
+const mPhase = () => {
+  const on = $('phases').querySelector('.on'), opp = $('phases').classList.contains('opp');
+  $('mPhase').textContent = [$('turn').textContent.trim(), on ? on.textContent : ''].filter(Boolean).join(' · ');
+  $('mPhase').classList.toggle('opp', opp);
+};
+new MutationObserver(mPhase).observe($('top'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+function openGameMenu() {
+  const items = [['logBtn', 'Show the game log'], ['oppMatBtn', null], ['speedBtn', null], ['soundBtn', null], ['concedeBtn', 'Concede'], ['menuBtn', 'Leave the game']]
+    .filter(([id]) => !$(id).hidden).map(([id, label]) => `<button class="${id === 'menuBtn' ? 'warn' : ''}" data-proxy="${id}">${esc(label || $(id).textContent)}</button>`).join('');
+  $('gmenu').innerHTML = `<div class="gmsheet" role="dialog" aria-modal="true" aria-labelledby="gmTitle"><h2 id="gmTitle">Game menu</h2><p class="gmsub">${esc($('rulesTag').textContent)}</p>${items}<button class="go" data-proxy="close">Back to the game</button></div>`;
+  $('gmenu').hidden = false; $('gmenu').querySelector('.go').focus();
+}
+$('mMenuBtn').onclick = openGameMenu;
+$('gmenu').onclick = e => {
+  const b = e.target.closest('[data-proxy]');
+  if (e.target === $('gmenu') || (b && b.dataset.proxy === 'close')) { $('gmenu').hidden = true; $('mMenuBtn').focus(); return; }
+  if (!b) return;
+  $('gmenu').hidden = true; $(b.dataset.proxy).click();
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('gmenu').hidden) { $('gmenu').hidden = true; $('mMenuBtn').focus(); } });
 $('menuBtn').onclick = () => { if (confirmLeave()) { if (net) net.ch.send({ t: 'concede' }); leaveNet(); game = null; pending = null; closePicker(); setBar(''); showHome(); } };
 $('menuHome').onclick = () => { $('menu').hidden = true; showPlay(); };
 $('concedeBtn').onclick = () => { if (!net || !game || game.s.winner != null) return; net.ch.send({ t: 'concede' }); game.concede(ME, 'You conceded'); pending && pending.resolve && (pending = null); run(); };

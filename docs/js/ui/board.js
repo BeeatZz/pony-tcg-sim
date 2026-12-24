@@ -1,10 +1,10 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my178p0v';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my178p0v';
-import { loadMat } from './mats.js?v=my178p0v';
-import { sfx } from './sfx.js?v=my178p0v';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my17tbal';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my17tbal';
+import { loadMat } from './mats.js?v=my17tbal';
+import { sfx } from './sfx.js?v=my17tbal';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -78,17 +78,20 @@ export class Board {
     const UH = H - insetBottom; this.UH = UH;
     const L = this.L = {};
     if (this.portrait) {
-      const cw = Math.min(W / 5.4, UH / 10.5);
+      // Phone, upright: the board fills the screen like a pocket card game. Rival at the top, you at the
+      // bottom, mirrored; lanes meet in the middle, where the action strip sits; your hand rises from the bottom.
+      const cw = Math.min(W / 4.4, UH / 9.2);
       this.cw = cw; this.ch = cw * 1.4; this.k = cw / CW;
-      const ch = this.ch, gap = cw * 1.3;
-      L.slotY = { me: UH * 0.565, opp: UH * 0.335 };
-      L.storyY = { me: UH * 0.715, opp: UH * 0.2 };
-      L.handY = { me: UH - ch * 0.42, opp: 46 + ch * 0.12 };
-      L.pileY = { me: UH * 0.715, opp: UH * 0.2 };
-      L.sceneY = { me: UH * 0.79, opp: UH * 0.13 };
-      L.storyX0 = cw * 0.38; L.small = 0.42; L.pileS = 0.42; L.sceneS = 0.42; L.laneS = 0.94;
-      L.pileX = { main: W - cw * 0.45, scene: W - cw * 1.2, retired: W - cw * 1.95 };
-      L.sceneX = [cw * 0.35, W - cw * 0.35];
+      const ch = this.ch, gap = Math.min(cw * 1.22, (W - cw) / 2.4), top = 50;
+      L.mid = UH * 0.375;
+      L.slotY = { me: L.mid + ch * 0.84, opp: L.mid - ch * 0.84 };
+      L.storyY = { me: L.slotY.me + ch * 1.08, opp: Math.max(top + ch * 0.22, L.slotY.opp - ch * 1.16) };
+      L.pileY = L.storyY;
+      L.sceneY = { me: L.storyY.me + ch * 0.47, opp: L.storyY.opp + ch * 0.4 };
+      L.handS = 1.08; L.handY = { me: UH - ch * L.handS * 0.5, opp: -ch * 0.3 };
+      L.storyX0 = cw * 0.36; L.small = 0.48; L.pileS = 0.4; L.sceneS = 0.36; L.laneS = 1.12;
+      L.pileX = { main: W - cw * 0.3, scene: W - cw * 0.75, retired: W - cw * 1.2 };
+      L.sceneX = [cw * 0.25, W - cw * 0.25];
       L.slotX = col => W / 2 + (col - 1) * gap;
     } else {
       // Layout D: big equal lanes in the middle, each player's row along their edge, your hand
@@ -108,6 +111,7 @@ export class Board {
       L.slotX = col => W / 2 + (col - 1) * gap;
       L.leader = { x: W / 2 - gap - cw * 1.55, s: 0.82 };   // the main character, big, beside the lanes
     }
+    document.documentElement.style.setProperty('--boardMid', Math.round(L.mid ?? (L.slotY.me + L.slotY.opp) / 2) + 'px');
     this.closeTray(true);
     this.drawZones();
     for (const [iid] of this.sprites) this.place(iid, 0);
@@ -214,16 +218,16 @@ export class Board {
       // story track: the main character's spot, then stages I to IV (sideways cards)
       if (L.leader) { zone(L.leader.x, y, cw * L.leader.s, ch * L.leader.s, cw * 0.07); }
       else { const p0 = this.storyPos(sd, -1); zone(p0.x, p0.y, cw * sm, ch * sm, 6); }
-      for (let k = 0; k < 4; k++) { const p = this.storyPos(sd, k); zone(p.x, p.y, cw * sm * 1.4, ch * sm / 1.4, 6); lab(['I', 'II', 'III', 'IV'][k], cw * 0.12, p.x, p.y + dir * (ch * sm / 2.8 + cw * 0.1), 0.85); }
+      for (let k = 0; k < 4; k++) { const p = this.storyPos(sd, k); zone(p.x, p.y, cw * sm * 1.4, ch * sm / 1.4, 6); if (!this.portrait) lab(['I', 'II', 'III', 'IV'][k], cw * 0.12, p.x, p.y + dir * (ch * sm / 2.8 + cw * 0.1), 0.85); }
       // piles
       for (const [kind, label] of [['main', 'Deck'], ['scene', 'Scenes'], ['retired', 'Retired']]) {
         const px = L.pileX[kind], py = L.pileY[sd]; zone(px, py, cw * L.pileS + 6, ch * L.pileS + 6, 7);
-        if (!this.portrait) lab(label, cw * 0.085, px, py + dir * (ch * L.pileS / 2 + cw * 0.1), 0.85);
+        if (!this.portrait && cw >= 80) lab(label, cw * 0.085, px, py + dir * (ch * L.pileS / 2 + cw * 0.1), 0.85);
       }
       if (!this.portrait) { const S = L.sceneStack, ss = L.sceneS[sd]; zone(S.right - S.width / 2, L.sceneY[sd], S.width + 8, ch * ss + 8, 8); this.sceneLabel = this.sceneLabel || {}; this.sceneLabel[sd] = lab('Scenes', cw * 0.11, S.right - S.width / 2, L.sceneY[sd] + dir * (ch * ss / 2 + cw * 0.12), 0.85); }
     }
     // lane names along the line between the mats
-    for (let k = 0; k < 3; k++) lab(`Lane ${this.laneOfCol(k) + 1}`, cw * 0.12, L.slotX(k), mid, 1);
+    if (!this.portrait) for (let k = 0; k < 3; k++) lab(`Lane ${this.laneOfCol(k) + 1}`, cw * 0.12, L.slotX(k), mid, 1);
     this.updateSceneLabels?.();
   }
 
@@ -344,13 +348,13 @@ export class Board {
         const step = n > 1 ? Math.min(cw * 0.2, cw * 1.6 / (n - 1)) : 0, off = i - (n - 1) / 2;
         t.x = this.W / 2 + off * step; t.y = L.handY.opp + Math.abs(off) * cw * 0.02; t.r = Math.PI - Math.max(-0.25, Math.min(0.25, off * 0.07)); t.s = k * 0.36; t.up = false; t.z = 150 + i;
       } else if (sd === 'me') {
-        const maxW = this.portrait ? this.W * 0.82 : Math.min(this.W * 0.44, cw * 7.5);
-        const step = n > 1 ? Math.min(cw * 0.78, maxW / (n - 1)) : 0, off = i - (n - 1) / 2;
+        const hs = L.handS || 1, maxW = this.portrait ? this.W - cw * hs * 0.9 : Math.min(this.W * 0.44, cw * 7.5);
+        const step = n > 1 ? Math.min(cw * hs * 0.78, maxW / (n - 1)) : 0, off = i - (n - 1) / 2;
         const sel = this.handSel === iid, hov = !sel && this.handHover === iid;
-        t.x = this.W / 2 + off * step; t.y = L.handY.me + off * off * cw * 0.02 - (sel ? ch * 0.45 : hov ? ch * 0.3 : 0); t.r = sel || hov ? 0 : off * 0.04; t.z = 200 + i + (sel ? 100 : hov ? 80 : 0); t.s = k * (sel ? 1.25 : hov ? 1.15 : 1); t.lift = sel || hov ? 1 : 0.4;
+        t.x = this.W / 2 + off * step; t.y = L.handY.me + off * off * cw * 0.015 - (sel ? ch * 0.5 : hov ? ch * 0.3 : 0); t.r = sel || hov ? 0 : off * 0.035; t.z = 200 + i + (sel ? 100 : hov ? 80 : 0); t.s = k * hs * (sel ? 1.2 : hov ? 1.1 : 1); t.lift = sel || hov ? 1 : 0.4;
       } else {
-        const step = n > 1 ? Math.min(cw * 0.32, (this.portrait ? this.W * 0.5 : cw * 4) / (n - 1)) : 0, off = i - (n - 1) / 2;
-        t.x = this.W / 2 + off * step; t.y = L.handY.opp; t.r = Math.PI - off * 0.04; t.s = k * 0.5; t.up = false; t.z = 150 + i;
+        const step = n > 1 ? Math.min(cw * 0.22, (this.portrait ? this.W * 0.35 : cw * 4) / (n - 1)) : 0, off = i - (n - 1) / 2;
+        t.x = this.W / 2 + off * step; t.y = L.handY.opp; t.r = Math.PI - off * 0.04; t.s = k * 0.45; t.up = false; t.z = 150 + i;
       }
     } else if (zone === 'adventure') {
       const lane = P.slots.indexOf(iid);
@@ -368,11 +372,11 @@ export class Board {
       }
     } else if (zone === 'scenes') {
       const n = P.scenes.length, i = P.scenes.indexOf(iid);
-      const [x0, x1] = L.sceneX, sw = cw * L.small * 0.62;
-      const step = n > 1 ? Math.min(sw * 1.05, (x1 - x0 - sw) / (n - 1)) : 0;
+      const [x0, x1] = L.sceneX, ss = typeof L.sceneS === 'number' ? L.sceneS : L.small * 0.62, sw = cw * ss;
+      const step = n > 1 ? Math.min(sw * 0.75, (x1 - x0 - sw) / (n - 1)) : 0;
       const dir = sd === 'me' ? 1 : -1;
-      const base = this.portrait ? (sd === 'me' ? x0 + sw / 2 : x1 - sw / 2) : (sd === 'me' ? x0 + sw / 2 : x1 - sw / 2);
-      t.x = base + dir * i * step; t.y = L.sceneY[sd] + (this.portrait ? 0 : (sd === 'me' ? ch * 0.36 : -ch * 0.36)); t.s = k * L.small * 0.62;
+      const base = sd === 'me' ? x0 + sw / 2 : x1 - sw / 2;
+      t.x = base + dir * i * step; t.y = L.sceneY[sd] + (this.portrait ? 0 : (sd === 'me' ? ch * 0.36 : -ch * 0.36)); t.s = k * ss;
       t.up = c.faceUp; t.r = c.tapped ? Math.PI / 2 : 0; t.z = 20 + i;
       if (!this.portrait) { t.y = L.sceneY[sd]; }
     } else if (zone === 'plan') {
@@ -552,7 +556,7 @@ export class Board {
   }
 
   // the size a card is shown at when it takes centre stage (reveals, resolving events)
-  bigScale() { return Math.min(this.UH * 0.62 / CH, this.W * 0.3 / CW); }
+  bigScale() { return Math.min(this.UH * (this.portrait ? 0.42 : 0.62) / CH, this.W * (this.portrait ? 0.62 : 0.3) / CW); }
   // rainbow outlines that pulse outward from behind a card without covering it
   halo(x, y, w, h) {
     if (anim.reduced) return;

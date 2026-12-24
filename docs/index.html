@@ -1365,6 +1365,59 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 .cvzoom .close:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media (max-width:700px){#info.modal .ibox.cv{flex-direction:column;align-items:center;padding:44px 16px 18px}#info.modal .cvart{width:min(280px,72vw)}#info.modal .ibox.wide .cvart{width:min(420px,88vw)}#info.modal .cvtext{padding-right:0;min-width:0}}
 @media (prefers-reduced-motion:reduce){#info .cvcard{transform:none!important;transition:none}.cvzoom{animation:none}}
+
+/* ---------- phones: the duel ---------- */
+#mhud{display:none}
+#gmenu{position:fixed;inset:0;z-index:16;display:grid;place-items:center;padding:16px;background:rgba(59,42,85,.4);backdrop-filter:blur(3px)}
+#gmenu[hidden]{display:none}
+#gmenu .gmsheet{width:min(360px,92vw);background:#fffaf2;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 0 4px #fff,0 18px 40px rgba(20,10,40,.4);color:#3b2a55}
+#gmenu h2{margin:0;font:800 24px 'Baloo 2',Nunito,sans-serif}
+#gmenu .gmsub{margin:-6px 0 4px;font:700 13px Nunito,sans-serif;color:#6a5a86}
+#gmenu button{all:unset;cursor:var(--hand);text-align:center;font:800 17px 'Baloo 2',Nunito,sans-serif;color:#3b2a55;background:#fff;border-radius:99px;padding:10px 16px;box-shadow:0 3px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
+#gmenu button.go{color:#fff;background:linear-gradient(135deg,#ff8fbf,#e86aa6);box-shadow:0 4px 0 #c74f8a}
+#gmenu button.warn{color:#b03a2e}
+#gmenu button:focus-visible{outline:3px solid #7653bd;outline-offset:3px}
+@media (orientation:portrait) and (max-width:760px),(orientation:landscape) and (max-height:520px){
+  body[data-screen=game] #top{display:none}
+  body[data-screen=game] #mhud{display:flex;position:fixed;z-index:6;align-items:center;gap:8px;pointer-events:none}
+  body[data-screen=game] #mhud>*{pointer-events:auto}
+  body[data-screen=game] #mMenuBtn{all:unset;pointer-events:auto;cursor:var(--hand);width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#fffaf2;color:#3b2a55;box-shadow:0 0 0 3px #fff,0 3px 0 3px #e6d8c4}
+  body[data-screen=game] #mMenuBtn svg{width:22px;height:22px}
+  body[data-screen=game] #mMenuBtn:focus-visible{outline:3px solid #7653bd;outline-offset:4px}
+  body[data-screen=game] #mPhase{font:800 13px 'Baloo 2',Nunito,sans-serif;color:#fff;background:#4fa8e6;border-radius:99px;padding:4px 12px;box-shadow:0 0 0 3px #fff;white-space:nowrap}
+  body[data-screen=game] #mPhase.opp{background:#f07aa5}
+  body[data-screen=game] #mPhase:empty{display:none}
+  body[data-screen=game] .plate{font-size:12px;padding:3px 10px;border-radius:12px}
+  body[data-screen=game] .plate b{font-size:14px}
+  body[data-screen=game] #picker .sheet{padding:14px 14px 16px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+  body[data-screen=game] #picker h2{font-size:20px;margin:0 0 10px}
+  body[data-screen=game] #picker .cards{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;overflow:auto;min-height:0}
+  body[data-screen=game] #picker .row{margin-top:12px;flex:none}
+  body[data-screen=game] #bar b{font-size:15px}
+  body[data-screen=game] #bar>.muted{font-size:12px;line-height:1.25}
+  body[data-screen=game] #bar button{min-height:36px;padding:0 14px;font-size:15px}
+}
+@media (orientation:portrait) and (max-width:760px){
+  body[data-screen=game] #mhud{top:8px;left:8px;right:8px}
+  body[data-screen=game] #mPhase{margin-left:auto}
+  body[data-screen=game] #oppPlate{top:12px;left:58px;right:auto;max-width:calc(100vw - 200px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  body[data-screen=game] #oppPlate .gems{display:none}
+  body[data-screen=game] #mePlate{display:none}
+  body[data-screen=game] #bar{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;top:var(--boardMid,39vh);bottom:auto;left:8px;right:8px;width:auto;max-width:none;transform:translateY(-50%);padding:7px 8px 7px 14px;border-radius:18px;text-align:left}
+  body[data-screen=game] #bar>b,body[data-screen=game] #bar>.muted{grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body[data-screen=game] #bar>.muted{display:none}
+  body[data-screen=game] #bar>button{grid-column:2}
+  body[data-screen=game] #bar:empty{display:none}
+}
+@media (orientation:landscape) and (max-height:520px){
+  body[data-screen=game] #mhud{left:12px;top:calc(var(--boardMid,45vh) - 92px)}
+  body[data-screen=game] .plate .lab,body[data-screen=game] .plate>span:not(.gems){display:none}
+  body[data-screen=game] #info .iart{width:calc((100vh - 110px) * .714)!important}
+  body[data-screen=game] #info .ibox{max-height:calc(100vh - 24px);padding:16px}
+  body[data-screen=game] #oppPlate{top:calc(var(--boardMid,45vh) - 38px)!important;left:12px}
+  body[data-screen=game] #mePlate{top:calc(var(--boardMid,45vh) + 6px)!important;left:12px}
+  body[data-screen=game] #bar{top:var(--boardMid,45vh)!important;right:10px;width:200px!important;max-width:200px!important;padding:10px 12px!important}
+}
 </style>
 <div id="loading" role="status" aria-live="polite">
   <div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
@@ -1375,8 +1428,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my178p0v"></script>
-<script src="assets/loading/ponies.js?v=my178p0v"></script>
+<script src="assets/menu/backgrounds.js?v=my17tbal"></script>
+<script src="assets/loading/ponies.js?v=my17tbal"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1559,6 +1612,8 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
   <button id="speedBtn" class="ingame">Animations on</button>
   <button id="soundBtn">Sound</button>
 </header>
+<div id="mhud"><button id="mMenuBtn" aria-label="Game menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><span id="mPhase"></span></div>
+<div id="gmenu" hidden></div>
 <div class="plate" id="oppPlate"></div>
 <div class="plate" id="mePlate"></div>
 <div id="bar" hidden></div>
@@ -1653,7 +1708,7 @@ body[data-screen=game] #picker .row{justify-content:center;margin-top:18px}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my178p0v"></script>
+<script type="module" src="js/main.js?v=my17tbal"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
