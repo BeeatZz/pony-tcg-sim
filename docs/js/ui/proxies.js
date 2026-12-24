@@ -1,8 +1,8 @@
 // Print-ready proxy sheets: a deck as an A4 PDF, 3 × 3 cards per page at real card size (63 × 88 mm), with cut marks.
 // Card pictures come through wsrv.nl (which adds the headers a canvas needs); uploaded art is used as is; if a picture
 // can't load, the drawn card face is printed instead. Sideways cards (stories, scenes) are turned to fit the slot.
-import { CONFIG } from '../config.js?v=my1wtfnj';
-import { faceCanvas } from './cardart.js?v=my1wtfnj';
+import { CONFIG } from '../config.js?v=my1wy2p3';
+import { faceCanvas } from './cardart.js?v=my1wy2p3';
 
 const A4 = { w: 210, h: 297 }, CARD = { w: 63, h: 88 }, PX = { w: 744, h: 1039 };   // pixels: 300 dpi
 const JSPDF = new URL('../vendor/jspdf.umd.min.js', import.meta.url).href;   // jsPDF 2.5.2 (MIT, see vendor/jspdf-LICENSE.txt), loaded only when used
@@ -31,7 +31,7 @@ function loadImg(src) {
 async function cardJpeg(c) {
   let im = null;
   if (CONFIG.useCardImages && c.img) {
-    const src = /^(data|blob):/.test(c.img) ? c.img : `https://wsrv.nl/?url=${encodeURIComponent(c.img)}&w=${PX.h}&output=jpg&q=90`;
+    const src = /^(data|blob):/.test(c.img) ? c.img : `https://wsrv.nl/?url=${encodeURIComponent(c.img)}&w=1100&h=1100&fit=inside&output=jpg&q=90`;
     im = await loadImg(src);
   }
   const cv = document.createElement('canvas'); cv.width = PX.w; cv.height = PX.h;
@@ -48,8 +48,9 @@ async function cardJpeg(c) {
 }
 
 // The cards to print, in deck order: leader, story I–IV, main deck, scenes (one entry per copy unless `single`)
-export function proxyList(deck, { leader = true, main = true, scenes = true, single = false } = {}) {
-  const out = [], add = (id, n) => { for (let i = 0; i < (single ? 1 : n); i++) out.push(id); };
+// With `owned` (real copies by card id), only the copies you don't have yet are listed.
+export function proxyList(deck, { leader = true, main = true, scenes = true, single = false, owned = null } = {}) {
+  const out = [], add = (id, n) => { const k = owned ? Math.max(0, n - (owned[id] || 0)) : n; for (let i = 0; i < (single ? Math.min(1, k) : k); i++) out.push(id); };
   if (leader) { if (deck.mainCharacter) add(deck.mainCharacter, 1); for (const id of deck.story || []) if (id) add(id, 1); }
   if (main) for (const e of deck.main || []) add(e.id, e.count || 1);
   if (scenes) for (const e of deck.scenes || []) add(e.id, e.count || 1);

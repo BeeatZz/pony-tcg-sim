@@ -1,13 +1,13 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1wtfnj';
-import { CONFIG } from '../config.js?v=my1wtfnj';
-import { makeProxyPdf, proxyList } from './proxies.js?v=my1wtfnj';
-import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my1wtfnj';
-import { faceCanvas, bodyText, richText } from './cardart.js?v=my1wtfnj';
-import { scriptStatus } from '../engine/engine.js?v=my1wtfnj';
-import * as Journey from '../journey.js?v=my1wtfnj';
-import * as Decks from '../decks.js?v=my1wtfnj';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1wtfnj';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1wy2p3';
+import { CONFIG } from '../config.js?v=my1wy2p3';
+import { makeProxyPdf, proxyList } from './proxies.js?v=my1wy2p3';
+import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my1wy2p3';
+import { faceCanvas, bodyText, richText } from './cardart.js?v=my1wy2p3';
+import { scriptStatus } from '../engine/engine.js?v=my1wy2p3';
+import * as Journey from '../journey.js?v=my1wy2p3';
+import * as Decks from '../decks.js?v=my1wy2p3';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1wy2p3';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,7 +50,9 @@ export function initDeckBuilder(opts) {
   // keep the preview on a card while you work with its art
   $('bPreview').addEventListener('mouseover', e => e.stopPropagation());
   $('dName').addEventListener('input', () => { deck.name = $('dName').value.slice(0, 60); });
-  $('bSave').onclick = save; $('bCopy').onclick = copyCode; $('bPonyRec').onclick = copyPonyRec; $('bProxy').onclick = printProxies; $('bImport').onclick = importCode; $('bPlay').onclick = play;
+  $('bSave').onclick = save; $('bCopy').onclick = copyCode; $('bPonyRec').onclick = copyPonyRec;
+  try { $('bOwned').checked = localStorage.getItem('ponytcg.showOwned') === '1'; } catch (e) { /* storage blocked */ }
+  $('bOwned').onchange = () => { try { localStorage.setItem('ponytcg.showOwned', $('bOwned').checked ? '1' : '0'); } catch (e) { /* storage blocked */ } renderDeck(); }; $('bProxy').onclick = () => printProxies(); $('bImport').onclick = importCode; $('bPlay').onclick = play;
   $('bNew').onclick = () => openDeck(Decks.blankDeck()); $('bDelete').onclick = del; $('bClose').onclick = () => onClose();
   $('bFrom').addEventListener('change', e => { const v = e.target.value; e.target.value = ''; if (!v) return; const src = [...starters, ...Decks.loadSaved()].find(d => d.id === v); if (src) openDeck(Decks.cloneDeck(src, src.name.replace(/ starter deck$/, '') + ' (custom)')); });
   $('deckSum').addEventListener('click', () => document.body.classList.toggle('deckopen'));
@@ -214,14 +216,23 @@ function renderDeck() {
   const curve = [0, 0, 0, 0, 0, 0, 0], byType = { character: 0, event: 0, item: 0 };
   for (const { id, count } of deck.main) { const c = db.get(id); if (c) { curve[Math.min(6, c.cost ?? 0)] += count; byType[c.type] = (byType[c.type] || 0) + count; } }
   const peak = Math.max(1, ...curve);
-  const one = (c, extra = '') => `<button class="dc" data-card="${esc(c.id)}" aria-label="${esc(c.name)} ${esc(c.id)}, click to remove">${cardImg(c)}${extra}</button>`;
+  // "Show which cards I own": copies beyond your real collection fade out
+  real = loadIrl().byId; const showOwn = $('bOwned').checked, have = id => real[id] || 0;
+  const one = (c, extra = '', miss = false) => `<button class="dc${miss ? ' miss' : ''}" data-card="${esc(c.id)}" aria-label="${esc(c.name)} ${esc(c.id)}${miss ? ', not owned' : ''}, click to remove">${cardImg(c)}${extra}</button>`;
   // each copy of a main deck card is shown on its own, like a laid-out deck
-  const mainCards = mainSorted.flatMap(x => { const c = db.get(x.id); return c ? Array.from({ length: x.count }, () => one(c)) : []; }).join('');
-  const sceneCards = deck.scenes.map(x => { const c = db.get(x.id); return c ? one(c, `<span class="x">×${x.count}</span>`) : ''; }).join('');
+  const mainCards = mainSorted.flatMap(x => { const c = db.get(x.id); return c ? Array.from({ length: x.count }, (_, k) => { const miss = showOwn && k >= have(x.id); return one(c, miss ? '<span class="nown">not owned</span>' : '', miss); }) : []; }).join('');
+  const sceneCards = deck.scenes.map(x => { const c = db.get(x.id), h = Math.min(have(x.id), x.count), miss = showOwn && h < x.count; return c ? one(c, `<span class="x">×${x.count}</span>${miss ? `<span class="nown${h ? ' part' : ''}">own ${h} of ${x.count}</span>` : ''}`, miss && !h) : ''; }).join('');
+  const lead = c => showOwn && !have(c.id);
+  if (showOwn) {
+    const need = Decks.count(deck.main) + Decks.count(deck.scenes) + (mc ? 1 : 0) + st.length;
+    const miss = proxyList(deck, { owned: real }).length;
+    $('ownSum').className = 'ownsum' + (miss ? ' miss' : ''); $('ownSum').innerHTML = !need ? '' : miss ? `You own ${need - miss} of ${need} cards · ${miss} missing<button data-a="printMissing">Print the missing ones</button>` : `You own every card in this deck`;
+    const pm = $('ownSum').querySelector('[data-a=printMissing]'); if (pm) pm.onclick = () => printProxies(true);
+  } else $('ownSum').innerHTML = '';
   $('deckList').innerHTML = `
     <div class="dvhead">
-      <div class="dvsec"><h4>Leader ${mc ? `<button class="lnk" data-leadart="${esc(mc.id)}">Custom art</button>` : ''}</h4><div class="dcards fixed">${mc ? `<button class="dc" data-pick="main-character" data-card-hover="${esc(mc.id)}" aria-label="Leader: ${esc(mc.name)}. Click to choose a different leader">${cardImg(mc)}</button>` : '<button class="dc slot pick" data-pick="main-character">Choose a leader</button>'}</div></div>
-      <div class="dvsec"><h4>Story ${st.length ? `<small class="muted">${esc(st[0].title)}</small>` : ''}</h4><div class="dcards fixed">${st.length ? st.map(c => `<button class="dc" data-pick="story" data-card-hover="${esc(c.id)}" aria-label="Story stage ${esc(c.stage)}: ${esc(c.subtitle || c.name)}. Click to choose a different story">${cardImg(c)}</button>`).join('') : ['I', 'II', 'III', 'IV'].map(r => `<button class="dc slot pick" data-pick="story" aria-label="Choose a story">${r}</button>`).join('')}</div></div>
+      <div class="dvsec"><h4>Leader ${mc ? `<button class="lnk" data-leadart="${esc(mc.id)}">Custom art</button>` : ''}</h4><div class="dcards fixed">${mc ? `<button class="dc${lead(mc) ? ' miss' : ''}" data-pick="main-character" data-card-hover="${esc(mc.id)}" aria-label="Leader: ${esc(mc.name)}${lead(mc) ? ', not owned' : ''}. Click to choose a different leader">${cardImg(mc)}${lead(mc) ? '<span class="nown">not owned</span>' : ''}</button>` : '<button class="dc slot pick" data-pick="main-character">Choose a leader</button>'}</div></div>
+      <div class="dvsec"><h4>Story ${st.length ? `<small class="muted">${esc(st[0].title)}</small>` : ''}</h4><div class="dcards fixed">${st.length ? st.map(c => `<button class="dc${lead(c) ? ' miss' : ''}" data-pick="story" data-card-hover="${esc(c.id)}" aria-label="Story stage ${esc(c.stage)}: ${esc(c.subtitle || c.name)}${lead(c) ? ', not owned' : ''}. Click to choose a different story">${cardImg(c)}${lead(c) ? '<span class="nown">not owned</span>' : ''}</button>`).join('') : ['I', 'II', 'III', 'IV'].map(r => `<button class="dc slot pick" data-pick="story" aria-label="Choose a story">${r}</button>`).join('')}</div></div>
     </div>
     <div class="dvsec"><h4>Main deck <small class="${main === 50 ? 'ok' : 'bad'}">${main}/50</small></h4><div class="dcards">${mainCards || '<span class="dc slot">Click cards on the right to add them</span>'}</div></div>
     <div class="dvsec"><h4>Scene deck <small class="${sc === 15 ? 'ok' : 'bad'}">${sc}/15</small></h4><div class="dcards">${sceneCards || '<span class="dc slot">Add 15 Scenes</span>'}</div></div>
@@ -328,15 +339,16 @@ async function copyCode() {
   catch (e) { showText('Deck code', code); }
 }
 // Proxy sheets: pick what to print, then build the PDF (the maker loads only when used)
-function printProxies() {
+function printProxies(missingFirst = false) {
+  real = loadIrl().byId;
   const el = $('cardModal'), n = o => proxyList(deck, o).length;
   el.innerHTML = `<div class="sheet small"><h2>Print proxies</h2><p class="muted">An A4 PDF with 9 cards per page at real card size (63 × 88 mm) and cut marks. Print it at 100% (actual size), not "fit to page".</p>
-    <div class="pxopts"><label><input type="checkbox" data-o="leader" checked> Leader and story cards</label><label><input type="checkbox" data-o="main" checked> Main deck</label><label><input type="checkbox" data-o="scenes" checked> Scene deck</label><label><input type="checkbox" data-o="single"> Only one copy of each card</label></div>
+    <div class="pxopts"><label><input type="checkbox" data-o="leader" checked> Leader and story cards</label><label><input type="checkbox" data-o="main" checked> Main deck</label><label><input type="checkbox" data-o="scenes" checked> Scene deck</label><label><input type="checkbox" data-o="single"> Only one copy of each card</label><label class="pxmiss"><input type="checkbox" data-o="missing" ${missingFirst ? 'checked' : ''}><span>Only cards I don't own<small>Uses My real cards in the Collection: prints just the copies you're missing.</small></span></label></div>
     <p id="pxInfo"></p><div class="pxbar" hidden><i></i></div><p class="bad" id="pxErr"></p>
     <div class="row"><button class="go" data-a="make">Make PDF</button><button class="alt" data-a="close">Close</button></div></div>`;
   el.hidden = false;
-  const opts = () => Object.fromEntries([...el.querySelectorAll('[data-o]')].map(b => [b.dataset.o, b.checked]));
-  const info = () => { const c = n(opts()); el.querySelector('#pxInfo').textContent = c ? `${c} card${c === 1 ? '' : 's'} on ${Math.ceil(c / 9)} page${c > 9 ? 's' : ''}.` : 'Nothing selected.'; el.querySelector('[data-a=make]').disabled = !c; };
+  const opts = () => { const o = Object.fromEntries([...el.querySelectorAll('[data-o]')].map(b => [b.dataset.o, b.checked])); if (o.missing) o.owned = real; return o; };
+  const info = () => { const c = n(opts()); el.querySelector('#pxInfo').textContent = c ? `${c} card${c === 1 ? '' : 's'} on ${Math.ceil(c / 9)} page${c > 9 ? 's' : ''}.` : opts().missing ? 'You already own every card selected.' : 'Nothing selected.'; el.querySelector('[data-a=make]').disabled = !c; };
   info(); el.oninput = info;
   el.onclick = async e => {
     const a = e.target.dataset.a;
