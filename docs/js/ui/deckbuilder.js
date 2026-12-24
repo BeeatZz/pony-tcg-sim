@@ -1,11 +1,11 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1sxcsu';
-import { CONFIG } from '../config.js?v=my1sxcsu';
-import { faceCanvas, bodyText } from './cardart.js?v=my1sxcsu';
-import { scriptStatus } from '../engine/engine.js?v=my1sxcsu';
-import * as Journey from '../journey.js?v=my1sxcsu';
-import * as Decks from '../decks.js?v=my1sxcsu';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1sxcsu';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1tc7j6';
+import { CONFIG } from '../config.js?v=my1tc7j6';
+import { faceCanvas, bodyText, richText } from './cardart.js?v=my1tc7j6';
+import { scriptStatus } from '../engine/engine.js?v=my1tc7j6';
+import * as Journey from '../journey.js?v=my1tc7j6';
+import * as Decks from '../decks.js?v=my1tc7j6';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1tc7j6';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -242,7 +242,7 @@ function preview(id) {
   el.innerHTML = `<img alt="${esc(c.name)}" class="${wide ? 'wide' : ''}" src="${esc((CONFIG.useCardImages && c.img) || thumbOf(c))}">
     <h3>${esc(c.title || c.name)}</h3>
     <div class="meta">${esc(c.id)} · ${esc(c.type === 'main-character' ? 'Leader' : c.type)}${c.cost != null ? ' · cost ' + c.cost : ''}${c.insp != null ? ' · Inspiration ' + c.insp : ''}${(c.kw || []).length ? ' · ' + esc(c.kw.join(', ')) : ''}</div>
-    <div class="txt">${esc(bodyText(c) || 'No ability.')}</div>
+    <div class="txt">${bodyText(c) ? bodyText(c).split('\n').map(richText).join('<br>') : 'No ability.'}</div>
     ${scripted(c) ? '' : `<div class="warnp">Some of this card's effects aren't scripted yet.</div>`}
     <div class="incount">${n ? `In this deck: ${['main-character', 'story'].includes(c.type) ? 'yes' : '×' + n}` : 'Not in this deck'}</div>
     <div class="pacts"><button class="go" data-padd="${esc(id)}">Add</button><button class="alt" data-prem="${esc(id)}" ${n ? '' : 'disabled'}>Remove one</button></div>
@@ -298,7 +298,7 @@ function showCard(id) {
   }
   const el = $('cardModal');
   el.innerHTML = `<div class="sheet small"><img alt="" src="${faceCanvas(c).toDataURL()}"><h2>${esc(c.name)}</h2><p class="muted">${esc(c.id)} · ${esc(c.type)}${c.cost != null ? ' · cost ' + c.cost : ''}${c.insp != null ? ' · inspiration ' + c.insp : ''}</p>
-    <p>${esc(bodyText(c)).replace(/\n/g, '<br>')}</p>${scripted(c) ? '' : '<p class="bad">Some of this card\'s effects aren\'t scripted yet; in a game they are announced and skipped.</p>'}
+    <p>${bodyText(c).split('\n').map(richText).join('<br>')}</p>${scripted(c) ? '' : '<p class="bad">Some of this card\'s effects aren\'t scripted yet; in a game they are announced and skipped.</p>'}
     <div class="row"><button class="go" data-a="add">Add</button><button class="alt" data-a="rem">Remove</button><button class="alt" data-a="close">Close</button></div></div>`;
   el.hidden = false;
   el.onclick = e => { const a = e.target.dataset.a; if (a === 'add') addCard(id); if (a === 'rem') removeCard(id); if (a === 'close' || e.target === el) el.hidden = true; };

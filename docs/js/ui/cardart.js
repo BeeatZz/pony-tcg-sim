@@ -1,7 +1,7 @@
 // Draws readable card faces from the card data, so the game works even where the real card
 // images can't load. When images are available (see config.js) they replace these faces.
-import { CONFIG } from '../config.js?v=my1sxcsu';
-import { roseWindow, PAL } from './glass.js?v=my1sxcsu';
+import { CONFIG } from '../config.js?v=my1tc7j6';
+import { roseWindow, PAL } from './glass.js?v=my1tc7j6';
 
 export const W = 300, H = 420;
 const cache = new Map();
@@ -44,10 +44,36 @@ function fitText(x, text, bx, by, bw, bh, max = 16, min = 9, weight = 500, color
 }
 function fitName(x, text, max, maxW, weight = 700) { let fs = max; x.font = `${weight} ${fs}px Nunito, system-ui, sans-serif`; while (x.measureText(text).width > maxW && fs > 11) { fs--; x.font = `${weight} ${fs}px Nunito, system-ui, sans-serif`; } return fs; }
 
+// ---- keyword badges, coloured like the printed cards ----
+const KW_CLASS = {
+  appear: 'appear', farewell: 'farewell', adventure: 'adventure', tap: 'tap', 'pre-plan': 'preplan', preplan: 'preplan',
+  revelation: 'revelation', enlightenment: 'revelation', leap: 'leap', triumph: 'triumph', replace: 'replace',
+  'inspo boost': 'boost', explore: 'explore', 'treat for you!': 'treat', 'treat for me!': 'treat', treat: 'treat',
+  'deliver present': 'present', 'unwrap present': 'present',
+};
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export function kwBadge(name) {
+  const k = KW_CLASS[String(name).trim().toLowerCase()] || (/'s present$/i.test(name) ? 'gift' : 'other');
+  return `<b class="kwb kw-${k}">${escH(name === 'Preplan' ? 'Pre-plan' : name)}</b>`;
+}
+// One line of card text as HTML: a leading "Label:" from bodyText, {Keyword} and <Token> marks, and [Card names]
+export function richText(t) {
+  let s = String(t ?? ''), lead = '';
+  const m = s.match(/^([A-Z][A-Za-z -]*(?: · Tap)?): /);
+  if (m && (KW_CLASS[m[1].toLowerCase()] || /· Tap$/.test(m[1]))) { lead = m[1].split(' · ').map(kwBadge).join('') + ' '; s = s.slice(m[0].length); }
+  const parts = s.split(/(\{[^}]+\}|<[^>]+>)/);
+  return lead + parts.map(p => /^\{.+\}$/.test(p) || /^<.+>$/.test(p) ? kwBadge(p.slice(1, -1)) : escH(p).replace(/\[([^\]]+)\]/g, '<span class="cvkw">$1</span>')).join('');
+}
+
 export function bodyText(d) {
   const parts = [];
   for (const a of d.abilities || []) {
     const lab = /^(?:at the end of|when |each time |while |if )/i.test(a.text) && a.trigger !== 'appear' && a.trigger !== 'farewell' && a.trigger !== 'preplan' ? 'Adventure' : TRIG_LABEL[a.trigger] || a.trigger;
+    if (a.trigger === 'activated') {   // show the real cost: Tap as a badge, anything else written out before the effect
+      const cs = String(a.cost || '').split(/,\s*/).filter(Boolean), tap = /^tap$/i.test(cs[0] || '');
+      const rest = (tap ? cs.slice(1) : cs).join(', ');
+      parts.push(`Adventure${tap ? ' · Tap' : ''}: ${rest ? rest[0].toUpperCase() + rest.slice(1) + ': ' : ''}${a.text}`); continue;
+    }
     parts.push(`${lab}: ${a.text}`);
   }
   if (d.text) parts.push(d.text);

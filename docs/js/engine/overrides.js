@@ -21,7 +21,8 @@ export const TEXT_FIX = {
 // Key: card id, then { from trigger: to trigger }.
 export const TRIGGER_FIX = {
   'BP01-CR10': { passive: 'appear' },   // Applejack: {Appear} Choose 2 Scenes in your Scene Area, untap them.
-  'BP01-SR06': { passive: 'appear' },   // Rarity: {Appear} If there is any [Opal] in your Adventure Area, draw 1 card.
+  'BP01-SR06': { passive: 'appear' },
+  'BP03-GR08': { preplan: 'passive' }, // Twilight Sparkle: {Adventure} When you trigger Pre-plan effect, … (a watcher, not her own Pre-plan)   // Rarity: {Appear} If there is any [Opal] in your Adventure Area, draw 1 card.
 };
 
 // Apply the fixes to a card definition once (safe to call many times)

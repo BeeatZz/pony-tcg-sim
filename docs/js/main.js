@@ -1,34 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my1sxcsu';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1sxcsu';
-import { menuBackdrop } from './ui/glass.js?v=my1sxcsu';
-import * as Journey from './journey.js?v=my1sxcsu';
-import * as Challenge from './challenge.js?v=my1sxcsu';
-import { Sparkles } from './ui/sparkles.js?v=my1sxcsu';
-import { HomeScene } from './ui/scene.js?v=my1sxcsu';
-import { Matchmaker } from './matchmaking.js?v=my1sxcsu';
-import { Game } from './engine/engine.js?v=my1sxcsu';
-import { RULESETS } from './engine/rules.js?v=my1sxcsu';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my1sxcsu';
-import { chooseActionExpert } from './engine/search.js?v=my1sxcsu';
-import { randomSeed } from './engine/rng.js?v=my1sxcsu';
-import { Board } from './ui/board.js?v=my1sxcsu';
-import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my1sxcsu';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1sxcsu';
-import * as Chat from './ui/chat.js?v=my1sxcsu';
-import { Logger } from './ui/logger.js?v=my1sxcsu';
-import { maybeAskSignIn } from './ui/signin.js?v=my1sxcsu';
-import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1sxcsu';
-import { PackScreen } from './ui/packopen.js?v=my1sxcsu';
-import { wait, anim } from './ui/fx.js?v=my1sxcsu';
-import * as Decks from './decks.js?v=my1sxcsu';
-import * as Net from './net.js?v=my1sxcsu';
-import * as Store from './store.js?v=my1sxcsu';
-import * as Account from './account.js?v=my1sxcsu';
-import { CollectionScreen } from './ui/collection.js?v=my1sxcsu';
-import { initMusic } from './ui/music.js?v=my1sxcsu';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1sxcsu';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1sxcsu';
+import { CONFIG } from './config.js?v=my1tc7j6';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my1tc7j6';
+import { menuBackdrop } from './ui/glass.js?v=my1tc7j6';
+import * as Journey from './journey.js?v=my1tc7j6';
+import * as Challenge from './challenge.js?v=my1tc7j6';
+import { Sparkles } from './ui/sparkles.js?v=my1tc7j6';
+import { HomeScene } from './ui/scene.js?v=my1tc7j6';
+import { Matchmaker } from './matchmaking.js?v=my1tc7j6';
+import { Game } from './engine/engine.js?v=my1tc7j6';
+import { RULESETS } from './engine/rules.js?v=my1tc7j6';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my1tc7j6';
+import { chooseActionExpert } from './engine/search.js?v=my1tc7j6';
+import { randomSeed } from './engine/rng.js?v=my1tc7j6';
+import { Board } from './ui/board.js?v=my1tc7j6';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my1tc7j6';
+import { fixCard } from './engine/overrides.js?v=my1tc7j6';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my1tc7j6';
+import * as Chat from './ui/chat.js?v=my1tc7j6';
+import { Logger } from './ui/logger.js?v=my1tc7j6';
+import { maybeAskSignIn } from './ui/signin.js?v=my1tc7j6';
+import { initArts, onArtChange, customArtUrl, artOptions } from './ui/arts.js?v=my1tc7j6';
+import { PackScreen } from './ui/packopen.js?v=my1tc7j6';
+import { wait, anim } from './ui/fx.js?v=my1tc7j6';
+import * as Decks from './decks.js?v=my1tc7j6';
+import * as Net from './net.js?v=my1tc7j6';
+import * as Store from './store.js?v=my1tc7j6';
+import * as Account from './account.js?v=my1tc7j6';
+import { CollectionScreen } from './ui/collection.js?v=my1tc7j6';
+import { initMusic } from './ui/music.js?v=my1tc7j6';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my1tc7j6';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my1tc7j6';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -92,7 +93,7 @@ async function boot() {
   loadProgress('packs', 0, 'Filling the booster packs…');
   const pools = await loadJSON(CONFIG.packsUrl, 'packs');
   loadProgress('graphics', 0, 'Setting up the table…');
-  db = new Map(cards.map(c => [c.id, c]));
+  db = new Map(cards.map(c => [c.id, fixCard(c)]));
   app = new PIXI.Application();
   await app.init({ resizeTo: window, background: '#12062a', antialias: true, resolution: Math.min(devicePixelRatio || 1, 2), autoDensity: true });
   Object.assign(app.renderer.events.cursorStyles, { default: 'url(assets/cursor/arrow.svg?v=2) 5 4, auto', pointer: 'url(assets/cursor/arrow.svg?v=2) 5 4, pointer' });
@@ -727,13 +728,13 @@ function showInfo(iid, hover = false) {
   else {
     const toks = [c.treat ? 'Treat' : '', ...(c.presents || []).map(k => `${k}'s Present`)].filter(Boolean).join(', ');
     const live = zone === 'adventure' ? `<p class="live"><b>Inspiration now: ${game.insp(iid)}</b> (printed ${d.insp ?? 0})${c.tapped ? ' · tapped' : ''}${c.mods.some(m => m.protect) ? ' · protected' : ''}${toks ? ' · ' + esc(toks) : ''}${c.item ? ' · adorned with ' + esc(game.name(c.item)) : ''}</p>` : '';
-    const abil = bodyText({ ...d, text: null, story: null, boost: null, explore: null }).split('\n').filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
+    const abil = bodyText({ ...d, text: null, story: null, boost: null, explore: null }).split('\n').filter(Boolean).map(t => `<li>${richText(t)}</li>`).join('');
     // a story card: arrows to step through that player's story
     const P = game.P(c.owner), si = P.story.indexOf(iid);
     const nav = si >= 0 ? `<div class="inav"><button class="alt" data-nav="${si - 1}" ${si === 0 ? 'disabled' : ''} aria-label="Previous story card">‹</button><span>Story · stage ${['I', 'II', 'III', 'IV'][si] || si + 1} of ${P.story.length}${P.stage === si ? ' · here now' : ''}</span><button class="alt" data-nav="${si + 1}" ${si >= P.story.length - 1 ? 'disabled' : ''} aria-label="Next story card">›</button></div>` : '';
     body = `<div class="ibox${d.type === 'story' ? ' wide' : ''}"><div class="iart"><img alt="${esc(d.name)}" data-fid="${esc(d.id)}" src="${cardImg(iid)}"></div>
       <div class="itext"><h3>${esc(d.title || d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>${live}
-      ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}${d.story ? `<p>${esc(d.story)}</p>` : ''}${d.boost ? `<p><b>Inspo Boost</b> ${esc(d.boost)}</p>` : ''}${nav}</div>
+      ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${richText(d.text)}</p>` : ''}${d.story ? `<p>${richText(d.story)}</p>` : ''}${d.boost ? `<p>${richText('Inspo Boost: ' + d.boost)}</p>` : ''}${d.explore ? `<p>${richText('Explore: ' + d.explore)}</p>` : ''}${nav}</div>
       <button class="alt close" aria-label="Close">Close</button></div>`;
   }
   el.innerHTML = body; el.classList.remove('modal'); el.hidden = false; infoPinned = true;
@@ -760,7 +761,7 @@ function cardPrints(d) {
     return { num, img: o.full || o.img, label: o.key === 'own' ? `${RARITY_NAME[base.rarity] || base.rarity || 'Original'} ${base.id}` : o.label };
   });
 }
-const kwHtml = t => esc(t).replace(/\[([^\]]+)\]/g, '<span class="cvkw">$1</span>').replace(/&lt;([^&]+)&gt;/g, '<span class="cvtok">$1</span>');
+const kwHtml = richText;
 function showCardDetails(d, src = cardSrc(d), acts = [], note = '', opt = {}) {
   const sib = storySiblings(d), si = sib.indexOf(d);
   detailSib = sib; detailActs = acts; detailNote = note; detailNav = opt.nav || null; detailCard = d;
@@ -777,7 +778,7 @@ function showCardDetails(d, src = cardSrc(d), acts = [], note = '', opt = {}) {
     <div class="itext cvtext"><h3>${esc(d.title || d.name)}</h3>${d.title && d.name !== d.title ? `<p class="cvsub">${esc(d.name)}</p>` : ''}
       <p class="cvchips">${chips.map(c => `<span>${c}</span>`).join('')}</p>
       ${(d.kw || []).length ? `<p class="cvtraits">${d.kw.map(k => `<span>${esc(k)}</span>`).join('')}</p>` : ''}
-      ${abil ? `<ul class="cvab">${abil}</ul>` : ''}${d.text ? `<p class="cvp">${kwHtml(d.text)}</p>` : ''}${d.story ? `<p class="cvp">${kwHtml(d.story)}</p>` : ''}${d.boost ? `<p class="cvp"><b class="cvlab">Inspo Boost</b>${kwHtml(d.boost)}</p>` : ''}${d.explore ? `<p class="cvp"><b class="cvlab">Explore</b>${kwHtml(d.explore)}</p>` : ''}${!abil && !d.text && !d.story && !d.boost && !d.explore ? '<p class="muted">No ability.</p>' : ''}
+      ${abil ? `<ul class="cvab">${abil}</ul>` : ''}${d.text ? `<p class="cvp">${kwHtml(d.text)}</p>` : ''}${d.story ? `<p class="cvp">${kwHtml(d.story)}</p>` : ''}${d.boost ? `<p class="cvp">${richText('Inspo Boost: ' + d.boost)}</p>` : ''}${d.explore ? `<p class="cvp">${richText('Explore: ' + d.explore)}</p>` : ''}${!abil && !d.text && !d.story && !d.boost && !d.explore ? '<p class="muted">No ability.</p>' : ''}
       ${note ? `<p class="inote">${esc(note)}</p>` : ''}
       ${sib.length > 1 ? `<div class="inav"><button class="alt" data-snav="${si - 1}" ${si === 0 ? 'disabled' : ''} aria-label="Previous story card">‹</button><span>Story · stage ${esc(d.stage || si + 1)} of ${sib.length}</span><button class="alt" data-snav="${si + 1}" ${si >= sib.length - 1 ? 'disabled' : ''} aria-label="Next story card">›</button></div>` : ''}
       <p class="cvown"><span class="r"><b>${nReal}</b> real</span><span class="p"><b>${nPull}</b> pulled</span></p>
