@@ -1,11 +1,11 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my1357c8';
-import { CONFIG } from '../config.js?v=my1357c8';
-import { faceCanvas, bodyText } from './cardart.js?v=my1357c8';
-import { scriptStatus } from '../engine/engine.js?v=my1357c8';
-import * as Journey from '../journey.js?v=my1357c8';
-import * as Decks from '../decks.js?v=my1357c8';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my1357c8';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt } from './arts.js?v=my13d96z';
+import { CONFIG } from '../config.js?v=my13d96z';
+import { faceCanvas, bodyText } from './cardart.js?v=my13d96z';
+import { scriptStatus } from '../engine/engine.js?v=my13d96z';
+import * as Journey from '../journey.js?v=my13d96z';
+import * as Decks from '../decks.js?v=my13d96z';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my13d96z';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -108,9 +108,18 @@ function renderGrid() {
     if (q && !`${c.name} ${c.id} ${(c.kw || []).join(' ')} ${bodyText(c)} ${c.title || ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
+  // a story is picked as a whole, so the browser shows one tile per story (its stage I card)
+  const ROM = { I: 1, II: 2, III: 3, IV: 4 }, firstOf = {};
+  for (const c of cards) if (c.type === 'story' && (!firstOf[c.title] || (ROM[c.stage] || 9) < (ROM[firstOf[c.title].stage] || 9))) firstOf[c.title] = c;
+  const seen = new Set();
+  filtered = filtered.flatMap(c => {
+    if (c.type !== 'story') return [c];
+    if (seen.has(c.title)) return [];
+    seen.add(c.title); return [firstOf[c.title] || c];
+  });
   const grid = $('grid');
-  grid.innerHTML = filtered.map(c => `<button class="tile" data-id="${esc(c.id)}" aria-label="${esc(c.name)} ${esc(c.id)}"><span class="art"></span><span class="cnt" hidden></span>${scripted(c) ? '' : '<span class="warn" title="Some of this card\'s effects are not scripted yet">!</span>'}${real[c.id] || fromPacks[c.id] ? `<span class="own" title="Real cards / from packs">${real[c.id] ? 'real ' + real[c.id] : ''}${real[c.id] && fromPacks[c.id] ? ' · ' : ''}${fromPacks[c.id] ? 'pack ' + fromPacks[c.id] : ''}</span>` : ''}<span class="info" aria-hidden="true" title="Card details">i</span><span class="nm">${esc(c.name)}</span></button>`).join('') || '<p class="muted">No cards match.</p>';
-  $('gridCount').textContent = `${filtered.length} card${filtered.length === 1 ? '' : 's'}`;
+  grid.innerHTML = filtered.map(c => `<button class="tile" data-id="${esc(c.id)}" aria-label="${esc(c.type === 'story' ? c.title + ' story, stages I to IV' : c.name)} ${esc(c.id)}"><span class="art"></span><span class="cnt" hidden></span>${scripted(c) ? '' : '<span class="warn" title="Some of this card\'s effects are not scripted yet">!</span>'}${real[c.id] || fromPacks[c.id] ? `<span class="own" title="Real cards / from packs">${real[c.id] ? 'real ' + real[c.id] : ''}${real[c.id] && fromPacks[c.id] ? ' · ' : ''}${fromPacks[c.id] ? 'pack ' + fromPacks[c.id] : ''}</span>` : ''}<span class="info" aria-hidden="true" title="Card details">i</span><span class="nm">${c.type === 'story' ? `${esc(c.title)}<small>Story I–IV</small>` : esc(c.name)}</span></button>`).join('') || '<p class="muted">No cards match.</p>';
+  $('gridCount').textContent = type === 'story' ? `${filtered.length} stor${filtered.length === 1 ? 'y' : 'ies'}` : `${filtered.length} card${filtered.length === 1 ? '' : 's'}`;
   grid.querySelectorAll('.tile').forEach(t => initDeckBuilder.io.observe(t));
   updateCounts();
 }
@@ -187,7 +196,7 @@ function pickType(t) {
   for (const x of $('fTypeChips').children) x.setAttribute('aria-pressed', x.dataset.t === t);
   $('fText').value = ''; renderGrid();
   $('grid').scrollTop = 0;
-  toastFn(t === 'main-character' ? 'Showing Leaders: click one to lead this deck.' : 'Showing Story cards: click any card of a story to use the whole story.');
+  toastFn(t === 'main-character' ? 'Showing Leaders: click one to lead this deck.' : 'Showing stories: pick one and all four stages go in.');
 }
 
 /* ---------- deck panel: the deck shown as cards ---------- */
