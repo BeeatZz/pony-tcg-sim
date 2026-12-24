@@ -1,30 +1,30 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my13d96z';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my13d96z';
-import { menuBackdrop } from './ui/glass.js?v=my13d96z';
-import * as Journey from './journey.js?v=my13d96z';
-import * as Challenge from './challenge.js?v=my13d96z';
-import { Sparkles } from './ui/sparkles.js?v=my13d96z';
-import { HomeScene } from './ui/scene.js?v=my13d96z';
-import { Matchmaker } from './matchmaking.js?v=my13d96z';
-import { Game } from './engine/engine.js?v=my13d96z';
-import { RULESETS } from './engine/rules.js?v=my13d96z';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my13d96z';
-import { chooseActionExpert } from './engine/search.js?v=my13d96z';
-import { randomSeed } from './engine/rng.js?v=my13d96z';
-import { Board } from './ui/board.js?v=my13d96z';
-import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my13d96z';
-import { initArts, onArtChange, customArtUrl } from './ui/arts.js?v=my13d96z';
-import { PackScreen } from './ui/packopen.js?v=my13d96z';
-import { wait, anim } from './ui/fx.js?v=my13d96z';
-import * as Decks from './decks.js?v=my13d96z';
-import * as Net from './net.js?v=my13d96z';
-import * as Store from './store.js?v=my13d96z';
-import * as Account from './account.js?v=my13d96z';
-import { CollectionScreen } from './ui/collection.js?v=my13d96z';
-import { initMusic } from './ui/music.js?v=my13d96z';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my13d96z';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my13d96z';
+import { CONFIG } from './config.js?v=my147neb';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my147neb';
+import { menuBackdrop } from './ui/glass.js?v=my147neb';
+import * as Journey from './journey.js?v=my147neb';
+import * as Challenge from './challenge.js?v=my147neb';
+import { Sparkles } from './ui/sparkles.js?v=my147neb';
+import { HomeScene } from './ui/scene.js?v=my147neb';
+import { Matchmaker } from './matchmaking.js?v=my147neb';
+import { Game } from './engine/engine.js?v=my147neb';
+import { RULESETS } from './engine/rules.js?v=my147neb';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my147neb';
+import { chooseActionExpert } from './engine/search.js?v=my147neb';
+import { randomSeed } from './engine/rng.js?v=my147neb';
+import { Board } from './ui/board.js?v=my147neb';
+import { faceCanvas, bodyText, backCanvas, forgetArt } from './ui/cardart.js?v=my147neb';
+import { initArts, onArtChange, customArtUrl } from './ui/arts.js?v=my147neb';
+import { PackScreen } from './ui/packopen.js?v=my147neb';
+import { wait, anim } from './ui/fx.js?v=my147neb';
+import * as Decks from './decks.js?v=my147neb';
+import * as Net from './net.js?v=my147neb';
+import * as Store from './store.js?v=my147neb';
+import * as Account from './account.js?v=my147neb';
+import { CollectionScreen } from './ui/collection.js?v=my147neb';
+import { initMusic } from './ui/music.js?v=my147neb';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my147neb';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my147neb';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -103,7 +103,7 @@ async function boot() {
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (game) board.layout(); drawMenuBg(); }, 120); });
   drawMenuBg();
   setInterval(() => ($('fps').textContent = Math.round(app.ticker.FPS) + ' fps'), 600);
-  packs = new PackScreen(app, { db, pools, backCanvas, toast,
+  packs = new PackScreen(app, { db, pools, backCanvas, toast, details: (d, src) => showCardDetails(d, src),
     setBoardVisible: v => { for (const k of ['bg', 'zoneG', 'labels', 'root', 'fx']) board[k].visible = v; },
     onClose: () => showHome(), onCollection: () => collection.open('packs') });
   collection = new CollectionScreen({ db, starters: decks, toast, onClose: () => showHome(), savedDecks: () => Decks.loadSaved() });

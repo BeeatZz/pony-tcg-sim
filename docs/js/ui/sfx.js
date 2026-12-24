@@ -70,6 +70,13 @@ export const sfx = {
     tone(131, { t: 0.86, dur: 1.1, vol: 0.25 }); noise({ t: 0.86, dur: 0.9, vol: 0.12, freq: 6500, q: 0.5, type: 'highpass' });
     twinkle(1.0, 10, 0.05); twinkle(1.5, 8, 0.04);
   },
+  // pack opening: a paper rip, a rising charge before a big pull, light pouring out, and the hit itself
+  packDrop: () => { tone(180, { dur: 0.25, vol: 0.2, slide: 0.6 }); noise({ dur: 0.12, vol: 0.12, freq: 900, q: 0.6, type: 'lowpass' }); },
+  packTear: () => { noise({ dur: 0.32, vol: 0.22, freq: 3600, q: 0.6 }); noise({ t: 0.05, dur: 0.25, vol: 0.12, freq: 6400, q: 1.2 }); tone(120, { dur: 0.25, vol: 0.15, slide: 0.5 }); },
+  packBeam: (tier = 0) => { tone(262, { dur: 1.1, vol: 0.08 + tier * 0.03, type: 'triangle', slide: 2, attack: 0.05 }); twinkle(0.25, 4 + tier * 2, 0.045); },
+  charge: (tier = 2) => { tone(196, { dur: 1.0, vol: 0.1, type: 'sawtooth', slide: tier >= 3 ? 4 : 3, attack: 0.3 }); tone(392, { dur: 1.0, vol: 0.06, type: 'sine', slide: 3, attack: 0.3 }); noise({ dur: 1.0, vol: 0.05, freq: 3000, q: 0.4, type: 'highpass' }); },
+  upgrade: () => { [1046.5, 1318.5, 1568, 2093, 2637].forEach((f, i) => tone(f, { t: i * 0.05, dur: 0.5, vol: 0.06, type: 'triangle' })); noise({ dur: 0.5, vol: 0.1, freq: 7000, q: 0.5, type: 'highpass' }); },
+  hit: (tier = 2) => { tone(98, { dur: 0.7, vol: 0.35, slide: 0.5 }); noise({ dur: 0.5, vol: 0.2, freq: 5200, q: 0.4, type: 'highpass' }); CHIME.forEach((f, i) => tone(f, { t: 0.05 + i * 0.06, dur: 0.9, vol: 0.08, type: 'sine' })); twinkle(0.3, tier >= 3 ? 10 : 6, 0.05); },
   win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, { t: i * 0.12, dur: 0.9, vol: 0.13, type: 'triangle' })),
   lose: () => [392, 349, 311, 262].forEach((f, i) => tone(f, { t: i * 0.16, dur: 0.8, vol: 0.12, type: 'sine' })),
 };

@@ -2,19 +2,39 @@
 // Pull rates follow Kayou's published production ratios: SD01 boosters and BP01/BP02 booster boxes.
 // BP03 and BP04 have only released in Chinese without published English ratios, so they use BP01's.
 
-import * as Store from './store.js?v=my13d96z';
+import * as Store from './store.js?v=my147neb';
 
+// bg: the banner's full-screen picture (in assets/menu). Drop the set's own key art in that folder and point bg at it to use it.
+// fx: the drifting particles on the banner: sparkle, petals, chaos, fireflies or snow.
 export const PRODUCTS = [
-  { set: 'SD01', name: 'Friendships Begin', color: [0xff8fd0, 0x9b6bff] },
-  { set: 'BP01', name: 'Fantasy Wonderland', color: [0x7fd4ff, 0xb98cff] },
-  { set: 'BP02', name: 'Discord', color: [0xffb35c, 0x8a5cd6] },
-  { set: 'BP03', name: 'Nightmare Night', color: [0x6a4bd8, 0x1f8a70] },
-  { set: 'BP04', name: "Hearth's Warming", color: [0xff6b6b, 0x4fb36a] },
+  { set: 'SD01', name: 'Friendships Begin', color: [0xff8fd0, 0x9b6bff], bg: 'ponyville.webp', fx: 'sparkle' },
+  { set: 'BP01', name: 'Fantasy Wonderland', color: [0x7fd4ff, 0xb98cff], bg: 'waterfall.webp', fx: 'petals' },
+  { set: 'BP02', name: 'Discord', color: [0xffb35c, 0x8a5cd6], bg: 'orchard.webp', fx: 'chaos', filter: 'hue-rotate(205deg) saturate(1.25)' },
+  { set: 'BP03', name: 'Nightmare Night', color: [0x6a4bd8, 0x1f8a70], bg: 'glowing-forest.webp', fx: 'fireflies' },
+  { set: 'BP04', name: "Hearth's Warming", color: [0xff6b6b, 0x4fb36a], bg: 'canterlot.webp', fx: 'snow' },
 ];
 
 // Rarity tiers for the reveal animation
 export const TIER = { C: 0, U: 0, SPR: 0, ER: 0, SR: 1, GR: 2, CR: 2, RR: 2, '※ER': 2, '※SPR': 3, '※GR': 3, '※CR': 3, '※RR': 3 };
 export const RARITY_NAME = { C: 'Common', U: 'Uncommon', SPR: 'Sapphire Rare', ER: 'Emerald Rare', SR: 'Silver Rare', GR: 'Gold Rare', CR: 'Colorful Rare', RR: 'Ruby Rare', '※ER': 'Shining Emerald Rare', '※SPR': 'Shining Sapphire Rare', '※GR': 'Shining Gold Rare', '※CR': 'Shining Colorful Rare', '※RR': 'Shining Ruby Rare' };
+
+// rarities from rarest down, for lists and the rates table
+export const RANKS = ['※RR', '※CR', '※GR', '※SPR', '※ER', 'RR', 'CR', 'GR', 'SR', 'ER', 'SPR', 'U', 'C'];
+export const RARITY_COLOR = { C: '#b9aecf', U: '#8fb7e0', SPR: '#4f8de8', ER: '#2fb47c', SR: '#a9b8cc', GR: '#e8b33c', CR: '#e06ad0', RR: '#e0465f', '※ER': '#2fb47c', '※SPR': '#4f8de8', '※GR': '#e8b33c', '※CR': '#e06ad0', '※RR': '#e0465f' };
+
+// Pull rates for the rates table, measured by opening 20,000 packs with a fixed seed (so they don't change between visits)
+const rateCache = {};
+export function pullRates(pools, set) {
+  if (rateCache[set]) return rateCache[set];
+  let a = 0x9e3779b9; const rng = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const N = 20000, packsWith = {}, cards = {};
+  for (let i = 0; i < N; i++) {
+    const got = new Set();
+    for (const p of openPack(pools, set, rng)) { cards[p.rarity] = (cards[p.rarity] || 0) + 1; got.add(p.rarity); }
+    for (const r of got) packsWith[r] = (packsWith[r] || 0) + 1;
+  }
+  return (rateCache[set] = RANKS.filter(r => packsWith[r]).map(r => ({ rarity: r, pack: packsWith[r] / N, perCard: cards[r] / (N * 5) })));
+}
 
 function weighted(rng, table) {
   let tot = 0; for (const [, w] of table) tot += w;
