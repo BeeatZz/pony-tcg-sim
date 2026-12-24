@@ -36,7 +36,13 @@ const original = c => (c._orig ? { ...c, img: c._orig.img, thumb: c._orig.thumb 
 // everything a card can look like: its own art, other printings, the player's uploads for it
 export function artOptions(db, c) {
   const out = [];
-  for (const x of group(db, c)) out.push({ key: x.id === c.id ? 'own' : 'print:' + x.id, label: x.id === c.id ? 'Original' : `${x.rarity || ''} ${x.id}`.trim(), img: x.thumb || x.img, full: x.img });
+  const RN = { C: 'Common', U: 'Uncommon', SPR: 'Sapphire Rare', ER: 'Emerald Rare', SR: 'Silver Rare', GR: 'Gold Rare', CR: 'Colorful Rare', RR: 'Ruby Rare' };
+  const own = original(c); out.push({ key: 'own', label: 'Original', img: own.thumb || own.img, full: own.img });
+  for (const x of group(db, c)) if (x.id !== c.id) out.push({ key: 'print:' + x.id, label: `${RN[x.rarity] || x.rarity || ''} ${x.id}`.trim(), img: x.thumb || x.img, full: x.img });
+  for (const x of group(db, c)) for (const e of extra.get(x.id) || []) {
+    const tail = /D$/.test(e.num) ? ' (day)' : /N$/.test(e.num) ? ' (night)' : '';
+    out.push({ key: 'print:' + e.num, label: `${RNAME[e.rarity] || e.rarity} Rare ${e.num.replace('※', '')}${tail}`, img: e.img, full: e.img });
+  }
   for (const [k, url] of pics) if (k.startsWith(c.id + '#')) out.push({ key: 'custom:' + k, label: 'Your picture', img: url, full: url, custom: true });
   return out;
 }
@@ -48,13 +54,22 @@ function apply(db, id) {
   const c = db.get(id); if (!c) return;
   if (!c._orig) c._orig = { img: c.img, thumb: c.thumb };
   const p = prefs[id] || 'own';
-  if (p.startsWith('print:') && db.get(p.slice(6))) { const o = db.get(p.slice(6)); const src = o._orig || o; c.img = src.img; c.thumb = src.thumb; }
+  const e = p.startsWith('print:') ? [...extra.values()].flat().find(x => x.num === p.slice(6)) : null;
+  if (e) { c.img = e.img; c.thumb = e.img; }
+  else if (p.startsWith('print:') && db.get(p.slice(6))) { const o = db.get(p.slice(6)); const src = o._orig || o; c.img = src.img; c.thumb = src.thumb; }
   else if (p.startsWith('custom:') && pics.get(p.slice(7))) { c.img = c.thumb = pics.get(p.slice(7)); }
   else { c.img = c._orig.img; c.thumb = c._orig.thumb; }
 }
 function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* storage full or blocked */ } }
 
-export async function initArts(db) {
+const RNAME = { '※ER': 'Shining Emerald', '※SPR': 'Shining Sapphire', '※GR': 'Shining Gold', '※CR': 'Shining Colorful', '※RR': 'Shining Ruby' };
+const extra = new Map();   // card id -> [{ num, img, rarity }]
+export async function initArts(db, pools) {
+  extra.clear();
+  for (const set of Object.values(pools || {})) for (const [rar, list] of Object.entries(set)) for (const x of list) {
+    if (x.num === x.id || !x.img || !db.get(x.id)) continue;
+    const l = extra.get(x.id) || extra.set(x.id, []).get(x.id); if (!l.some(y => y.num === x.num)) l.push({ num: x.num, img: x.img, rarity: rar });
+  }
   try { await idbDo('readonly', st => { const r = st.openCursor(); r.onsuccess = () => { const cur = r.result; if (cur) { pics.set(cur.key, cur.value); cur.continue(); } }; return null; }); }
   catch (e) { /* IndexedDB unavailable: only other printings can be chosen */ }
   for (const id of Object.keys(prefs)) apply(db, id);
