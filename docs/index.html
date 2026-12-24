@@ -3,7 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Pony Sim</title>
+<title>Pony Sim · My Little Pony TCG Simulator (Kayou)</title>
+<meta name="description" content="Play the Kayou My Little Pony trading card game free in your browser. Duel the computer or friends online, build decks with every card, open booster packs and track your real card collection. Fan-made.">
+<meta name="keywords" content="My Little Pony TCG, Kayou My Little Pony card game, MLP TCG simulator, MLP card game online, Pony Sim, deck builder, pack opening, collection tracker">
+<link rel="canonical" href="https://beeatzz.github.io/pony-tcg-sim/">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#7653bd">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pony Sim">
+<meta property="og:title" content="Pony Sim · Play the My Little Pony card game in your browser">
+<meta property="og:description" content="Free, fan-made simulator for the Kayou My Little Pony TCG: duel the computer or a friend, build decks, open packs and track your real collection.">
+<meta property="og:url" content="https://beeatzz.github.io/pony-tcg-sim/">
+<meta property="og:image" content="https://beeatzz.github.io/pony-tcg-sim/assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pony Sim home screen: Play, Decks, Packs, Collection">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pony Sim · My Little Pony TCG Simulator">
+<meta name="twitter:description" content="Play the Kayou My Little Pony card game in your browser: duels, deck building, packs and a collection tracker.">
+<meta name="twitter:image" content="https://beeatzz.github.io/pony-tcg-sim/assets/og-image.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Pony Sim","url":"https://beeatzz.github.io/pony-tcg-sim/","applicationCategory":"GameApplication","genre":"Trading card game","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"description":"Play the Kayou My Little Pony trading card game free in your browser. Duel the computer or friends online, build decks with every card, open booster packs and track your real card collection. Fan-made.","isAccessibleForFree":true}</script>
 <meta name="claude:search" content="A fan-made simulator for the Kayou My Little Pony trading card game. Pick a starter deck and a rule set, then duel a computer opponent on an animated board with lanes, story stages, plans, scenes and inspiration boosts. Works like digital card games such as Master Duel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Baloo+2:wght@600;700;800&family=Grandstander:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -347,6 +368,11 @@ body[data-screen=packs] #top{display:none}
 </style>
 </head>
 <body data-screen="loading">
+<noscript><div style="max-width:720px;margin:40px auto;padding:20px;font:16px/1.5 sans-serif;color:#fff3d6">
+<h1>Pony Sim: a My Little Pony TCG simulator</h1>
+<p>Pony Sim is a free, fan-made simulator for the Kayou My Little Pony trading card game that runs in your browser. Turn on JavaScript to play.</p>
+<ul><li>Duel a computer opponent at four difficulty levels, or play a friend online</li><li>Build decks with every released card, import decks from PonyRec, and export them back</li><li>Open booster packs from every set, with real pull rates</li><li>Track the real cards you own and log your pulls from your phone</li><li>Print proxy sheets for playtesting</li></ul>
+<p>Card data and images: PonyRec (ponyrec.net). Not affiliated with Kayou or Hasbro.</p></div></noscript>
 <style>
 #stage{position:fixed;inset:0;touch-action:none}
 /* ---------- Loading (same morning sky as home, drawn with CSS so it shows instantly) ---------- */
@@ -1608,8 +1634,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my1yw8an"></script>
-<script src="assets/loading/ponies.js?v=my1yw8an"></script>
+<script src="assets/menu/backgrounds.js?v=my20c5ng"></script>
+<script src="assets/loading/ponies.js?v=my20c5ng"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1893,7 +1919,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my1yw8an"></script>
+<script type="module" src="js/main.js?v=my20c5ng"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
