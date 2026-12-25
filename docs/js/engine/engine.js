@@ -3,10 +3,10 @@
 // Every input is an action, so replaying the same seed and actions gives the same game:
 // that's what online play will send between the two players.
 
-import { makeRng, shuffle } from './rng.js?v=my21kmb2';
-import { RULESETS, CONSTANTS } from './rules.js?v=my21kmb2';
-import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my21kmb2';
-import { fixCard } from './overrides.js?v=my21kmb2';
+import { makeRng, shuffle } from './rng.js?v=my2gr3z0';
+import { RULESETS, CONSTANTS } from './rules.js?v=my2gr3z0';
+import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my2gr3z0';
+import { fixCard } from './overrides.js?v=my2gr3z0';
 
 export class GameOver extends Error {
   constructor(winner, reason) { super(reason); this.winner = winner; this.reason = reason; }
@@ -55,7 +55,8 @@ export class Game {
   D(iid) { return this.db.get(this.s.cards[iid].id); }
   rival(i) { return 1 - i; }
   on(fn) { this.listeners.push(fn); }
-  emit(type, data = {}) { const e = { type, ...data }; this.events.push(e); this.listeners.forEach(f => f(e)); }
+  // every event raised while an ability resolves carries that ability's card as `src`, so the table can show who did what
+  emit(type, data = {}) { const e = { type, ...(this.curSrc != null && data.src == null && type !== 'ability' ? { src: this.curSrc } : {}), ...data }; this.events.push(e); this.listeners.forEach(f => f(e)); }
   say(text, data = {}) { this.emit('log', { text, ...data }); }
   name(iid) { return iid ? this.D(iid).name : '?'; }
 
@@ -217,7 +218,7 @@ export class Game {
     const c = this.C(holder), i = c.presents.indexOf(kind); if (i < 0) return;
     c.presents.splice(i, 1);
     this.emit('unwrap', { iid: holder, kind }); this.say(`${this.name(holder)} unwraps ${kind}'s Present.`);
-    const p = c.owner, ctx = { p, src: holder, target: holder, text: kind + "'s Present" };
+    const p = c.owner, ctx = { p, src: holder, target: holder, text: kind + "'s Present", kind: 'present', present: kind };
     const prog = PRESENTS[kind.toLowerCase()];
     if (prog) yield* this.run(prog, ctx);
     if (/applejack/i.test(kind) && this.zoneOf(holder) === 'adventure') c.tempActs.push({ until: 'turn', text: 'Choose 1 Scene in your Scene Area, untap it.', prog: compileEffect('Choose 1 Scene in your Scene Area, untap it.') });
@@ -607,7 +608,7 @@ export class Game {
       this.emit('play', { iid: x, player: a, event: true });
       this.fire('eventPlayed', { player: a, iid: x });
       this.say(`${P.name} plays ${this.name(x)}.`);
-      yield* this.run(this.eventProg(x).prog, { p: a, src: x, text: this.D(x).text });
+      yield* this.run(this.eventProg(x).prog, { p: a, src: x, text: this.D(x).text, kind: 'event' });
       this.C(x).zone = 'retired'; P.retired.push(x); this.emit('move', { iid: x, from: 'resolving', to: 'retired', owner: a });
     } else if (o.type === 'adorn') {
       this.pay(a, payFor(x));
@@ -617,27 +618,27 @@ export class Game {
       this.emit('adorn', { iid: x, holder, player: a });
       this.say(`${P.name} adorns ${this.name(holder)} with ${this.name(x)}.`);
       const ip = this.itemProg(x);
-      if (ip === null) yield* this.run(null, { p: a, src: x, text: this.D(x).text });
-      else if (ip.onAdorn) yield* this.run(ip.onAdorn, { p: a, src: holder, text: this.D(x).text });
+      if (ip === null) yield* this.run(null, { p: a, src: x, text: this.D(x).text, kind: 'item' });
+      else if (ip.onAdorn) yield* this.run(ip.onAdorn, { p: a, src: holder, text: this.D(x).text, kind: 'item' });
       this.fire('adornHand', { iid: holder });
     } else if (o.type === 'act') {
       const ab = this.abilities(x)[o.ab];
       yield* this.payCost(a, x, ab.pay || { tap: true });
       this.emit('activate', { iid: x, player: a });
-      yield* this.run(ab.prog, { p: a, src: x, text: ab.text });
+      yield* this.run(ab.prog, { p: a, src: x, text: ab.text, kind: 'activated' });
     } else if (o.type === 'itemact') {
       const ip = this.itemProg(this.C(x).item);
       this.C(x).tapped = true; this.emit('tap', { iid: x });
       this.emit('activate', { iid: x, player: a });
       const ga = ip.grantsActs[o.k || 0];
-      yield* this.run(ga.prog, { p: a, src: x, text: ga.text });
+      yield* this.run(ga.prog, { p: a, src: x, text: ga.text, kind: 'activated' });
     } else if (o.type === 'temp') {
       const t = this.C(x).tempActs[o.k];
       this.C(x).tapped = true; this.emit('tap', { iid: x });
-      yield* this.run(t.prog, { p: a, src: x, text: t.text });
+      yield* this.run(t.prog, { p: a, src: x, text: t.text, kind: 'activated' });
     } else if (o.type === 'explore') {
       this.C(x).faceUp = false; this.emit('flip', { iid: x, faceUp: false });
-      yield* this.run(compileEffect(this.D(x).explore), { p: a, src: x, text: this.D(x).explore });
+      yield* this.run(compileEffect(this.D(x).explore), { p: a, src: x, text: this.D(x).explore, kind: 'explore' });
     }
   }
 
@@ -655,7 +656,7 @@ export class Game {
       const k = this.queue.findIndex(t => t.player === a);
       const t = this.queue.splice(k >= 0 ? k : 0, 1)[0];
       this.emit('trigger', { iid: t.iid, trigger: t.ab.trigger });
-      yield* this.run(t.ab.prog, { p: t.player, src: t.iid, text: t.ab.text, target: t.target, replaced: t.replaced });
+      yield* this.run(t.ab.prog, { p: t.player, src: t.iid, text: t.ab.text, target: t.target, replaced: t.replaced, kind: t.ab.trigger });
     }
   }
 
@@ -751,7 +752,7 @@ export class Game {
       const o = yield* this.ask(i, 'boost', 'Inspiration Boost', opts, { contactChar: mine });
       if (o.key === 'done') return;
       this.C(o.iid).faceUp = false; this.emit('flip', { iid: o.iid, faceUp: false, cause: 'boost' });
-      yield* this.run(this.boostProg(o.iid), { p: i, src: o.iid, contactChar: mine, text: this.D(o.iid).boost });
+      yield* this.run(this.boostProg(o.iid), { p: i, src: o.iid, contactChar: mine, text: this.D(o.iid).boost, kind: 'boost' });
     }
   }
 
@@ -795,7 +796,7 @@ export class Game {
     this.emit('promote', { player: i, stage: p.stage });
     this.say(`${p.name} promotes their story to stage ${STAGE[p.stage]}.`);
     if (p.stage >= 3) throw new GameOver(i, `${p.name} completed their story`);
-    yield* this.run(this.storyProg(p.story[p.stage]), { p: i, src: p.story[p.stage], text: this.D(p.story[p.stage]).story });
+    yield* this.run(this.storyProg(p.story[p.stage]), { p: i, src: p.story[p.stage], text: this.D(p.story[p.stage]).story, kind: 'story' });
   }
 
   *intervene(a, r) {
@@ -815,7 +816,7 @@ export class Game {
     const pre = blocked ? null : this.abilities(x).find(ab => ab.trigger === 'preplan');
     if (pre) {
       const RP = this.P(r);
-      const ctx = { p: r, src: x, text: pre.text, preplan: x, enlight: !!this.rules.enlightenment && !RP.plans.some(Boolean) && !RP.preplanUsed };
+      const ctx = { p: r, src: x, text: pre.text, kind: 'preplan', preplan: x, enlight: !!this.rules.enlightenment && !RP.plans.some(Boolean) && !RP.preplanUsed };
       if (this.rules.preplanMustResolve || this.canDo(pre.prog, ctx)) {
         this.emit('trigger', { iid: x, trigger: 'preplan' });
         this.C(x).zone = 'resolving';
@@ -848,6 +849,12 @@ export class Game {
   }
 
   *run(prog, ctx) {
+    const prev = this.curSrc;
+    this.curSrc = ctx.src;
+    this.emit('ability', { src: ctx.src, kind: ctx.kind || null, text: ctx.text || '', player: ctx.p, contactChar: ctx.contactChar, present: ctx.present });
+    try { yield* this.runInner(prog, ctx); } finally { this.curSrc = prev; }
+  }
+  *runInner(prog, ctx) {
     if (prog == null) {
       this.emit('unscripted', { iid: ctx.src, text: ctx.text });
       this.say(`(${this.name(ctx.src)}: this effect isn't scripted yet, so it was skipped.)`);

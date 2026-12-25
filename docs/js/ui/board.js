@@ -1,11 +1,12 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my21kmb2';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my21kmb2';
-import { CONFIG } from '../config.js?v=my21kmb2';
-import { loadMat } from './mats.js?v=my21kmb2';
-import { sfx } from './sfx.js?v=my21kmb2';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my2gr3z0';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my2gr3z0';
+import { CONFIG } from '../config.js?v=my2gr3z0';
+import { loadMat } from './mats.js?v=my2gr3z0';
+import { EffectFX } from './effectfx.js?v=my2gr3z0';
+import { sfx } from './sfx.js?v=my2gr3z0';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -474,6 +475,7 @@ export class Board {
         t.x = this.W / 2 + (i - (n - 1) / 2) * step; t.y = this.UH * 0.46; t.s = bs; t.z = 900 + i;
       }
     } else t.show = false;
+    if (this.duel && (iid === this.duel.a || iid === this.duel.b) && zone === "adventure") { t.y += (this.duel.mid - t.y) * 0.22; t.z = 960; }   // contestants stay drawn in while a contact plays out
     return t;
   }
 
@@ -726,11 +728,18 @@ export class Board {
   async play(events) {
     this.animating = true;
     const g = this.g;
-    for (const e of events) {
+    if (this.bubble && performance.now() - this.bubbleAt > 1600) this.clearBubble();
+    for (let ei = 0; ei < events.length; ei++) {
+      const e = events[ei], nx = events[ei + 1];
       const s = e.iid ? this.sprites.get(e.iid) : null;
       switch (e.type) {
+        case 'ability': await this.abilityFx(e); if (e.kind === 'boost' && e.contactChar != null) await this.boostPour(e.src, e.contactChar); break;
         case 'move': {
-          if (e.to === 'hand' && (e.cause === 'deal' || e.cause === 'draw')) { sfx.draw(); this.place(e.iid, 300); await wait(e.cause === 'deal' ? 45 : 140); }
+          if (e.to === 'retired' && nx && nx.type === 'retire' && nx.iid === e.iid) break;   // the retire event that follows shows it, where the card stands
+          if (e.to === 'hand' && (e.cause === 'deal' || e.cause === 'draw')) { sfx.draw(); this.drawPulse(e.owner); this.place(e.iid, 300); await wait(e.cause === 'deal' ? 45 : 140); }
+          else if (e.to === 'hand' && e.cause !== 'mulligan') await this.toHandFx(e);
+          else if (e.to === 'retired' && (e.from === 'hand' || e.cause === 'discard')) await this.discardFx(e);
+          else if (e.from === 'adventure' && e.to === 'adventure') await this.moveFx(e);
           else if (e.to === 'plan') { this.place(e.iid, 220); await wait(40); }
           else await this.place(e.iid, e.to === 'retired' ? 320 : 280);
           break;
@@ -754,14 +763,10 @@ export class Board {
           if (pw > 0.6) { this.rays(t.x, t.y, 800, 0.5 + pw * 0.3); burst(this.fx, this.T.spark, t.x, t.y, Math.round(pw * 16), { colors: RAINBOW, v: 4, g: 0, unit: this.cw / 110 }); }
           break;
         }
-        case 'adorn': await this.syncAll(260); break;
-        case 'retire': {
-          if (s) { sfx.shatter(); this.shatter(s); s.alpha = 0.35; }
-          await this.place(e.iid, 360);
-          if (s && !s.destroyed) s.alpha = 1;
-          break;
-        }
-        case 'contact': {
+        case 'adorn': await this.adornFx(e); break;
+        case 'retire': if (e.cause === 'contact') await this.duelLoserFx(e); else await this.killFx(e); break;
+        case 'skip': await this.skipFx(e); break;
+        case 'contact': if (this.fxNew !== false) { await this.duelStart(e); break; } {
           const a = this.sprites.get(e.a), b = this.sprites.get(e.b);
           if (a && b) {
             const ya = a.y, yb = b.y, mid = (ya + yb) / 2;
@@ -772,7 +777,7 @@ export class Board {
           }
           break;
         }
-        case 'contactResult': {
+        case 'contactResult': if (this.fxNew !== false) { await this.duelResult(e); break; } {
           const a = this.sprites.get(e.a), b = this.sprites.get(e.b);
           if (a && b) {
             const mid = (a.y + b.y) / 2, x = (a.x + b.x) / 2;
@@ -783,12 +788,12 @@ export class Board {
           }
           break;
         }
-        case 'buff': if (e.n) sfx.buff(e.n > 0); if (s && e.n) this.floatText(s.x, s.y - this.ch * 0.2, `${e.n > 0 ? '+' : ''}${e.n}`, e.n > 0 ? 0x9dffb0 : 0xff9a9a); else if (s && e.protect) this.floatText(s.x, s.y - this.ch * 0.2, 'Protected', 0x9fffd0); this.place(e.iid, 150); await wait(220); break;
-        case 'token': sfx.token(); if (s) { this.floatText(s.x, s.y - this.ch * 0.3, e.removed ? 'Treat removed' : e.token === 'treat' ? 'Treat!' : `${e.kind}'s Present`, 0xffe08a, 0.8); this.ring(s.x, s.y, 0xffe08a, 1.2); } this.place(e.iid, 120); await wait(260); break;
-        case 'unwrap': sfx.token(); if (s) { burst(this.fx, this.T.spark, s.x, s.y, 26, { colors: RAINBOW, v: 5, g: 0.06, unit: this.cw / 110 }); this.floatText(s.x, s.y - this.ch * 0.3, 'Unwrapped!', 0xffb3e6, 0.9); } this.place(e.iid, 120); await wait(320); break;
-        case 'protected': if (s) { this.ring(s.x, s.y, 0x9fffd0, 1.6); this.floatText(s.x, s.y, 'Saved', 0x9fffd0); } await wait(300); break;
-        case 'tap': case 'untap': this.place(e.iid, 160); await wait(e.type === 'tap' ? 60 : 20); break;
-        case 'flip': sfx.flip(); await this.place(e.iid, 240); if (e.cause === 'boost' && s) { this.ring(s.x, s.y, 0x9dffb0, 1.2); } break;
+        case 'buff': if (e.protect) { await this.shieldFx(e); break; } if (e.n) { await this.buffFx(e); break; } if (e.n) sfx.buff(e.n > 0); if (s && e.n) this.floatText(s.x, s.y - this.ch * 0.2, `${e.n > 0 ? '+' : ''}${e.n}`, e.n > 0 ? 0x9dffb0 : 0xff9a9a); else if (s && e.protect) this.floatText(s.x, s.y - this.ch * 0.2, 'Protected', 0x9fffd0); this.place(e.iid, 150); await wait(220); break;
+        case 'token': await this.tokenFx(e); break; case 'tokenOld': sfx.token(); if (s) { this.floatText(s.x, s.y - this.ch * 0.3, e.removed ? 'Treat removed' : e.token === 'treat' ? 'Treat!' : `${e.kind}'s Present`, 0xffe08a, 0.8); this.ring(s.x, s.y, 0xffe08a, 1.2); } this.place(e.iid, 120); await wait(260); break;
+        case 'unwrap': await this.unwrapFx(e); break; case 'unwrapOld': sfx.token(); if (s) { burst(this.fx, this.T.spark, s.x, s.y, 26, { colors: RAINBOW, v: 5, g: 0.06, unit: this.cw / 110 }); this.floatText(s.x, s.y - this.ch * 0.3, 'Unwrapped!', 0xffb3e6, 0.9); } this.place(e.iid, 120); await wait(320); break;
+        case 'protected': await this.shieldFx(e, true); break; case 'protectedOld': if (s) { this.ring(s.x, s.y, 0x9fffd0, 1.6); this.floatText(s.x, s.y, 'Saved', 0x9fffd0); } await wait(300); break;
+        case 'tap': case 'untap': await this.tapFx(e, e.type === 'untap'); break;
+        case 'flip': await this.flipFx(e); break;
         case 'promote': {
           const P = g.P(e.player), sd = this.side(e.player), m = this.sprites.get(P.mc);
           sfx.promote();
@@ -816,17 +821,19 @@ export class Board {
           }
           break;
         }
-        case 'revealTop': await this.syncAll(260); await wait(500); break;
+        case 'revealTop': if (e.peek) await this.peekFx(e); await this.syncAll(260); await wait(500); break;
         case 'trigger': if (e.trigger === 'preplan') { await this.preplanFx(e.iid); break; }
           if (e.trigger === 'triumph' || e.trigger === 'enlightenment') { sfx.triumph(); if (s) { this.rays(s.x, s.y, 900, 0.7); this.floatText(s.x, s.y - this.ch * 0.35, e.trigger === 'triumph' ? 'Triumph!' : 'Enlightenment!', 0xfff3d6, 0.9); } }
-          if (s) { s.glow.tint = 0xffe08a; tween(s.glow, { alpha: 1 }, 120).then(() => tween(s.glow, { alpha: 0 }, 400)); this.ring(s.x, s.y, 0xffe08a, 1.3); } await wait(200); break;
-        case 'activate': if (s) { burst(this.fx, this.T.spark, s.x, s.y, 16, { colors: RAINBOW, v: 3, g: 0, unit: this.cw / 110 }); } break;
-        case 'turn': await this.syncAll(200); sfx.turn(e.player === this.me); this.h.onPhase?.(); await this.banner(e.player === this.me ? 'Your turn' : "Opponent's turn", e.player === this.me ? 0x4fa8e6 : 0xf07aa5); break;
-        case 'phase': this.h.onPhase?.(); if (e.phase === 'contact') { sfx.clash(); await this.banner('Contact', 0xf5a524); } break;
-        case 'lane': this.laneFlash(e.lane); await wait(160); break;
+          await wait(60); break;
+        case 'activate': break;   // the ability's own callout follows
+        case 'turn': this.duelEnd(); this.clearBubble(); await this.syncAll(200); sfx.turn(e.player === this.me); this.h.onPhase?.(); await this.banner(e.player === this.me ? 'Your turn' : "Opponent's turn", e.player === this.me ? 0x4fa8e6 : 0xf07aa5); break;
+        case 'phase': this.duelEnd(); this.h.onPhase?.(); if (e.phase === 'contact') { sfx.clash(); await this.banner('Contact', 0xf5a524); } break;
+        case 'lane': this.duelEnd(); this.laneFlash(e.lane); await wait(160); break;
       }
     }
     await this.syncAll(240);
+    // the last callout fades a little after things settle, unless a choice for it is open
+    const bub = this.bubble; if (bub) setTimeout(() => { if (this.bubble === bub && !this.choosing) this.clearBubble(); }, 1500);
     this.animating = false; anim.speed = 1;
   }
 
@@ -836,3 +843,5 @@ export class Board {
     g.x = x; g.y = y; this.fx.addChild(g); tween(g, { alpha: 0 }, 700, 'inQuad', 300).then(() => g.destroy());
   }
 }
+
+Object.assign(Board.prototype, EffectFX);
