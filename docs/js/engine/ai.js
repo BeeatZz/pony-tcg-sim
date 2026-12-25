@@ -1,5 +1,5 @@
-import { compileEffect } from './compile.js?v=my2i3eya';
-import { CONSTANTS } from './rules.js?v=my2i3eya';
+import { compileEffect } from './compile.js?v=my2i7lw6';
+import { CONSTANTS } from './rules.js?v=my2i7lw6';
 // The computer opponent, at four levels.
 //   easy    makes casual choices and mistakes: plays what it likes, often ends its turn early
 //   normal  plain rules of thumb, one step ahead
@@ -256,7 +256,7 @@ function scoreMainHard(g, p, o, leap) {
 // a lasting effect (a Present), or a buff that turns this turn's contact into a win. A buff "until end of
 // turn" does nothing when no contact is coming (first two turns, the rival's turn) or nobody stands
 // opposite; that is the "boost with nothing in front" the expert used to make.
-function exploreValue(g, p, iid) {
+export function exploreValue(g, p, iid) {
   const prog = compileEffect(g.D(iid).explore || '') || [];
   const me = g.P(p), them = g.P(1 - p);
   const contactNow = g.s.active === p && g.s.turn > CONSTANTS.noContactTurns;

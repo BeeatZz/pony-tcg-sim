@@ -2,17 +2,17 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my2i3eya';
-import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my2i3eya';
-import { faceCanvas, bodyText } from './cardart.js?v=my2i3eya';
-import * as Store from '../store.js?v=my2i3eya';
-import * as Journey from '../journey.js?v=my2i3eya';
-import * as Account from '../account.js?v=my2i3eya';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my2i3eya';
-import { anim, setAnimations } from './fx.js?v=my2i3eya';
-import { musicCtl } from './music.js?v=my2i3eya';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my2i3eya';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my2i3eya';
+import { CONFIG } from '../config.js?v=my2i7lw6';
+import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my2i7lw6';
+import { faceCanvas, bodyText } from './cardart.js?v=my2i7lw6';
+import * as Store from '../store.js?v=my2i7lw6';
+import * as Journey from '../journey.js?v=my2i7lw6';
+import * as Account from '../account.js?v=my2i7lw6';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my2i7lw6';
+import { anim, setAnimations } from './fx.js?v=my2i7lw6';
+import { musicCtl } from './music.js?v=my2i7lw6';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my2i7lw6';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my2i7lw6';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -4,8 +4,8 @@
 // Fair play: a copy is rebuilt from the seed and every action so far, then every card the expert
 // can't see (the rival's hand, both decks and all face-down Plans) is reshuffled at random, so
 // the copies never use hidden information. Several reshuffles are averaged for each move.
-import { Game } from './engine.js?v=my2i3eya';
-import { chooseAction } from './ai.js?v=my2i3eya';
+import { Game } from './engine.js?v=my2i7lw6';
+import { chooseAction, exploreValue } from './ai.js?v=my2i7lw6';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -52,6 +52,8 @@ export function evaluate(g, p) {
   s += 4 * me.plans.filter(Boolean).length * 0.5;
   s += Math.min(me.hand.length, 8) * 1.2 - Math.min(them.hand.length, 8) * 1.0;
   s += me.scenes.length * 0.8 - them.scenes.length * 0.8;
+  // a face-up scene is a boost still in hand
+  s += me.scenes.filter(x => g.C(x).faceUp).length * 0.9 - them.scenes.filter(x => g.C(x).faceUp).length * 0.9;
   if (me.main.length < 6) s -= (6 - me.main.length) * 4;
   return s;
 }
@@ -89,7 +91,7 @@ export async function chooseActionExpert(g, pr, { budgetMs = 2000, samples = 4 }
   const p = pr.player, start = now();
   // order candidates by the Hard player's taste so the most promising are tried first
   const hardPick = chooseAction(g, pr, 'hard').key;
-  const cands = [...pr.options].sort((a, b) => (b.key === hardPick) - (a.key === hardPick));
+  const cands = [...pr.options].filter(o => o.type !== 'explore' || exploreValue(g, p, o.iid) > 0).sort((a, b) => (b.key === hardPick) - (a.key === hardPick));
   let best = null, bestScore = -Infinity;
   for (const opt of cands) {
     if (now() - start > budgetMs && best) break;
@@ -105,7 +107,7 @@ export function chooseActionExpertSync(g, pr, { budgetMs = 2000, samples = 4 } =
   if (!['main', 'leap'].includes(pr.kind) || pr.options.length < 2) return chooseAction(g, pr, 'hard');
   const p = pr.player, start = now();
   const hardPick = chooseAction(g, pr, 'hard').key;
-  const cands = [...pr.options].sort((a, b) => (b.key === hardPick) - (a.key === hardPick));
+  const cands = [...pr.options].filter(o => o.type !== 'explore' || exploreValue(g, p, o.iid) > 0).sort((a, b) => (b.key === hardPick) - (a.key === hardPick));
   let best = null, bestScore = -Infinity;
   for (const opt of cands) {
     if (now() - start > budgetMs && best) break;
