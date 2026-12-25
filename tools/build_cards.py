@@ -1,3 +1,4 @@
+import os
 """Turn the raw PonyRec download into game/data/cards.json.
 
 Usage: python3 tools/build_cards.py
@@ -5,6 +6,15 @@ Reads data/raw/ponyrec_cards.json and data/raw/ponyrec_effects.json.
 Writes one record per mechanically distinct card (alternate arts are listed under `printings`).
 """
 import json, pathlib, re
+
+# Pictures already copied into docs/cards/ by tools/mirror_images.mjs are served from the site itself
+def local_img(u):
+    if not u or not u.startswith('http'):
+        return u
+    from urllib.parse import urlparse
+    import re as _re
+    rel = 'cards/' + '/'.join(_re.sub(r'[^A-Za-z0-9._-]', '_', p) for p in urlparse(u).path.lstrip('/').split('/'))
+    return rel if os.path.exists(os.path.join(os.path.dirname(__file__), '..', 'docs', rel)) else u
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 raw = json.load(open(ROOT / 'data/raw/ponyrec_cards.json'))
@@ -71,9 +81,9 @@ for k in order:
                 abil.append({'trigger': 'preplan', 'cost': None, 'text': m.group(1)})
     if abil: rec['abilities'] = abil
     if c.get('errata_note'): rec['errata'] = c['errata_note']
-    rec['img'] = c['image_url']
+    rec['img'] = local_img(c['image_url'])
     rec['thumb'] = c['thumb_url']
-    alts = [{'num': p['card_number'], 'img': p['image_url'], 'thumb': p['thumb_url'], 'label': p['variant_label'] or p['variant_kind']}
+    alts = [{'num': p['card_number'], 'img': local_img(p['image_url']), 'thumb': local_img(p['thumb_url']), 'label': p['variant_label'] or p['variant_kind']}
             for p in by_key[k]['prints'] if p is not c]
     if alts: rec['printings'] = alts
     rec['fx'] = bool(e)
@@ -94,7 +104,7 @@ for c in raw['cards']:
     if st == 'SD01' and not c['card_number'].lstrip('※').startswith('SD01-'): continue   # starter-deck-only cards aren't in boosters
     rar = c['rarity']
     if rar in ('C', 'U', 'SPR', 'SR', 'GR', 'CR', 'RR', 'ER') or rar.startswith('※'):
-        packs.setdefault(st, {}).setdefault(rar, []).append({'num': c['card_number'], 'id': c['copy_key'], 'img': c['image_url']})
+        packs.setdefault(st, {}).setdefault(rar, []).append({'num': c['card_number'], 'id': c['copy_key'], 'img': local_img(c['image_url'])})
 with open(ROOT / 'docs/data/packs.json', 'w') as f:
     json.dump(packs, f, ensure_ascii=False, separators=(',', ':'))
 print('pack pools:', {k: {r: len(v) for r, v in d.items()} for k, d in packs.items()})
