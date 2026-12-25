@@ -423,6 +423,8 @@ body[data-screen=packs] #top{display:none}
 #bugBtn:hover,#bugBtn:focus-visible{opacity:1}
 #bugBtn svg{width:18px;height:18px}
 body[data-screen=game] #bugBtn{display:none}
+body:has(#packs:not([hidden])) #bugBtn{bottom:auto;top:64px;left:auto;right:10px;padding:7px}
+body:has(#packs:not([hidden])) #bugBtn span{display:none}
 @media (max-width:600px){#bugBtn span{display:none}#bugBtn{padding:8px}}
 body:has(#home:not([hidden])) #bugBtn span{display:none}
 body:has(#home:not([hidden])) #bugBtn{padding:8px}
@@ -474,6 +476,8 @@ body:has(#home:not([hidden])) #bugBtn{padding:8px}
 #logfull .lfc img{width:74px;aspect-ratio:63/88;object-fit:cover;border-radius:7px;display:block;box-shadow:0 3px 10px rgba(59,42,85,.22)}
 @media (max-width:600px){#logfull .lfl{flex-direction:column;align-items:stretch}#logfull .lfc{justify-content:flex-start}#logfull .lfc img{width:64px}}
 #logwrap{cursor:pointer}
+#packres .prbox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px 0 0;font:700 13px Nunito,sans-serif;color:#5a4a76}
+#packres .prbox span{padding:3px 10px;border-radius:999px;background:#fff;border:2px solid var(--rc);font-weight:800;color:#3b2a55}
 </style>
 </head>
 <body data-screen="loading">
@@ -1130,6 +1134,7 @@ body.showlog #logwrap{display:block}
 #packs .gopen small{font:800 12px Nunito,sans-serif;opacity:.85;margin-top:2px}
 #packs .gopen.one{color:var(--gink);background:#fff;box-shadow:0 5px 0 #e6d8c4,inset 0 0 0 2px #eadff7}
 #packs .gopen.ten{color:#fff;background:linear-gradient(135deg,#ff8fbf,#e86aa6);box-shadow:0 5px 0 #c74f8a}
+#packs .gopen.box{color:#fff;background:linear-gradient(135deg,#b48cf0,#7653bd);box-shadow:0 5px 0 #5a3d9e}
 #packs .gopen:hover{transform:translateY(-3px)}
 #packs .gopen[disabled]{cursor:default;opacity:.55;transform:none;filter:grayscale(.6)}
 #packs .gmodal{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(30,18,48,.6);backdrop-filter:blur(3px)}
@@ -1196,10 +1201,11 @@ body.showlog #logwrap{display:block}
   #packs .ghitrow{gap:10px}
   #packs .garrow{top:auto;bottom:auto;width:42px;height:42px;margin-top:0;top:calc(58px + min(22vw,115px))}
   #packs .garrow.l{left:8px}#packs .garrow.r{right:8px}
-  #packs .gfoot{grid-template-columns:auto 1fr;grid-template-areas:"dots dots" "rates pulls";padding:10px 12px 14px;gap:10px}
+  #packs .gfoot{grid-template-columns:1fr;grid-template-areas:"dots" "rates" "pulls";padding:10px 12px 14px;gap:8px}
   #packs .gdots{grid-area:dots;justify-self:center}
-  #packs .gfoot>.gpill{grid-area:rates;font-size:15px;padding:7px 12px;white-space:normal;text-align:center;max-width:130px}
-  #packs .gpulls{grid-area:pulls;gap:8px;flex-wrap:nowrap}
+  #packs .gfoot>.gpill{grid-area:rates;justify-self:center;font-size:14px;padding:6px 14px}
+  #packs .gpulls{grid-area:pulls;gap:8px;flex-wrap:nowrap;justify-self:stretch}
+  #packs .gpulls .gopen{flex:1 1 0}
   #packs .gnote{display:none}
   #packs .gpill .wide{display:none}#packs .gpill .narrow{display:inline}
   #packs .gopen{min-width:0;padding:8px 14px}
@@ -1749,8 +1755,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my2ni6wf"></script>
-<script src="assets/loading/ponies.js?v=my2ni6wf"></script>
+<script src="assets/menu/backgrounds.js?v=my2nu4b3"></script>
+<script src="assets/loading/ponies.js?v=my2nu4b3"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -2039,7 +2045,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my2ni6wf"></script>
+<script type="module" src="js/main.js?v=my2nu4b3"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

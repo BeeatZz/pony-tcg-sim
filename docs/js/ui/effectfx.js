@@ -17,9 +17,9 @@
 // Contact gets its own staging: the lane is spotlit, the two cards meet in the middle with their
 // Inspiration in big plates, boosts pour in and tick the plates up, then the winner is crowned and the
 // loser shatters (a tie cracks both).
-import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=my2ni6wf';
-import { sfx } from './sfx.js?v=my2ni6wf';
-import { W as CW, H as CH } from './cardart.js?v=my2ni6wf';
+import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=my2nu4b3';
+import { sfx } from './sfx.js?v=my2nu4b3';
+import { W as CW, H as CH } from './cardart.js?v=my2nu4b3';
 
 const RAINBOW = [0xff6b9d, 0xffa94d, 0xffe066, 0x69db7c, 0x4dabf7, 0xb197fc];
 export const KIND = {

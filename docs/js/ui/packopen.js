@@ -1,11 +1,11 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my2ni6wf';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my2ni6wf';
-import { sfx } from './sfx.js?v=my2ni6wf';
-import { CONFIG } from '../config.js?v=my2ni6wf';
-import * as Journey from '../journey.js?v=my2ni6wf';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my2ni6wf';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my2nu4b3';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my2nu4b3';
+import { sfx } from './sfx.js?v=my2nu4b3';
+import { CONFIG } from '../config.js?v=my2nu4b3';
+import * as Journey from '../journey.js?v=my2nu4b3';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById, openBox, boxSize } from '../packs.js?v=my2nu4b3';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -149,6 +149,7 @@ export class PackScreen {
     else if (a === 'close') this.closeModal(b.closest('.gmodal').id);
     else if (a === 'rtab') this.ratesTab(b.dataset.t);
     else if (a === 'open') { const n = +b.dataset.n; if (b.disabled) return; this.hide(); this.run(this.sets[this.idx].set, n); }
+    else if (a === 'box') { if (b.disabled) return; const set = this.sets[this.idx].set, n = boxSize(set); if (Journey.isOn() && !Journey.spend(n)) return; this.hide(); this.run(set, n, null, openBox(this.pools, set)); }
   }
   details(id, num) {
     const d = this.db.get(id); if (!d || !this.o.details) return;
@@ -201,7 +202,8 @@ export class PackScreen {
     const jOn = Journey.isOn(), tix = Journey.tickets(), many = jOn ? Math.min(10, tix) : 10;
     $('gTix').hidden = !jOn; $('gTix').innerHTML = `${TICKET}${tix} pack ticket${tix === 1 ? '' : 's'}`;
     $('gPulls').innerHTML = `<button class="gopen one" data-g="open" data-n="1" ${jOn && tix < 1 ? 'disabled' : ''}><b>Open 1</b><small>${jOn ? '1 ticket' : '5 cards'}</small></button>
-      <button class="gopen ten" data-g="open" data-n="${Math.max(many, 2)}" ${jOn && tix < 2 ? 'disabled' : ''}><b>Open ${Math.max(many, 2)}</b><small>${jOn ? `${Math.max(many, 2)} tickets` : '50 cards'}</small></button>`;
+      <button class="gopen ten" data-g="open" data-n="${Math.max(many, 2)}" ${jOn && tix < 2 ? 'disabled' : ''}><b>Open ${Math.max(many, 2)}</b><small>${jOn ? `${Math.max(many, 2)} tickets` : '50 cards'}</small></button>
+      <button class="gopen box" data-g="box" ${jOn && tix < boxSize(p.set) ? 'disabled' : ''} title="${p.set === 'SD01' ? "The 3 packs that come in one starter deck" : 'A sealed box of 20 packs, packed the way Kayou packs real boxes'}"><b>${p.set === 'SD01' ? 'Open a starter' : 'Open a box'}</b><small>${jOn ? `${boxSize(p.set)} tickets` : `${boxSize(p.set)} packs`}</small></button>`;
     if (jOn && tix < 1) $('gPulls').insertAdjacentHTML('afterbegin', '<p class="gnote">Win duels (1 pack vs the computer, 2 vs a player) or a daily challenge (3) to earn more.</p>');
     this.ambKind = p.fx;
     if (!$('packRates').hidden) this.openRates();
@@ -340,8 +342,9 @@ export class PackScreen {
     return { oneIn, P, L: Math.log2(Math.max(1, P)), hit: oneIn >= 5, shining: String(r).startsWith('※'), shape: SHAPE[BASE(r)] || 'spark' };
   }
 
-  async run(set, count, force = null) {
+  async run(set, count, force = null, box = null) {
     this.force = force; this.set = set; this.left = count; this.total = count; this.product = PRODUCTS.find(p => p.set === set); this.session = [];
+    this.boxQ = box; this.boxMode = !!box;
     this.o.setBoardVisible(false); this.layer.visible = true; this.layer.eventMode = 'static';
     document.body.dataset.screen = 'packs';
     this.layer.removeAllListeners();
@@ -439,8 +442,9 @@ export class PackScreen {
 
   roll() {
     const f = this.force;
-    if (!f && Journey.isOn() && !Journey.spend(1)) return null;
-    let raw = openPack(this.pools, this.set);
+    const fromBox = !f && this.boxQ && this.boxQ.length;   // a box's packs are already made (and paid for)
+    if (!f && !fromBox && Journey.isOn() && !Journey.spend(1)) return null;
+    let raw = fromBox ? this.boxQ.shift() : openPack(this.pools, this.set);
     if (f) { const list = this.pools[this.set][f.rarity]; raw = raw.filter(p => p.rarity !== f.rarity && this.power(p.rarity).oneIn < this.power(f.rarity).oneIn).slice(0, 4); while (raw.length < 4) raw.push({ ...this.pools[this.set].C[0], rarity: 'C' }); raw.push({ ...list[Math.floor(Math.random() * list.length)], rarity: f.rarity }); }
     const pulls = raw.map(p => ({ ...p, fx: this.power(p.rarity) }))
       .sort((a, b) => a.fx.oneIn - b.fx.oneIn || RANKS.indexOf(b.rarity) - RANKS.indexOf(a.rarity));
@@ -762,7 +766,10 @@ export class PackScreen {
     const packsOpened = this.session.length / 5, jOn = Journey.isOn(), tix = Journey.tickets();
     const canMore = !jOn || tix >= 1, newN = list.filter(p => p.isNew).length;
     const el = $('packres');
-    el.innerHTML = `<div class="prsheet"><header><h2>${all && packsOpened > 1 ? `${packsOpened} packs opened` : 'Pack results'}</h2><p>${esc(this.product.name)} · ${newN ? `${newN} new card${newN === 1 ? '' : 's'} for your collection` : 'No new cards this time'}</p></header>
+    const boxDone = this.boxMode && this.left === 0 && this.boxQ && !this.boxQ.length;
+    const boxSum = boxDone ? (() => { const n = {}; for (const p of this.session) n[p.rarity] = (n[p.rarity] || 0) + 1;
+      return `<p class="prbox"><b>Your ${this.set === 'SD01' ? 'starter packs' : 'box'}:</b> ${RANKS.filter(r => n[r] && !['C', 'U', 'SPR', 'ER', 'TK'].includes(r)).map(r => `<span style="--rc:${RARITY_COLOR[r]}">${n[r]} ${esc(RARITY_NAME[r])}</span>`).join('')}</p>`; })() : '';
+    el.innerHTML = `<div class="prsheet"><header><h2>${boxDone ? (this.set === 'SD01' ? 'Starter packs opened' : 'Box opened') : all && packsOpened > 1 ? `${packsOpened} packs opened` : this.boxMode ? `Pack ${packsOpened} of ${this.total}` : 'Pack results'}</h2><p>${esc(this.product.name)} · ${newN ? `${newN} new card${newN === 1 ? '' : 's'} for your collection` : 'No new cards this time'}</p>${boxSum}</header>
       <div class="prgrid${list.length > 5 ? ' many' : ''}">${list.map(p => `<button class="prc${p.fx.shining ? ' t3' : p.fx.hit ? ' t2' : ['C', 'U'].includes(BASE(p.rarity)) ? '' : ' t1'}" data-card="${esc(p.id)}" data-num="${esc(p.num)}" style="--rc:${RARITY_COLOR[p.rarity]}" aria-label="${esc(this.db.get(p.id)?.name || p.id)}, ${esc(RARITY_NAME[p.rarity])}${p.isNew ? ', new' : ''}">${this.cardImg(p)}${p.isNew ? '<span class="prnew">New</span>' : ''}<span class="prr">${esc(RARITY_NAME[p.rarity])}</span></button>`).join('')}</div>
       <div class="practs">${this.left > 0 ? `<button class="go" data-a="next">Open next pack <small>${this.left} left</small></button><button class="alt" data-a="skip">Open the rest at once</button>` : canMore ? `<button class="go" data-a="more">Open another</button>` : ''}<button class="alt" data-a="done">Back to packs</button></div></div>`;
     this.fixImgs(el); el.hidden = false;
@@ -773,7 +780,7 @@ export class PackScreen {
   async onBar(a) {
     if (a === 'skip') this.skipAll();
     else if (a === 'next') await this.nextPack();
-    else if (a === 'more') { this.left = 1; this.total = this.session.length / 5 + 1; await this.nextPack(); }
+    else if (a === 'more') { this.boxMode = false; this.boxQ = null; this.left = 1; this.total = this.session.length / 5 + 1; await this.nextPack(); }
     else if (a === 'done') this.close();
   }
 

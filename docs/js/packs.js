@@ -5,7 +5,7 @@
 // Odds per rarity inside the hit slot are only published for Fantasy Wonderland (BP01), so Discord, Nightmare Night
 // and Hearth's Warming use those; the C/TK split isn't published either, so a token is one more card in that slot's pool.
 
-import * as Store from './store.js?v=my2ni6wf';
+import * as Store from './store.js?v=my2nu4b3';
 
 // bg: the banner's full-screen picture (in assets/menu). Drop the set's own key art in that folder and point bg at it to use it.
 // fx: the drifting particles on the banner: sparkle, petals, chaos, fireflies or snow.
@@ -117,3 +117,30 @@ export function addPulls(col, set, pulls) {
   return isNew;
 }
 export const ownedById = col => col.byId || {};
+
+/* ---------- a whole box ---------- */
+// A real box is packed to a recipe, not rolled pack by pack. Booster sets: 20 packs, 6 without a hit and 14 with one;
+// across the 14 hits there are exactly 7 SR, 2 GR, 2 CR, 1 RR and 1 GR※ (Kayou's per-box guarantees for Fantasy Wonderland),
+// exactly one pack has an ER※ in its ER slot, and the last hit is SPR※ 1 box in 4, CR※ 1 in 8, RR※ 1 in 32, else another U/SPR.
+// Friendships Begin comes in starter decks of 3 packs: two with a SR, one whose top card is SR/GR/CR/RR※.
+export const boxSize = set => (set === 'SD01' ? 3 : 20);
+export function openBox(pools, set, rng = Math.random) {
+  const pool = pools[set]; if (!pool) throw new Error('No pack data for ' + set);
+  const has = r => pool[r] && pool[r].length;
+  const take = r => { const k = has(r) ? r : has('SR') ? 'SR' : 'C'; const list = pool[k]; return { ...list[Math.floor(rng() * list.length)], rarity: k }; };
+  const uspr = () => take(rng() < pool.U.length / (pool.U.length + pool.SPR.length) ? 'U' : 'SPR');
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  if (set === 'SD01') {
+    const top = weighted(rng, [['SR', 0.469], ['GR', 0.25], ['CR', 0.25], ['※RR', 0.031]]);
+    return shuffle(['SR', 'SR', top].map(t => [take('C'), take('C'), uspr(), take(rng() < 1 / 12 ? '※ER' : 'ER'), take(t)]));
+  }
+  const wild = (() => { const v = rng(); return v < 1 / 4 ? '※SPR' : v < 1 / 4 + 1 / 8 ? '※CR' : v < 1 / 4 + 1 / 8 + 1 / 32 ? '※RR' : 'U/SPR'; })();
+  const hits = shuffle(['SR', 'SR', 'SR', 'SR', 'SR', 'SR', 'SR', 'GR', 'GR', 'CR', 'CR', 'RR', '※GR', wild]);
+  const shiningEr = Math.floor(rng() * 14);
+  const packs = hits.map((h, i) => [take('C'), take('C'), uspr(), h === 'U/SPR' ? uspr() : take(h), take(i === shiningEr && has('※ER') ? '※ER' : 'ER')]);
+  for (let i = 0; i < 6; i++) {
+    const second = has('TK') && rng() < pool.TK.length / (pool.TK.length + pool.C.length) ? take('TK') : take('C');   // Hearth's Warming: 1C + 1C/TK
+    packs.push([take('C'), second, uspr(), uspr(), take('ER')]);
+  }
+  return shuffle(packs);
+}
