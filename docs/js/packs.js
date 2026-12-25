@@ -2,7 +2,7 @@
 // Pull rates follow Kayou's published production ratios: SD01 boosters and BP01/BP02 booster boxes.
 // BP03 and BP04 have only released in Chinese without published English ratios, so they use BP01's.
 
-import * as Store from './store.js?v=my2ieymi';
+import * as Store from './store.js?v=my2ildhw';
 
 // bg: the banner's full-screen picture (in assets/menu). Drop the set's own key art in that folder and point bg at it to use it.
 // fx: the drifting particles on the banner: sparkle, petals, chaos, fireflies or snow.
@@ -69,11 +69,14 @@ export function openPack(pools, set, rng = Math.random) {
 }
 
 /* ---------- collection ---------- */
-export function loadCollection() {
-  const v = Store.read('collection', null);
+// Free play and Journey keep separate collections, so free packs never unlock Journey cards.
+// Without an argument these use whichever mode is on.
+const colKey = mode => ((mode || ((Store.read('journey', null) || {}).on ? 'journey' : 'free')) === 'journey' ? 'jcollection' : 'collection');
+export function loadCollection(mode) {
+  const v = Store.read(colKey(mode), null);
   return v && v.cards ? { byId: {}, opened: {}, packs: 0, ...v } : { cards: {}, byId: {}, packs: 0, opened: {} };
 }
-export function saveCollection(col) { return Store.write('collection', col); }
+export function saveCollection(col, mode) { return Store.write(colKey(mode), col); }
 
 /* ---------- real cards you own ---------- */
 // Counted per printing (byNum: '※BP01-RR01', 'SD01-ER01N', 'BP01-C12'…); byId keeps the total per card for the deck builder.

@@ -1,16 +1,22 @@
 // Journey: an optional progression mode, just for fun.
 // With Journey on, decks may only use cards you've unlocked: the starter decks' cards plus what
-// you've pulled from packs. Packs then cost one pack ticket each; tickets come from a welcome gift
+// you've pulled from packs while Journey is on (Journey has its own collection, apart from free play). Packs then cost one pack ticket each; tickets come from a welcome gift
 // and from daily challenges (3 per challenge) and wins (1 against the computer, 2 against a player). With Journey off, everything is open and packs are free.
 //
 // Tickets are kept as "earned" and "spent" totals so two devices can be merged without losing or
 // duplicating any (the larger of each total wins).
-import * as Store from './store.js?v=my2ieymi';
-import { loadCollection } from './packs.js?v=my2ieymi';
+import * as Store from './store.js?v=my2ildhw';
+import { loadCollection } from './packs.js?v=my2ildhw';
 
 export const WELCOME_PACKS = 5, DAILY_PACKS = 3, WIN_AI_PACKS = 1, WIN_ONLINE_PACKS = 2;
 
-function state() { return Store.read('journey', null) || { on: false, earned: 0, spent: 0, welcomed: false }; }
+function state() {
+  const s = Store.read('journey', null) || { on: false, earned: 0, spent: 0, welcomed: false, split: true };
+  // Journey used to share one collection with free play. Now it has its own; since the old pulls can't be
+  // told apart, they stay in free play and every ticket already spent in Journey is given back.
+  if (!s.split) { s.split = true; s.earned = (s.earned || 0) + (s.spent || 0); Store.write('journey', s, { silent: true }); }
+  return s;
+}
 function save(s) { Store.write('journey', s); }
 
 export const isOn = () => state().on;
@@ -33,7 +39,7 @@ export function unlocked(starters) {
     if (d.mainCharacter) add(d.mainCharacter, 1);
     for (const id of d.story || []) add(id, 1);
   }
-  const pulled = loadCollection().byId || {};
+  const pulled = loadCollection('journey').byId || {};
   for (const [id, n] of Object.entries(pulled)) out[id] = (out[id] || 0) + n;
   return out;
 }

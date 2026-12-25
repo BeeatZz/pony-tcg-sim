@@ -1,13 +1,13 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt, deckArt, useArtSet } from './arts.js?v=my2ieymi';
-import { CONFIG } from '../config.js?v=my2ieymi';
-import { makeProxyPdf, proxyList } from './proxies.js?v=my2ieymi';
-import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my2ieymi';
-import { faceCanvas, bodyText, richText } from './cardart.js?v=my2ieymi';
-import { scriptStatus } from '../engine/engine.js?v=my2ieymi';
-import * as Journey from '../journey.js?v=my2ieymi';
-import * as Decks from '../decks.js?v=my2ieymi';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my2ieymi';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt, deckArt, useArtSet } from './arts.js?v=my2ildhw';
+import { CONFIG } from '../config.js?v=my2ildhw';
+import { makeProxyPdf, proxyList } from './proxies.js?v=my2ildhw';
+import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my2ildhw';
+import { faceCanvas, bodyText, richText } from './cardart.js?v=my2ildhw';
+import { scriptStatus } from '../engine/engine.js?v=my2ildhw';
+import * as Journey from '../journey.js?v=my2ildhw';
+import * as Decks from '../decks.js?v=my2ildhw';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my2ildhw';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

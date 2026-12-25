@@ -1,7 +1,7 @@
-// Everything a player keeps between visits lives here: opened-pack collection, real-card collection,
+// Everything a player keeps between visits lives here: opened-pack collections (free play and Journey kept apart), real-card collection,
 // saved decks and their name. It's kept in this browser, and copied to their account when signed in.
 
-const KEYS = { collection: 'ponytcg.collection.v1', decks: 'ponytcg.decks.v1', irl: 'ponytcg.irl.v1', name: 'ponytcg.name', level: 'ponytcg.aiLevel', challenge: 'ponytcg.challenge.v1', journey: 'ponytcg.journey.v1' };
+const KEYS = { collection: 'ponytcg.collection.v1', decks: 'ponytcg.decks.v1', irl: 'ponytcg.irl.v1', name: 'ponytcg.name', level: 'ponytcg.aiLevel', challenge: 'ponytcg.challenge.v1', journey: 'ponytcg.journey.v1', jcollection: 'ponytcg.journeyCollection.v1' };
 const mem = {};                                     // fallback when the browser blocks storage
 
 export function read(key, fallback) {
@@ -20,6 +20,7 @@ export function snapshot() {
   return {
     v: 1, savedAt: Date.now(),
     collection: read('collection', { cards: {}, byId: {}, packs: 0, opened: {} }),
+    jcollection: read('jcollection', { cards: {}, byId: {}, packs: 0, opened: {} }),
     irl: read('irl', { byId: {} }),
     decks: read('decks', []),
     name: read('name', ''),
@@ -31,17 +32,19 @@ export function snapshot() {
 // Combine two saves without losing anything: counts take the larger value, decks are joined by id
 export function merge(a, b) {
   const maxMap = (x = {}, y = {}) => { const o = { ...x }; for (const [k, v] of Object.entries(y)) o[k] = Math.max(o[k] || 0, v); return o; };
-  const ca = a.collection || {}, cb = b.collection || {};
+  const mergeCol = (ca = {}, cb = {}) => ({ cards: maxMap(ca.cards, cb.cards), byId: maxMap(ca.byId, cb.byId), packs: Math.max(ca.packs || 0, cb.packs || 0), opened: maxMap(ca.opened, cb.opened) });
   const decks = [...(a.decks || [])];
   for (const d of b.decks || []) { const i = decks.findIndex(x => x.id === d.id); if (i < 0) decks.push(d); else if ((d.updatedAt || 0) > (decks[i].updatedAt || 0)) decks[i] = d; }
   return {
     v: 1, savedAt: Math.max(a.savedAt || 0, b.savedAt || 0),
-    collection: { cards: maxMap(ca.cards, cb.cards), byId: maxMap(ca.byId, cb.byId), packs: Math.max(ca.packs || 0, cb.packs || 0), opened: maxMap(ca.opened, cb.opened) },
+    collection: mergeCol(a.collection, b.collection),
+    jcollection: mergeCol(a.jcollection, b.jcollection),
     irl: (() => { const ia = a.irl || {}, ib = b.irl || {}, byNum = maxMap(ia.byNum || ia.byId, ib.byNum || ib.byId), byId = {};
       for (const [n, c] of Object.entries(byNum)) { const id = n.replace(/^※/, '').replace(/(\d)[DN]$/, '$1'); byId[id] = (byId[id] || 0) + c; }
       return { byId, byNum }; })(),
     decks, name: a.name || b.name || '',
     journey: (a.journey || b.journey) ? { on: !!((a.journey || {}).on || (b.journey || {}).on), welcomed: !!((a.journey || {}).welcomed || (b.journey || {}).welcomed),
+      split: !!((a.journey || {}).split || (b.journey || {}).split),
       earned: Math.max((a.journey || {}).earned || 0, (b.journey || {}).earned || 0), spent: Math.max((a.journey || {}).spent || 0, (b.journey || {}).spent || 0) } : null,
     challenge: [a.challenge, b.challenge].filter(Boolean).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.done - x.done))[0] || null,
   };
@@ -49,6 +52,7 @@ export function merge(a, b) {
 
 export function restore(s, { silent = false } = {}) {
   if (s.collection) write('collection', s.collection, { silent: true });
+  if (s.jcollection) write('jcollection', s.jcollection, { silent: true });
   if (s.irl) write('irl', s.irl, { silent: true });
   if (s.decks) write('decks', s.decks, { silent: true });
   if (s.name != null) write('name', s.name, { silent: true });
