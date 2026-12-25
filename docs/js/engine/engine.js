@@ -3,10 +3,10 @@
 // Every input is an action, so replaying the same seed and actions gives the same game:
 // that's what online play will send between the two players.
 
-import { makeRng, shuffle } from './rng.js?v=my2ildhw';
-import { RULESETS, CONSTANTS } from './rules.js?v=my2ildhw';
-import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my2ildhw';
-import { fixCard } from './overrides.js?v=my2ildhw';
+import { makeRng, shuffle } from './rng.js?v=my2jzs03';
+import { RULESETS, CONSTANTS } from './rules.js?v=my2jzs03';
+import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my2jzs03';
+import { fixCard } from './overrides.js?v=my2jzs03';
 
 export class GameOver extends Error {
   constructor(winner, reason) { super(reason); this.winner = winner; this.reason = reason; }
@@ -274,6 +274,17 @@ export class Game {
     return d._ev;
   }
   storyProg(iid) { const d = this.D(iid); if (d._st === undefined) d._st = d.story ? compileEffect(normalize(d.story).replace(/^when promoted to this stage,\s*/i, '')) : []; return d._st; }
+  // Whether flipping this scene would do anything for the character in this contact (a [Pinkie Pie] boost does nothing for Gummy)
+  boostApplies(scene, mine, p) {
+    const prog = this.boostProg(scene); if (!prog) return false;
+    const mineAdv = this.P(p).slots.filter(Boolean);
+    return prog.some(st => {
+      if (st.op === 'contactBuff' || st.op === 'contactTreat') return this.match(mine, st.filter, { p, src: scene });
+      if (st.op === 'choose') return (st.side === 'rival' ? this.P(1 - p).slots.filter(Boolean) : mineAdv).some(x => this.match(x, st.filter, { p, src: scene }));
+      if (st.filter && st.filter.type === 'character') return this.match(mine, st.filter, { p, src: scene });
+      return true;
+    });
+  }
   boostProg(iid) { const d = this.D(iid); if (d._bo === undefined) d._bo = d.boost ? compileEffect(d.boost) : null; return d._bo; }
 
   /* ---------- finding cards for effects ---------- */
@@ -746,7 +757,7 @@ export class Game {
 
   *boostStep(i, mine) {
     while (true) {
-      const opts = this.P(i).scenes.filter(x => this.C(x).faceUp && this.D(x).boost && this.C(x).noBoostTurn !== this.s.turn).map(x => ({ key: `boost:${x}`, iid: x, label: `Flip ${this.name(x)}`, text: this.D(x).boost }));
+      const opts = this.P(i).scenes.filter(x => this.C(x).faceUp && this.D(x).boost && this.C(x).noBoostTurn !== this.s.turn && this.boostApplies(x, mine, i)).map(x => ({ key: `boost:${x}`, iid: x, label: `Flip ${this.name(x)}`, text: this.D(x).boost }));
       if (!opts.length) return;
       opts.push({ key: 'done', label: 'No more boosts' });
       const o = yield* this.ask(i, 'boost', 'Inspiration Boost', opts, { contactChar: mine });

@@ -1,8 +1,8 @@
 // Optional account so a collection follows the player between devices.
 // Guest play needs nothing: everything stays in this browser. Signing in (Google, email, or a guest
 // account) copies the save to Firebase, where database rules let each player reach only their own data.
-import { CONFIG } from './config.js?v=my2ildhw';
-import * as Store from './store.js?v=my2ildhw';
+import { CONFIG } from './config.js?v=my2jzs03';
+import * as Store from './store.js?v=my2jzs03';
 
 const listeners = [];
 let fb = null, user = null, saving = null, lastPushed = '', readyRes;
@@ -90,6 +90,18 @@ async function push(s = Store.snapshot()) {
 }
 
 // Security rules to paste into Firebase (Firestore > Rules)
+// A bug report goes to the bugReports collection; anyone can send one, nobody can read them back from the game
+export async function sendBugReport(r) {
+  if (!enabled()) throw new Error('Bug reports need the online service, which is not set up.');
+  const f = await load();
+  const u = user;
+  await f.fsMod.addDoc(f.fsMod.collection(f.db, 'bugReports'), {
+    text: String(r.text).slice(0, 4000), screen: String(r.screen || '').slice(0, 60), browser: String(r.browser || '').slice(0, 300),
+    url: String(r.url || '').slice(0, 300), version: String(r.version || '').slice(0, 40), uid: u ? u.uid : '', name: String(r.name || '').slice(0, 80),
+    createdAt: f.fsMod.serverTimestamp(),
+  });
+}
+
 export const RULES = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -100,6 +112,13 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['save', 'updatedAt', 'name'])
         && request.resource.data.save is string
         && request.resource.data.save.size() < 900000;
+    }
+    // Bug reports: anyone can send one; only you read them, in the Firebase console
+    match /bugReports/{id} {
+      allow read, update, delete: if false;
+      allow create: if request.resource.data.keys().hasOnly(['text', 'screen', 'browser', 'url', 'version', 'uid', 'name', 'createdAt'])
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000
+        && request.resource.data.createdAt == request.time;
     }
   }
 }`;

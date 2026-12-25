@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my2ildhw';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my2ildhw';
-import { menuBackdrop } from './ui/glass.js?v=my2ildhw';
-import * as Journey from './journey.js?v=my2ildhw';
-import * as Challenge from './challenge.js?v=my2ildhw';
-import { Sparkles } from './ui/sparkles.js?v=my2ildhw';
-import { HomeScene } from './ui/scene.js?v=my2ildhw';
-import { Matchmaker } from './matchmaking.js?v=my2ildhw';
-import { Game } from './engine/engine.js?v=my2ildhw';
-import { RULESETS } from './engine/rules.js?v=my2ildhw';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my2ildhw';
-import { chooseActionExpert } from './engine/search.js?v=my2ildhw';
-import { randomSeed } from './engine/rng.js?v=my2ildhw';
-import { Board } from './ui/board.js?v=my2ildhw';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my2ildhw';
-import { fixCard } from './engine/overrides.js?v=my2ildhw';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my2ildhw';
-import * as Chat from './ui/chat.js?v=my2ildhw';
-import { Logger } from './ui/logger.js?v=my2ildhw';
-import { maybeAskSignIn } from './ui/signin.js?v=my2ildhw';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my2ildhw';
-import { PackScreen } from './ui/packopen.js?v=my2ildhw';
-import { wait, anim } from './ui/fx.js?v=my2ildhw';
-import * as Decks from './decks.js?v=my2ildhw';
-import * as Net from './net.js?v=my2ildhw';
-import * as Store from './store.js?v=my2ildhw';
-import * as Account from './account.js?v=my2ildhw';
-import { CollectionScreen } from './ui/collection.js?v=my2ildhw';
-import { initMusic } from './ui/music.js?v=my2ildhw';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my2ildhw';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my2ildhw';
+import { CONFIG } from './config.js?v=my2jzs03';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my2jzs03';
+import { menuBackdrop } from './ui/glass.js?v=my2jzs03';
+import * as Journey from './journey.js?v=my2jzs03';
+import * as Challenge from './challenge.js?v=my2jzs03';
+import { Sparkles } from './ui/sparkles.js?v=my2jzs03';
+import { HomeScene } from './ui/scene.js?v=my2jzs03';
+import { Matchmaker } from './matchmaking.js?v=my2jzs03';
+import { Game } from './engine/engine.js?v=my2jzs03';
+import { RULESETS } from './engine/rules.js?v=my2jzs03';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my2jzs03';
+import { chooseActionExpert } from './engine/search.js?v=my2jzs03';
+import { randomSeed } from './engine/rng.js?v=my2jzs03';
+import { Board } from './ui/board.js?v=my2jzs03';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my2jzs03';
+import { fixCard } from './engine/overrides.js?v=my2jzs03';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my2jzs03';
+import * as Chat from './ui/chat.js?v=my2jzs03';
+import { Logger } from './ui/logger.js?v=my2jzs03';
+import { maybeAskSignIn } from './ui/signin.js?v=my2jzs03';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my2jzs03';
+import { PackScreen } from './ui/packopen.js?v=my2jzs03';
+import { wait, anim } from './ui/fx.js?v=my2jzs03';
+import * as Decks from './decks.js?v=my2jzs03';
+import * as Net from './net.js?v=my2jzs03';
+import * as Store from './store.js?v=my2jzs03';
+import * as Account from './account.js?v=my2jzs03';
+import { CollectionScreen } from './ui/collection.js?v=my2jzs03';
+import { initMusic } from './ui/music.js?v=my2jzs03';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my2jzs03';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my2jzs03';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -97,9 +97,9 @@ async function boot() {
   app = new PIXI.Application();
   await app.init({ width: innerWidth, height: innerHeight, background: '#12062a', antialias: true, resolution: Math.min(devicePixelRatio || 1, 2), autoDensity: true });
   Object.assign(app.renderer.events.cursorStyles, { default: 'url(assets/cursor/arrow.svg?v=2) 5 4, auto', pointer: 'url(assets/cursor/arrow.svg?v=2) 5 4, pointer' });
-  $('stage').appendChild(app.canvas);
+  $('stage').appendChild(app.canvas); app.canvas.addEventListener('contextmenu', e => e.preventDefault());   // right-click on a card shows its details
   board = new Board(app, {
-    onCard: iid => onCard(iid), onSlot: (o, l) => onSlot(o, l), onDrop: (iid, l) => onDrop(iid, l),
+    onCard: iid => onCard(iid), onInfo: iid => { closePop(); showInfo(iid); }, onSlot: (o, l) => onSlot(o, l), onDrop: (iid, l) => onDrop(iid, l),
     onPile: owner => openPile(owner),
     onHover: () => {}, onBackground: () => { closePop(); if (board.handSel) board.selectHand(null); hideInfo(); },
     canDrag: iid => pending && (pending.kind === 'main' || pending.kind === 'leap') && game.C(iid).owner === ME && game.zoneOf(iid) === 'hand',
@@ -505,7 +505,7 @@ function begin({ decks: dk, names, rules, seed, first, replay = null }) {
   const artOf = i => { const d = dk[i]; if (!d || (net && i !== ME)) return {}; const saved = Decks.loadSaved().find(x => x.id === d.id); return (saved && saved.cardArt) || d.cardArt || {}; };
   if (net) { const mc = dk[ME] && dk[ME].mainCharacter, pic = mc && artFor(db, mc, artOf(ME)[mc]), la = pic && pic.custom ? pic.img : null; if (la) { try { net.ch.send({ t: 'leaderArt', url: la }); } catch (e) { /* stays local */ } } }
   applyRivalLeaderArt();
-  window.__dbg = { game, board, cardImg, get pending() { return pending; }, get net() { return net; } };
+  window.__dbg = { game, board, cardImg, ask: askHuman, get pending() { return pending; }, get net() { return net; } };
   game.start();   // the cards exist from here on
   for (const i of [0, 1]) { const a = artOf(i); if (!Object.keys(a).length) continue; for (const c of Object.values(game.s.cards)) if (c.owner === i && a[c.id]) { const pic = artFor(db, c.id, a[c.id]); if (pic) { iidArt.set(c.iid, pic.img); board.setIidArt(c.iid, pic.img); } } }
   if (replay) { for (const { player, action } of replay) game.submit(player, action); game.events.splice(0); board.syncAll(0); }
@@ -548,7 +548,12 @@ function askHuman(pr) {
     renderPrompt(pr);
   });
 }
-const answer = a => pending && pending.resolve(a);
+// Picks are kept as card ids; options can have other keys (a Plan's is 'plan2'), so map them on the way out
+const answer = a => {
+  if (!pending) return;
+  if (a && a.keys) a = { ...a, keys: a.keys.map(k => pending.options.some(o => o.key === k) ? k : (pending.options.find(o => o.iid === k) || {}).key ?? k) };
+  pending.resolve(a);
+};
 
 /* ---------- prompts ---------- */
 function btn(label, key, cls = '') { return `<button data-key="${esc(key)}" class="${cls}">${esc(label)}</button>`; }
@@ -582,6 +587,9 @@ function renderPrompt(pr) {
     renderBoostBar(pr);
     return;
   }
+  // anything about Plans gets its own window laid out by story stage
+  if ((pr.kind === 'target' || pr.kind === 'discard') && pr.options.length && pr.options.every(o => o.iid && game.zoneOf(o.iid) === 'plan')) { openPlans(pr); return; }
+  if (pr.show && [].concat(pr.show).every(x => game.s.cards[x] && game.zoneOf(x) === 'plan')) { openPlans(pr, [].concat(pr.show)); return; }
   if (pr.kind === 'target' || pr.kind === 'discard') {
     const onBoard = pr.options.every(o => ['adventure', 'scenes', 'item', 'plan'].includes(game.zoneOf(o.iid)));
     if (onBoard && !pr.revealed) {
@@ -641,7 +649,8 @@ function openChoice(pr) {
 
 function updateTargetBar(pr) {
   const n = picks.size, ok = n >= pr.min && n <= pr.max;
-  setBar(`<b>${esc(pr.title)}</b><span class="muted">${pr.src ? esc(game.name(pr.src)) + ' · ' : ''}${n}/${pr.max} chosen</span>${btn('Confirm', 'confirm', ok ? 'go' : 'go off')}`);
+  const hint = pr.max > 1 ? `Click cards to choose them, then Confirm` : 'Click a card to choose it';
+  setBar(`<b>${esc(pr.title)}</b><span class="muted">${pr.src ? esc(game.name(pr.src)) + ' · ' : ''}${pr.max > 1 ? `${n} of ${pr.min === pr.max ? pr.max : `${pr.min}–${pr.max}`} chosen · ` : ''}${hint}</span>${pr.max > 1 || pr.min === 0 ? btn(pr.min === 0 && !n ? 'Choose none' : 'Confirm', 'confirm', ok ? 'go' : 'go off') : ''}`);
 }
 
 function setBar(html) { $('bar').innerHTML = html; $('bar').hidden = !html; }
@@ -664,6 +673,9 @@ function onCard(iid) {
   const inPile = game && game.zoneOf(iid) === 'retired';
   if (inPile && !(pending && pending.options && pending.options.some(o => o.iid === iid))) { openPile(game.C(iid).owner); return; }
   if (isPhone() && game.zoneOf(iid) === 'scenes' && !(pending && pending.options && pending.options.some(o => o.iid === iid))) { openScenes(game.C(iid).owner); return; }
+  // a story card or a Plan opens the Story & Plans window, unless the click is choosing it
+  const sz = game.zoneOf(iid), isStory = game.P(game.C(iid).owner).story.includes(iid);
+  if ((isStory || sz === 'plan') && !(pending && pending.options && pending.options.some(o => o.iid === iid))) { openStory(game.C(iid).owner); return; }
   if (!pending) { showInfo(iid); return; }
   const pr = pending;
   if (pr.kind === 'main' || pr.kind === 'leap') {
@@ -675,10 +687,8 @@ function onCard(iid) {
     return;
   }
   if (pr.kind === 'boost') { if (pr.options.some(x => x.iid === iid)) toggleBoost(iid); else if (!board.staged.has(iid)) showInfo(iid); return; }
-  if ((pr.kind === 'target' || pr.kind === 'discard') && pr.options.some(o => o.iid === iid)) {
-    openPop(iid, [{ key: 'pick:' + iid, label: picks.has(iid) ? 'Unchoose' : (pr.kind === 'discard' ? 'Choose to discard' : 'Choose this card') }]);
-    return;
-  }
+  // one click picks or unpicks; Confirm in the bar sends them (a single pick goes straight away)
+  if ((pr.kind === 'target' || pr.kind === 'discard') && pr.options.some(o => o.iid === iid)) { togglePick(iid); return; }
   showInfo(iid);
 }
 function togglePick(iid) {
@@ -819,6 +829,62 @@ function openPile(owner) {
   };
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pile').hidden && $('info').hidden) $('pile').hidden = true; });
+// Plans, laid out under their story stages. Choosing: click Plans (they turn pink and get numbered),
+// then the button. Looking: the Plans the effect lets you see are face-up, the others stay hidden.
+function openPlans(pr, shown = null) {
+  const first = shown ? shown[0] : pr.options[0].iid, owner = game.C(first).owner, P = game.P(owner), el = $('picker');
+  const choosable = new Map(shown ? [] : pr.options.map(o => [o.iid, o]));
+  const src = pr.src && game.s.cards[pr.src] ? game.name(pr.src) : '';
+  const need = shown ? 0 : pr.max, min = shown ? 0 : pr.min;
+  const what = shown ? (pr.options.some(o => o.key === 'swap') ? 'You may switch these two Plans.' : 'Only you can see these.')
+    : need > 1 ? `Click ${need === min ? need : `up to ${need}`} Plans, then confirm.` : 'Click a Plan.';
+  const verb = /reveal/i.test(pr.title) ? 'Reveal' : /retirement/i.test(pr.title) ? 'Retire' : /look/i.test(pr.title) ? 'Look' : 'Confirm';
+  const draw = () => {
+    const order = [...picks];
+    el.innerHTML = `<div class="sheet plansheet" role="dialog" aria-modal="true"><h2>${esc(pr.title)}</h2>
+      <p class="muted">${src ? `${esc(src)} · ` : ''}${owner === ME ? 'Your' : `${esc(P.name)}'s`} Plans · ${esc(what)}</p>
+      <div class="planrow">${[0, 1, 2, 3].map(k => { const x = P.plans[k];
+        const stageTag = `<span class="pst">Stage ${['I', 'II', 'III', 'IV'][k]}${P.stage === k ? ' · your story is here' : ''}</span>`;
+        if (!x) return `<div class="pslot empty">${stageTag}<div class="pcard none">No Plan</div></div>`;
+        const can = choosable.has(x), on = picks.has(x), face = shown && shown.includes(x);
+        return `<div class="pslot ${can ? 'can' : ''} ${on ? 'on' : ''} ${!can && !face ? 'dim' : ''}">${stageTag}<button class="pcard" data-iid="${x}" ${can || face ? '' : 'tabindex="-1"'}><img alt="${face ? esc(game.name(x)) : 'Face-down Plan'}" ${face ? `data-fid="${esc(game.D(x).id)}"` : ''} src="${face ? cardImg(x) : backCanvas().toDataURL()}">${on ? `<i class="pnum">${need > 1 ? order.indexOf(x) + 1 : '✓'}</i>` : ''}</button></div>`; }).join('')}</div>
+      ${shown && pr.options.some(o => o.key === 'swap') ? `<p class="pswap">Stage ${['I', 'II', 'III', 'IV'][P.plans.indexOf(shown[0])]} ⇄ Stage ${['I', 'II', 'III', 'IV'][P.plans.indexOf(shown[1])]}</p>` : ''}
+      <div class="row">${shown ? pr.options.map(o => btn(o.label, o.key, o.key === 'keep' ? 'alt' : 'go')).join('') : btn(need > 1 ? `${verb} ${picks.size} of ${need}` : verb, 'confirm', picks.size >= min && picks.size <= need ? 'go' : 'go off')}</div></div>`;
+    el.hidden = false;
+    for (const im of el.querySelectorAll('img[data-fid]')) im.onerror = () => { im.onerror = null; im.src = faceCanvas(db.get(im.dataset.fid)).toDataURL(); };
+  };
+  el.onclick = e => {
+    const b = e.target.closest('button'); if (!b || !pending) return;
+    if (b.dataset.key === 'confirm') { if (picks.size >= min && picks.size <= need && picks.size) answer({ keys: [...picks] }); return; }
+    if (b.dataset.key) { answer({ key: b.dataset.key }); return; }
+    const x = b.dataset.iid; if (!x) return;
+    if (shown) { if (shown.includes(x)) showInfo(x); return; }
+    if (!choosable.has(x)) return;
+    if (picks.has(x)) picks.delete(x); else { if (picks.size >= need) { if (need === 1) picks.clear(); else return; } picks.add(x); }
+    if (need === 1 && min === 1 && picks.size === 1 && !/reveal|retirement/i.test(pr.title)) { draw(); setTimeout(() => pending && answer({ keys: [...picks] }), 180); return; }
+    draw();
+  };
+  draw();
+  setBar(`<b>${esc(pr.title)}</b>${src ? `<span class="muted">${esc(src)}</span>` : ''}`);
+}
+// Both stories side by side by stage, readable, with each stage's Plan and where each story stands
+function openStory(focus = ME) {
+  if (!game) return;
+  const el = $('pile'), R = ['I', 'II', 'III', 'IV'];
+  const row = owner => { const P = game.P(owner);
+    return `<section class="strow ${owner === ME ? 'me' : 'opp'}"><h3>${owner === ME ? 'Your story' : `${esc(P.name)}'s story`} <small>${P.stage >= 0 ? `at stage ${R[P.stage]} of IV` : 'not started'}${P.plans.filter(Boolean).length ? ` · ${P.plans.filter(Boolean).length} Plan${P.plans.filter(Boolean).length > 1 ? 's' : ''}` : ''}</small></h3>
+      <div class="stgrid">${[0, 1, 2, 3].map(k => { const st = P.story[k], pl = P.plans[k], done = P.stage >= k, here = P.stage === k, next = P.stage + 1 === k;
+        return `<div class="stcol ${done ? 'done' : ''} ${here ? 'here' : ''}"><span class="stlab">Stage ${R[k]}${here ? ' · here' : next ? ' · next' : ''}</span>
+          ${st ? `<button class="stcard" data-iid="${st}"><img alt="${esc(game.name(st))}" data-fid="${esc(game.D(st).id)}" src="${cardImg(st)}"></button>` : '<div class="stcard none"></div>'}
+          <div class="stplan">${pl ? `<img alt="Face-down Plan" src="${backCanvas().toDataURL()}"><span>Plan${next ? ' (blocks the next promote)' : ''}</span>` : '<span class="muted">No Plan</span>'}</div></div>`; }).join('')}</div></section>`; };
+  el.innerHTML = `<div class="sheet storysheet" role="dialog" aria-modal="true" aria-label="Story and Plans"><h2>Story &amp; Plans</h2>
+    ${row(focus === ME ? AI : ME)}${row(focus === ME ? ME : AI)}
+    <p class="muted">Click a story card to read it. Plans stay face-down; effects that let you look at them open their own window.</p>
+    <div class="row"><button class="go" data-a="close">Close</button></div></div>`;
+  el.hidden = false;
+  for (const im of el.querySelectorAll('img[data-fid]')) im.onerror = () => { im.onerror = null; im.src = faceCanvas(db.get(im.dataset.fid)).toDataURL(); };
+  el.onclick = e => { const b = e.target.closest('button'); if (e.target === el || (b && b.dataset.a === 'close')) { el.hidden = true; return; } if (b && b.dataset.iid) showInfo(b.dataset.iid); };
+}
 function closePicker() { $('picker').hidden = true; $('picker').innerHTML = ''; }
 
 /* ---------- card details: a window in the middle, card big on the left, text on the right ---------- */
@@ -1123,11 +1189,13 @@ new MutationObserver(mPhase).observe($('top'), { subtree: true, childList: true,
 function openGameMenu() {
   const items = [['chatBtn', 'Chat with your rival'], ['logBtn', 'Show the game log'], ['oppMatBtn', null], ['speedBtn', null], ['soundBtn', null], ['concedeBtn', 'Concede'], ['menuBtn', 'Leave the game']]
     .filter(([id]) => !$(id).hidden && (id !== 'chatBtn' || document.body.classList.contains('chat-on'))).map(([id, label]) => `<button class="${id === 'menuBtn' ? 'warn' : ''}" data-proxy="${id}">${esc(label || $(id).textContent)}</button>`).join('');
-  $('gmenu').innerHTML = `<div class="gmsheet" role="dialog" aria-modal="true" aria-labelledby="gmTitle"><h2 id="gmTitle">Game menu</h2><p class="gmsub">${esc($('rulesTag').textContent)}</p>${game ? `<button data-scv="${ME}">Your scenes</button><button data-scv="${AI}">Rival's scenes</button><button data-pilev="${ME}">Your retirement area (${game.P(ME).retired.length})</button><button data-pilev="${AI}">Rival's retirement area (${game.P(AI).retired.length})</button>` : ''}${items}<button class="go" data-proxy="close">Back to the game</button></div>`;
+  $('gmenu').innerHTML = `<div class="gmsheet" role="dialog" aria-modal="true" aria-labelledby="gmTitle"><h2 id="gmTitle">Game menu</h2><p class="gmsub">${esc($('rulesTag').textContent)}</p>${game ? `<button data-stv="1">Story &amp; Plans</button><button data-bug="1">Report a bug</button><button data-scv="${ME}">Your scenes</button><button data-scv="${AI}">Rival's scenes</button><button data-pilev="${ME}">Your retirement area (${game.P(ME).retired.length})</button><button data-pilev="${AI}">Rival's retirement area (${game.P(AI).retired.length})</button>` : ''}${items}<button class="go" data-proxy="close">Back to the game</button></div>`;
   $('gmenu').hidden = false; $('gmenu').querySelector('.go').focus();
 }
 $('mMenuBtn').onclick = openGameMenu;
 $('gmenu').onclick = e => {
+  if (e.target.closest('[data-bug]')) { $('gmenu').hidden = true; openBug(); return; }
+  if (e.target.closest('[data-stv]')) { $('gmenu').hidden = true; openStory(ME); return; }
   const sv = e.target.closest('[data-scv]'); if (sv) { $('gmenu').hidden = true; openScenes(+sv.dataset.scv); return; }
   const pv = e.target.closest('[data-pilev]'); if (pv) { $('gmenu').hidden = true; openPile(+pv.dataset.pilev); return; }
   const b = e.target.closest('[data-proxy]');
@@ -1404,3 +1472,55 @@ boot().catch(err => {
   console.error(err);
 });
 addEventListener('pagehide', () => { if (matcher) matcher.leaveQueue(); });
+
+/* ---------- bug reports ---------- */
+// A text box and Send, on every screen. Reports go to Firebase (bugReports) with the screen, browser and version.
+function openBug() {
+  const el = $('bug'), screen = document.body.dataset.screen || 'home';
+  el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bugTitle"><h2 id="bugTitle">Report a bug</h2>
+    <p>What went wrong, and what were you doing? Card names and the turn help a lot. Your browser and the current screen are sent with it.</p>
+    <textarea id="bugText" maxlength="4000" placeholder="e.g. Rarity's Present didn't show up after I played Spike on turn 4"></textarea>
+    <div class="row"><span class="bmsg" id="bugMsg" aria-live="polite"></span><button class="alt" data-b="cancel">Cancel</button><button class="go" data-b="send">Send</button></div></div>`;
+  el.hidden = false; setTimeout(() => $('bugText').focus(), 30);
+  el.onclick = async e => {
+    const b = e.target.closest('[data-b]');
+    if (e.target === el || (b && b.dataset.b === 'cancel')) { el.hidden = true; return; }
+    if (!b || b.dataset.b !== 'send' || b.disabled) return;
+    const text = $('bugText').value.trim(); if (!text) { $('bugMsg').textContent = 'Write a few words first.'; return; }
+    b.disabled = true; $('bugMsg').textContent = 'Sending…';
+    const extra = game && screen === 'game' ? ` [duel: turn ${game.s.turn}, ${game.s.phase}${net ? ', online' : `, vs computer (${level})`}]` : '';
+    const u = Account.current();
+    try {
+      await Account.sendBugReport({ text: text + extra, screen, browser: navigator.userAgent, url: location.href, version: (document.querySelector('script[src*="main.js"]')?.src.split('v=')[1]) || '', name: (u && !u.isAnonymous && (u.displayName || u.email)) || Store.read('name', '') || '' });
+      $('bugMsg').textContent = ''; el.querySelector('.sheet').innerHTML = '<h2>Thanks!</h2><p>Your report was sent.</p><div class="row"><button class="go" data-b="cancel">Close</button></div>';
+    } catch (err) { b.disabled = false; $('bugMsg').textContent = /permission/i.test(String(err && (err.code || err.message))) ? "Couldn't send: the report box isn't switched on yet." : "Couldn't send. Check your connection and try again."; }
+  };
+}
+$('bugBtn').onclick = openBug; $('bugTop').onclick = openBug;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('bug').hidden) $('bug').hidden = true; });
+
+/* ---------- new version banner ---------- */
+// Every few minutes, and when the tab comes back, check whether the site has a newer version.
+// The banner waits until no duel is running, so a match is never interrupted.
+const MY_BUILD = new URL(import.meta.url).searchParams.get('v') || '';
+let newBuild = null, lastCheck = 0;
+async function checkUpdate() {
+  if (!MY_BUILD || Date.now() - lastCheck < 60000) return; lastCheck = Date.now();
+  try {
+    const html = await fetch('./?u=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
+    const v = (html.match(/js\/main\.js\?v=([a-z0-9]+)/) || [])[1];
+    if (v && v !== MY_BUILD) { newBuild = v; showUpdate(); }
+  } catch (e) { /* offline: try later */ }
+}
+function showUpdate() {
+  if (!newBuild || $('updBar')) return;
+  if (document.body.dataset.screen === 'game' && game && game.s.winner == null) return;   // after the duel
+  const el = document.createElement('div'); el.id = 'updBar'; el.setAttribute('role', 'status');
+  el.innerHTML = '<span>A new version of Pony Sim is out.</span><button class="go" data-u="go">Refresh</button><button class="alt" data-u="later" aria-label="Later">Later</button>';
+  el.onclick = e => { const b = e.target.closest('[data-u]'); if (!b) return; if (b.dataset.u === 'go') location.reload(); else { el.remove(); newBuild = null; lastCheck = Date.now() + 20 * 60000; } };
+  document.body.appendChild(el);
+}
+setInterval(() => { checkUpdate(); showUpdate(); }, 5 * 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdate(); showUpdate(); } });
+addEventListener('focus', () => { checkUpdate(); showUpdate(); });
+setInterval(showUpdate, 15000);   // picks the moment a duel ends

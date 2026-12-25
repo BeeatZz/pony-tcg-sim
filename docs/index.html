@@ -368,6 +368,54 @@ body[data-screen=game] #fps{visibility:hidden}
 body[data-screen=packs] #top{display:none}
 @media (max-width:620px){#music .title{width:110px}#music input[type=range]{width:54px}}
 @media (prefers-reduced-motion:reduce){#music.ready{transition:none}#music .tx.scroll,#music.playing .tab .note{animation:none}#music .title{text-overflow:ellipsis}}
+#picker .plansheet{max-width:860px}
+#picker .planrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0 6px}
+#picker .pslot{display:flex;flex-direction:column;align-items:center;gap:6px}
+#picker .pst{font:800 13px/1.2 Nunito,sans-serif;color:#6a5a86;text-align:center;min-height:2.4em}
+#picker .pcard{position:relative;width:100%;aspect-ratio:63/88;border:0;padding:0;border-radius:12px;background:none;cursor:default;transition:transform .15s,box-shadow .15s}
+#picker .pcard img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
+#picker .pcard.none{display:grid;place-items:center;border:3px dashed #d8cfe6;color:#a99bbf;font:800 14px Nunito,sans-serif}
+#picker .pslot.can .pcard{cursor:pointer;box-shadow:0 0 0 3px #ff9ad5,0 6px 18px rgba(118,83,189,.25)}
+#picker .pslot.can .pcard:hover{transform:translateY(-4px)}
+#picker .pslot.on .pcard{box-shadow:0 0 0 5px #ff4fa8,0 8px 22px rgba(255,79,168,.45);transform:translateY(-6px)}
+#picker .pslot.on .pcard::after{content:'';position:absolute;inset:0;border-radius:12px;background:rgba(255,79,168,.3)}
+#picker .pslot.dim{opacity:.45}
+#picker .pnum{position:absolute;top:-10px;right:-10px;z-index:2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ff4fa8;color:#fff;border:3px solid #fff;font:900 17px Nunito,sans-serif;font-style:normal}
+#picker .pswap{text-align:center;font:900 18px Nunito,sans-serif;color:#7653bd;margin:4px 0}
+@media (max-width:600px){#picker .planrow{gap:8px}#picker .pst{font-size:11px}}
+#pile .storysheet{max-width:980px}
+#pile .strow{margin:10px 0 4px}
+#pile .strow h3{margin:0 0 8px;font:900 17px Nunito,sans-serif;color:#3b2a55}
+#pile .strow h3 small{font-weight:700;color:#7a6a96;margin-left:6px}
+#pile .stgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#pile .stcol{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#f6f1fb;border:2px solid transparent}
+#pile .stcol.done{background:#fff4d6}
+#pile .stcol.here{border-color:#e8a800;box-shadow:0 4px 14px rgba(232,168,0,.25)}
+#pile .stlab{font:800 13px Nunito,sans-serif;color:#6a5a86}
+#pile .stcol.here .stlab{color:#9a6a00}
+#pile .stcard{border:0;padding:0;background:none;cursor:pointer;border-radius:10px;overflow:hidden;aspect-ratio:88/63}
+#pile .stcard img{width:100%;height:100%;object-fit:cover;display:block}
+#pile .stcard.none{background:#e9e2f2}
+#pile .stplan{display:flex;align-items:center;gap:8px;min-height:44px;font:700 12px/1.25 Nunito,sans-serif;color:#5a4a76}
+#pile .stplan img{width:32px;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+@media (max-width:640px){#pile .stgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#bugBtn{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;align-items:center;gap:6px;padding:7px 12px 7px 9px;border:0;border-radius:999px;background:rgba(255,250,242,.92);color:#6a5a86;font:800 13px Nunito,sans-serif;box-shadow:0 3px 12px rgba(59,42,85,.18);cursor:pointer;opacity:.75;transition:opacity .15s}
+#bugBtn:hover,#bugBtn:focus-visible{opacity:1}
+#bugBtn svg{width:18px;height:18px}
+body[data-screen=game] #bugBtn{display:none}
+@media (max-width:600px){#bugBtn span{display:none}#bugBtn{padding:8px}}
+#bug{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(30,16,52,.45);padding:16px}
+#bug[hidden]{display:none}
+#bug .sheet{width:min(520px,100%);background:#fffaf2;border-radius:22px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#bug h2{margin:0 0 6px;font:900 22px Nunito,sans-serif;color:#3b2a55}
+#bug p{margin:0 0 12px;font:600 14px/1.45 Nunito,sans-serif;color:#6a5a86}
+#bug textarea{width:100%;min-height:150px;box-sizing:border-box;border:2px solid #e3d8f0;border-radius:14px;padding:12px;font:600 15px/1.45 Nunito,sans-serif;color:#3b2a55;resize:vertical;background:#fff}
+#bug textarea:focus{outline:none;border-color:#b197fc}
+#bug .row{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:12px}
+#bug .bmsg{margin-right:auto;font:800 13px Nunito,sans-serif;color:#7653bd}
+#updBar{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:400;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-radius:999px;background:#fffaf2;box-shadow:0 8px 28px rgba(59,42,85,.28);border:2px solid #b197fc;font:800 14px Nunito,sans-serif;color:#3b2a55;max-width:calc(100% - 24px)}
+#updBar button{border:0;border-radius:999px;padding:7px 14px;font:800 13px Nunito,sans-serif;cursor:pointer}
+#updBar .go{background:#ff6fae;color:#fff}#updBar .alt{background:#efe8f8;color:#5a4a76}
 </style>
 </head>
 <body data-screen="loading">
@@ -1643,8 +1691,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my2ildhw"></script>
-<script src="assets/loading/ponies.js?v=my2ildhw"></script>
+<script src="assets/menu/backgrounds.js?v=my2jzs03"></script>
+<script src="assets/loading/ponies.js?v=my2jzs03"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1828,7 +1876,10 @@ body[data-screen=logger] #music{display:none}
   <button id="logBtn" class="ingame">Log</button>
   <button id="speedBtn" class="ingame">Animations on</button>
   <button id="soundBtn">Sound</button>
+  <button id="bugTop" class="ingame" title="Report a bug">Report bug</button>
 </header>
+<button id="bugBtn" aria-label="Report a bug" title="Report a bug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM12 9v10M8 12H4M20 12h-4M8 16l-3 2M16 16l3 2M8 8 5 6M16 8l3-2M10 5 9 3M14 5l1-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Report a bug</span></button>
+<div id="bug" hidden></div>
 <div id="mhud"><button id="mMenuBtn" aria-label="Game menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="mChatBtn" aria-label="Chat" aria-controls="chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></button><span id="mPhase"></span></div>
 <div id="gmenu" hidden></div>
 <div class="plate" id="oppPlate"></div>
@@ -1928,7 +1979,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my2ildhw"></script>
+<script type="module" src="js/main.js?v=my2jzs03"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

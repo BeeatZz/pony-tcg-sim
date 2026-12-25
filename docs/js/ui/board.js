@@ -1,12 +1,12 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my2ildhw';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my2ildhw';
-import { CONFIG } from '../config.js?v=my2ildhw';
-import { loadMat } from './mats.js?v=my2ildhw';
-import { EffectFX } from './effectfx.js?v=my2ildhw';
-import { sfx } from './sfx.js?v=my2ildhw';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my2jzs03';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my2jzs03';
+import { CONFIG } from '../config.js?v=my2jzs03';
+import { loadMat } from './mats.js?v=my2jzs03';
+import { EffectFX } from './effectfx.js?v=my2jzs03';
+import { sfx } from './sfx.js?v=my2jzs03';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -103,9 +103,11 @@ export class Board {
       const gap = cw * 1.45;
       L.slotY = { me: UH * 0.603, opp: UH * 0.305 };
       L.mid = UH * 0.454;
-      L.storyY = { me: UH * 0.87, opp: UH * 0.115 };
-      L.pileY = { me: UH * 0.87, opp: UH * 0.115 };
-      L.sceneY = { me: UH * 0.875, opp: UH * 0.11 };
+      // the rival's story row sits below the top buttons, with room for the Plans that peek out above it
+      const oppY = Math.max(UH * 0.115, 54 + this.ch * 0.42 * 0.66), dy = oppY - UH * 0.115;
+      L.storyY = { me: UH * 0.87, opp: oppY };
+      L.pileY = { me: UH * 0.87, opp: UH * 0.115 + dy };
+      L.sceneY = { me: UH * 0.875, opp: UH * 0.11 + dy };
       L.handY = { me: UH + cw * 0.35 - this.ch * 0.47, opp: UH * 0.09 };
       L.storyX0 = Math.max(16, cw * 0.12) + cw * 0.4; L.small = 0.42; L.pileS = 0.36; L.sceneS = { me: 0.52, opp: 0.41 }; L.laneS = 1;
       L.pileX = { main: W - cw * 1.1, scene: W - cw * 0.7, retired: W - cw * 0.3 - 6 };
@@ -247,6 +249,14 @@ export class Board {
     }
     // lane names along the line between the mats
     if (!this.portrait) for (let k = 0; k < 3; k++) lab(`Lane ${this.laneOfCol(k) + 1}`, cw * 0.12, L.slotX(k), mid, 1);
+    // contact order: arrows between the lanes point from the lane that contacts first to the next one
+    for (let k = 0; k < 2; k++) {
+      const fwd = this.laneOfCol(k + 1) > this.laneOfCol(k), x = (L.slotX(k) + L.slotX(k + 1)) / 2, y = mid, r = Math.max(7, cw * 0.075);
+      const g = new PIXI.Graphics(), d = fwd ? 1 : -1, len = cw * 0.32;
+      g.moveTo(x - d * len / 2, y).lineTo(x + d * (len / 2 - r * 0.6), y).stroke({ width: Math.max(3, cw * 0.028), color: 0x7653bd, alpha: 0.85, cap: 'round' });
+      g.moveTo(x + d * len / 2, y).lineTo(x + d * (len / 2 - r * 1.3), y - r).lineTo(x + d * (len / 2 - r * 1.3), y + r).closePath().fill({ color: 0x7653bd, alpha: 0.85 });
+      g.eventMode = 'none'; this.labels.addChild(g);
+    }
     this.updateSceneLabels?.();
   }
 
@@ -328,7 +338,11 @@ export class Board {
     s.tok = this.text('', 28, 0xfff3d6); s.tok.anchor.set(0, 0.5); s.tok.x = -CW / 2 + 10; s.tok.y = -CH / 2 + 66; s.tok.visible = false; s.inner.addChild(s.tok);
     s.faceUp = null; s.eventMode = 'static'; s.cursor = 'pointer';
     s.on('pointerdown', e => this.dragStart(s, e));
-    s.on('pointertap', () => { if (!this.dragMoved) { sfx.cardTap(); this.h.onCard?.(iid); } });
+    s.on('pointertap', e => { if (this.dragMoved) return; if (this.longFired) { this.longFired = false; return; } if (e.button === 2) return; sfx.cardTap(); this.h.onCard?.(iid); });
+    // right-click, or press and hold on touch, always opens the card's details (handy while choosing targets)
+    s.on('rightclick', () => this.h.onInfo?.(iid));
+    s.on('pointerdown', e => { if (e.pointerType !== 'touch') return; clearTimeout(this.longT); this.longT = setTimeout(() => { if (!this.dragMoved) { this.longFired = true; this.h.onInfo?.(iid); } }, 520); });
+    s.on('pointerup', () => clearTimeout(this.longT)); s.on('pointerupoutside', () => clearTimeout(this.longT));
     s.on('pointerover', e => { if (e.pointerType !== 'mouse') return; this.h.onHover?.(iid);
       if (this.g.zoneOf(iid) === 'hand' && this.g.C(iid).owner === this.me && !this.drag) { const now = performance.now(); if (now - (this.lastFwip || 0) > 55) { this.lastFwip = now; sfx.cardHover(); } }
       if (!this.portrait && this.g.zoneOf(iid) === 'scenes' && !this.drag) this.openTray(this.side(this.g.C(iid).owner)); if (this.g.zoneOf(iid) === 'hand' && this.g.C(iid).owner === this.me && !this.drag) { this.handHover = iid; for (const x of this.g.P(this.me).hand) this.place(x, 140); } });
@@ -547,7 +561,7 @@ export class Board {
   /* ---------- highlights and selection ---------- */
   setHighlights(map) {
     for (const [iid] of this.highlight) { const s = this.sprites.get(iid); if (s) s.glow.alpha = 0; }
-    this.highlight = new Map(map); this.selected.clear();
+    this.highlight = new Map(map); this.selected.clear(); this.drawPicks();
     const was = this.choosing; this.choosing = this.highlight.size > 0;
     if (was !== this.choosing) for (const c of Object.values(this.g.s.cards)) if (c.zone === 'resolving' || c.zone === 'revealed') this.place(c.iid, 280);
   }
@@ -563,7 +577,29 @@ export class Board {
     const s = Math.min(room / CW, this.UH * 0.3 / CH);
     return { x: Math.min(laneR + 8 + CW * s / 2, this.W - CW * s / 2 - 8), y: L.mid ?? this.UH * 0.45, s };
   }
-  toggleSelected(iid, on) { if (on) this.selected.add(iid); else this.selected.delete(iid); }
+  // A chosen target is dyed pink with a numbered check, so several picks read at a glance
+  toggleSelected(iid, on) {
+    if (on) this.selected.add(iid); else this.selected.delete(iid);
+    this.drawPicks();
+  }
+  drawPicks() {
+    let n = 0;
+    for (const [iid, s] of this.sprites) {
+      if (s.destroyed) continue;
+      const on = this.selected.has(iid);
+      if (on && !s.pick) {
+        const c = new PIXI.Container(), dye = new PIXI.Graphics().roundRect(-CW / 2, -CH / 2, CW, CH, 22).fill({ color: 0xff4fa8, alpha: 0.34 }).stroke({ width: 14, color: 0xff4fa8 });
+        const dot = new PIXI.Graphics().circle(0, 0, 46).fill({ color: 0xff4fa8 }).stroke({ width: 8, color: 0xffffff });
+        const t = this.text('✓', 52, 0xffffff, '800', 0xc2185b); dot.x = t.x = CW / 2 - 40; dot.y = t.y = -CH / 2 + 40;
+        c.addChild(dye, dot, t); c.num = t; s.inner.addChild(c); s.pick = c; c.scale.set(0.7); tween(c.scale, { x: 1, y: 1 }, 180, 'outBack');
+      } else if (!on && s.pick) { s.pick.destroy({ children: true }); s.pick = null; }
+    }
+    // number them in the order they were chosen when more than one can be picked
+    const order = [...this.selected];
+    if (order.length > 1) order.forEach((iid, i) => { const s = this.sprites.get(iid); if (s && s.pick) s.pick.num.text = String(i + 1); });
+    else order.forEach(iid => { const s = this.sprites.get(iid); if (s && s.pick) s.pick.num.text = '✓'; });
+    void n;
+  }
   selectHand(iid) { this.handSel = iid; for (const x of this.g.P(this.me).hand) this.place(x, 180); }
 
   /* ---------- dragging a hand card onto a lane ---------- */

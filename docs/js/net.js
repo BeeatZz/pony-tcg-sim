@@ -109,6 +109,9 @@ export async function joinLocal(code) {
 }
 
 /* ---------- match setup (commit-reveal seed) ---------- */
+// The site version, from this file's own ?v= stamp; both players must be on the same one
+export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
+const OLD_BUILD = "You and your opponent are on different versions of Pony Sim. Both of you refresh the page (Ctrl+F5 / pull down to reload), then try again.";
 // Host side: wait for the guest's hello, agree on a seed, send start
 export function hostHandshake(ch, { dataHash, deck, rules, name }) {
   return new Promise((resolve, reject) => {
@@ -118,6 +121,7 @@ export function hostHandshake(ch, { dataHash, deck, rules, name }) {
         if (m.t === 'hello') {
           if (m.v !== PROTOCOL) throw new Error('Your opponent is running a different version of the game.');
           if (m.dataHash !== dataHash) throw new Error('Your opponent has different card data. Both players need the same version.');
+          if (m.build && m.build !== BUILD && BUILD !== 'dev') throw new Error(OLD_BUILD);
           ch.guest = { name: m.name, deck: m.deck };
           ch.send({ t: 'commit', hash: await sha256('seed:' + hostSeed), rules, hostName: name });
         } else if (m.t === 'guestSeed') {
@@ -147,7 +151,7 @@ export function guestHandshake(ch, { dataHash, deck, name }) {
         }
       } catch (e) { reject(e); }
     });
-    ch.send({ t: 'hello', v: PROTOCOL, dataHash, deck, name });
+    ch.send({ t: 'hello', v: PROTOCOL, dataHash, deck, name, build: BUILD });
   });
 }
 
