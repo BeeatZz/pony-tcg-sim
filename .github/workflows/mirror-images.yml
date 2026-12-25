@@ -1,0 +1,31 @@
+# Copies every card picture into docs/cards/ and points the card data at those copies, so the site hosts its own images.
+# Runs when this file or the script changes, or by hand from the Actions tab.
+name: Self-host card images
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mirror-images.yml', 'tools/mirror_images.mjs']
+permissions:
+  contents: write
+concurrency: { group: mirror-images, cancel-in-progress: false }
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Download card pictures and rewrite links
+        run: node tools/mirror_images.mjs
+      - name: Size of the pictures
+        run: du -sh docs/cards && find docs/cards -type f | wc -l
+      - name: Commit
+        run: |
+          git config user.name "BeeatZz"
+          git config user.email "BeeatZz@users.noreply.github.com"
+          git add docs/cards docs/data
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Self-host card images (docs/cards)"
+          git push
