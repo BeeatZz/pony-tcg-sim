@@ -2,10 +2,10 @@
 // Pick the set once, type the card number (or a bit of the name), tap the card. Every tap adds one copy to
 // "My real cards" straight away; the session list at the bottom shows what you logged and can undo it.
 // Open it directly with the address ending in #log (handy as a bookmark or home-screen shortcut).
-import { CONFIG } from '../config.js?v=my3ecxfy';
-import { faceCanvas } from './cardart.js?v=my3ecxfy';
-import { sfx } from './sfx.js?v=my3ecxfy';
-import { RARITY_NAME, RARITY_COLOR, loadIrl, setIrlNum } from '../packs.js?v=my3ecxfy';
+import { CONFIG } from '../config.js?v=my3em8qm';
+import { faceCanvas } from './cardart.js?v=my3em8qm';
+import { sfx } from './sfx.js?v=my3em8qm';
+import { RARITY_NAME, RARITY_COLOR, loadIrl, setIrlNum } from '../packs.js?v=my3em8qm';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
