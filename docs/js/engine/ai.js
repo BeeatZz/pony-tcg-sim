@@ -1,3 +1,5 @@
+import { compileEffect } from './compile.js?v=my2i3eya';
+import { CONSTANTS } from './rules.js?v=my2i3eya';
 // The computer opponent, at four levels.
 //   easy    makes casual choices and mistakes: plays what it likes, often ends its turn early
 //   normal  plain rules of thumb, one step ahead
@@ -103,7 +105,7 @@ function scoreMain(g, p, o) {
   if (o.type === 'event') return g.eventProg(o.iid).prog ? 2 : 0.6;
   if (o.type === 'adorn') { const h = me.slots[o.slot]; return 1.5 + g.insp(h) * 0.2; }
   if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return 1.4 - costPenalty(g, o);
-  if (o.type === 'explore') return 1;
+  if (o.type === 'explore') return exploreValue(g, p, o.iid) > 0 ? 1 : 0;
   return 0;
 }
 
@@ -246,8 +248,38 @@ function scoreMainHard(g, p, o, leap) {
     return 1.6 + g.insp(h) * 0.15 + (foe && g.insp(foe) >= g.insp(h) ? 1 : 0);
   }
   if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return 1.6 - costPenalty(g, o);
-  if (o.type === 'explore') return 0.8 + (harmonyLeft <= 0 ? 0.5 : 0);
+  if (o.type === 'explore') return exploreValue(g, p, o.iid);
   return 0;
+}
+
+// Explore turns a scene face-down, so it costs a boost later. Worth it only when it changes something:
+// a lasting effect (a Present), or a buff that turns this turn's contact into a win. A buff "until end of
+// turn" does nothing when no contact is coming (first two turns, the rival's turn) or nobody stands
+// opposite; that is the "boost with nothing in front" the expert used to make.
+function exploreValue(g, p, iid) {
+  const prog = compileEffect(g.D(iid).explore || '') || [];
+  const me = g.P(p), them = g.P(1 - p);
+  const contactNow = g.s.active === p && g.s.turn > CONSTANTS.noContactTurns;
+  let v = -0.5;   // the scene it costs
+  for (const st of prog) {
+    const acts = st.acts || [];
+    if (acts.some(x => x.act === 'present' || x.act === 'treat')) v += 1.2;
+    const buff = acts.find(x => x.act === 'buff' && x.n > 0);
+    if (!buff || st.side !== 'self') continue;
+    const lasting = buff.until && buff.until !== 'turn' && buff.until !== 'contact';
+    if (lasting) { v += 0.8; continue; }
+    if (!contactNow) continue;
+    // a lane where the buff swings the contact: a loss or tie becomes a win
+    let best = 0;
+    me.slots.forEach((x, L) => {
+      if (!x || !g.match(x, st.filter, { p, src: iid })) return;
+      const foe = them.slots[L]; if (!foe) return;
+      const a = g.insp(x), b = g.insp(foe);
+      if (a <= b && a + buff.n > b) best = Math.max(best, a < b ? 2.5 : 1.8);
+    });
+    v += best;
+  }
+  return v;
 }
 
 function abilityBonus(d) {
