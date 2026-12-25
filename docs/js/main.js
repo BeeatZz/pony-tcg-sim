@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my2nu4b3';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my2nu4b3';
-import { menuBackdrop } from './ui/glass.js?v=my2nu4b3';
-import * as Journey from './journey.js?v=my2nu4b3';
-import * as Challenge from './challenge.js?v=my2nu4b3';
-import { Sparkles } from './ui/sparkles.js?v=my2nu4b3';
-import { HomeScene } from './ui/scene.js?v=my2nu4b3';
-import { Matchmaker } from './matchmaking.js?v=my2nu4b3';
-import { Game } from './engine/engine.js?v=my2nu4b3';
-import { RULESETS } from './engine/rules.js?v=my2nu4b3';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my2nu4b3';
-import { chooseActionExpert } from './engine/search.js?v=my2nu4b3';
-import { randomSeed } from './engine/rng.js?v=my2nu4b3';
-import { Board } from './ui/board.js?v=my2nu4b3';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my2nu4b3';
-import { fixCard } from './engine/overrides.js?v=my2nu4b3';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my2nu4b3';
-import * as Chat from './ui/chat.js?v=my2nu4b3';
-import { Logger } from './ui/logger.js?v=my2nu4b3';
-import { maybeAskSignIn } from './ui/signin.js?v=my2nu4b3';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my2nu4b3';
-import { PackScreen } from './ui/packopen.js?v=my2nu4b3';
-import { wait, anim } from './ui/fx.js?v=my2nu4b3';
-import * as Decks from './decks.js?v=my2nu4b3';
-import * as Net from './net.js?v=my2nu4b3';
-import * as Store from './store.js?v=my2nu4b3';
-import * as Account from './account.js?v=my2nu4b3';
-import { CollectionScreen } from './ui/collection.js?v=my2nu4b3';
-import { initMusic } from './ui/music.js?v=my2nu4b3';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my2nu4b3';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my2nu4b3';
+import { CONFIG } from './config.js?v=my38eukp';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my38eukp';
+import { menuBackdrop } from './ui/glass.js?v=my38eukp';
+import * as Journey from './journey.js?v=my38eukp';
+import * as Challenge from './challenge.js?v=my38eukp';
+import { Sparkles } from './ui/sparkles.js?v=my38eukp';
+import { HomeScene } from './ui/scene.js?v=my38eukp';
+import { Matchmaker } from './matchmaking.js?v=my38eukp';
+import { Game } from './engine/engine.js?v=my38eukp';
+import { RULESETS } from './engine/rules.js?v=my38eukp';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my38eukp';
+import { chooseActionExpert } from './engine/search.js?v=my38eukp';
+import { randomSeed } from './engine/rng.js?v=my38eukp';
+import { Board } from './ui/board.js?v=my38eukp';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my38eukp';
+import { fixCard } from './engine/overrides.js?v=my38eukp';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my38eukp';
+import * as Chat from './ui/chat.js?v=my38eukp';
+import { Logger } from './ui/logger.js?v=my38eukp';
+import { maybeAskSignIn } from './ui/signin.js?v=my38eukp';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my38eukp';
+import { PackScreen } from './ui/packopen.js?v=my38eukp';
+import { wait, anim } from './ui/fx.js?v=my38eukp';
+import * as Decks from './decks.js?v=my38eukp';
+import * as Net from './net.js?v=my38eukp';
+import * as Store from './store.js?v=my38eukp';
+import * as Account from './account.js?v=my38eukp';
+import { CollectionScreen } from './ui/collection.js?v=my38eukp';
+import { initMusic } from './ui/music.js?v=my38eukp';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my38eukp';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my38eukp';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -593,6 +593,7 @@ const answer = a => {
 function btn(label, key, cls = '') { return `<button data-key="${esc(key)}" class="${cls}">${esc(label)}</button>`; }
 
 function renderPrompt(pr) {
+  endPeek(false);
   board.setHighlights([]);
   const P = game.P(ME);
   if (pr.kind === 'mulligan') {
@@ -703,6 +704,11 @@ $('bar').addEventListener('click', e => {
 // Clicking a card: if the click can do something right now (play it, use it, choose it), a small
 // popup asks what to do; otherwise its details open straight away.
 function onCard(iid) {
+  if (peeking) {   // looking at the board during a choice: clicks only show things, they never answer the choice
+    const C = game.C(iid), z = game.zoneOf(iid);
+    if (game.P(C.owner).story.includes(iid) || z === 'plan') openStory(C.owner); else if (z === 'retired') openPile(C.owner); else showInfo(iid);
+    return;
+  }
   closePop();
   const inPile = game && game.zoneOf(iid) === 'retired';
   if (inPile && !(pending && pending.options && pending.options.some(o => o.iid === iid))) { openPile(game.C(iid).owner); return; }
@@ -1585,3 +1591,36 @@ setInterval(() => { checkUpdate(); showUpdate(); }, 5 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdate(); showUpdate(); } });
 addEventListener('focus', () => { checkUpdate(); showUpdate(); });
 setInterval(showUpdate, 15000);   // picks the moment a duel ends
+
+/* ---------- see the board during a choice ---------- */
+// Every choice window gets a "See board" button. It tucks the window away without answering it, so you can read
+// the board, open retirement areas, scenes, Story & Plans and card details; "Back to your choice" brings it back as it was.
+let peeking = null;
+function peekBoard() {
+  if (peeking || !game) return;
+  peeking = ['picker', 'choice', 'pop'].filter(id => !$(id).hidden);
+  for (const id of peeking) $(id).hidden = true;
+  hideInfo();
+  const b = document.createElement('div'); b.id = 'peekBar'; b.setAttribute('role', 'status');
+  b.innerHTML = `<span>Looking at the board. Your choice is waiting${pending && pending.title ? `: <b>${esc(pending.title)}</b>` : ''}.</span><button class="go" data-p="back">Back to your choice</button>`;
+  b.onclick = e => { if (e.target.closest('[data-p=back]')) endPeek(true); };
+  document.body.appendChild(b); b.querySelector('button').focus({ preventScroll: true });
+}
+function endPeek(restore) {
+  if (!peeking) return;
+  const ids = peeking; peeking = null;
+  $('peekBar')?.remove();
+  if (restore && pending) for (const id of ids) $(id).hidden = false;
+}
+// add the button to whichever choice window opens
+function addPeekBtn(el) {
+  if (!game || el.hidden || document.body.dataset.screen !== 'game') return;
+  const sheet = el.querySelector('.sheet') || (el.id === 'pop' ? el : null);
+  if (!sheet || sheet.querySelector('.peekbtn')) return;
+  const b = document.createElement('button'); b.className = 'peekbtn'; b.type = 'button'; b.title = 'Hide this for a moment to look at the board';
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>See board';
+  b.onclick = e => { e.stopPropagation(); peekBoard(); };
+  sheet.prepend(b);
+}
+for (const id of ['picker', 'choice', 'pop']) new MutationObserver(() => addPeekBtn($(id))).observe($(id), { attributes: true, attributeFilter: ['hidden'], childList: true });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && peeking && $('info').hidden && $('pile').hidden) endPeek(true); });

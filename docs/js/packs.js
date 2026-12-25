@@ -5,7 +5,7 @@
 // Odds per rarity inside the hit slot are only published for Fantasy Wonderland (BP01), so Discord, Nightmare Night
 // and Hearth's Warming use those; the C/TK split isn't published either, so a token is one more card in that slot's pool.
 
-import * as Store from './store.js?v=my2nu4b3';
+import * as Store from './store.js?v=my38eukp';
 
 // bg: the banner's full-screen picture (in assets/menu). Drop the set's own key art in that folder and point bg at it to use it.
 // fx: the drifting particles on the banner: sparkle, petals, chaos, fireflies or snow.

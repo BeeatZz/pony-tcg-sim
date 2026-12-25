@@ -478,6 +478,14 @@ body:has(#home:not([hidden])) #bugBtn{padding:8px}
 #logwrap{cursor:pointer}
 #packres .prbox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px 0 0;font:700 13px Nunito,sans-serif;color:#5a4a76}
 #packres .prbox span{padding:3px 10px;border-radius:999px;background:#fff;border:2px solid var(--rc);font-weight:800;color:#3b2a55}
+#picker .sheet,#choice .sheet{position:relative}
+.peekbtn{position:absolute;top:12px;right:12px;z-index:3;display:flex;align-items:center;gap:6px;padding:6px 12px 6px 10px;border:2px solid #d9ccef;border-radius:999px;background:#fff;color:#5a4a76;font:800 13px Nunito,sans-serif;cursor:pointer}
+.peekbtn:hover,.peekbtn:focus-visible{border-color:#b197fc;color:#3b2a55}
+.peekbtn svg{width:17px;height:17px}
+#pop .peekbtn{position:static;margin:0 0 8px auto}
+#peekBar{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:240;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:#fffaf2;border:2px solid #b197fc;box-shadow:0 8px 28px rgba(59,42,85,.3);font:700 14px Nunito,sans-serif;color:#3b2a55;max-width:calc(100% - 20px)}
+#peekBar button{flex:none;border:0;border-radius:999px;padding:9px 16px;font:900 14px Nunito,sans-serif;background:#ff6fae;color:#fff;cursor:pointer;box-shadow:0 3px 0 #d94b8c}
+@media (max-width:600px){#peekBar{flex-direction:column;align-items:stretch;border-radius:18px;text-align:center;gap:8px;padding:10px}}
 </style>
 </head>
 <body data-screen="loading">
@@ -1755,8 +1763,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my2nu4b3"></script>
-<script src="assets/loading/ponies.js?v=my2nu4b3"></script>
+<script src="assets/menu/backgrounds.js?v=my38eukp"></script>
+<script src="assets/loading/ponies.js?v=my38eukp"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -2045,7 +2053,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my2nu4b3"></script>
+<script type="module" src="js/main.js?v=my38eukp"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
