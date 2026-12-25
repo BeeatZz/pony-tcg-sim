@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my2kfpx6';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my2kfpx6';
-import { menuBackdrop } from './ui/glass.js?v=my2kfpx6';
-import * as Journey from './journey.js?v=my2kfpx6';
-import * as Challenge from './challenge.js?v=my2kfpx6';
-import { Sparkles } from './ui/sparkles.js?v=my2kfpx6';
-import { HomeScene } from './ui/scene.js?v=my2kfpx6';
-import { Matchmaker } from './matchmaking.js?v=my2kfpx6';
-import { Game } from './engine/engine.js?v=my2kfpx6';
-import { RULESETS } from './engine/rules.js?v=my2kfpx6';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my2kfpx6';
-import { chooseActionExpert } from './engine/search.js?v=my2kfpx6';
-import { randomSeed } from './engine/rng.js?v=my2kfpx6';
-import { Board } from './ui/board.js?v=my2kfpx6';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my2kfpx6';
-import { fixCard } from './engine/overrides.js?v=my2kfpx6';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my2kfpx6';
-import * as Chat from './ui/chat.js?v=my2kfpx6';
-import { Logger } from './ui/logger.js?v=my2kfpx6';
-import { maybeAskSignIn } from './ui/signin.js?v=my2kfpx6';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my2kfpx6';
-import { PackScreen } from './ui/packopen.js?v=my2kfpx6';
-import { wait, anim } from './ui/fx.js?v=my2kfpx6';
-import * as Decks from './decks.js?v=my2kfpx6';
-import * as Net from './net.js?v=my2kfpx6';
-import * as Store from './store.js?v=my2kfpx6';
-import * as Account from './account.js?v=my2kfpx6';
-import { CollectionScreen } from './ui/collection.js?v=my2kfpx6';
-import { initMusic } from './ui/music.js?v=my2kfpx6';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my2kfpx6';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my2kfpx6';
+import { CONFIG } from './config.js?v=my2lsi1i';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my2lsi1i';
+import { menuBackdrop } from './ui/glass.js?v=my2lsi1i';
+import * as Journey from './journey.js?v=my2lsi1i';
+import * as Challenge from './challenge.js?v=my2lsi1i';
+import { Sparkles } from './ui/sparkles.js?v=my2lsi1i';
+import { HomeScene } from './ui/scene.js?v=my2lsi1i';
+import { Matchmaker } from './matchmaking.js?v=my2lsi1i';
+import { Game } from './engine/engine.js?v=my2lsi1i';
+import { RULESETS } from './engine/rules.js?v=my2lsi1i';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my2lsi1i';
+import { chooseActionExpert } from './engine/search.js?v=my2lsi1i';
+import { randomSeed } from './engine/rng.js?v=my2lsi1i';
+import { Board } from './ui/board.js?v=my2lsi1i';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my2lsi1i';
+import { fixCard } from './engine/overrides.js?v=my2lsi1i';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my2lsi1i';
+import * as Chat from './ui/chat.js?v=my2lsi1i';
+import { Logger } from './ui/logger.js?v=my2lsi1i';
+import { maybeAskSignIn } from './ui/signin.js?v=my2lsi1i';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my2lsi1i';
+import { PackScreen } from './ui/packopen.js?v=my2lsi1i';
+import { wait, anim } from './ui/fx.js?v=my2lsi1i';
+import * as Decks from './decks.js?v=my2lsi1i';
+import * as Net from './net.js?v=my2lsi1i';
+import * as Store from './store.js?v=my2lsi1i';
+import * as Account from './account.js?v=my2lsi1i';
+import { CollectionScreen } from './ui/collection.js?v=my2lsi1i';
+import { initMusic } from './ui/music.js?v=my2lsi1i';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my2lsi1i';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my2lsi1i';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -522,11 +522,11 @@ function begin({ decks: dk, names, rules, seed, first, replay = null }) {
   $('builder').hidden = true; $('online').hidden = true; leaveHome();
   game = new Game({ db, decks: dk, names, rules, seed, first });
   game.on(e => {
-    if (e.type === 'log') addLog(e.text);
+    if (e.type === 'log') addLog(e.text, e);
     if (e.type === 'unscripted') toast(`${game.name(e.iid)}: this effect isn't scripted yet and was skipped.`);
     if (e.type === 'gameover') window.__lastResult = e;
   });
-  $('log').innerHTML = ''; $('menu').hidden = true; document.body.dataset.screen = 'game';
+  $('log').innerHTML = ''; logLines = []; $('menu').hidden = true; document.body.dataset.screen = 'game';
   $('rulesTag').textContent = RULESETS[rules].name + (names[1] === 'Computer' ? ` · ${(LEVELS.find(l => l.id === level) || {}).name || ''} computer` : '');
   aiMat = { id: randomMatId(matPref()) }; const mine = matSpec(), theirs = rivalMat();
   board.setMats(mine, theirs); board.attach(game, ME);
@@ -1167,7 +1167,33 @@ function refreshTop() {
   $('score').textContent = `Story ${me.stage + 1}–${op.stage + 1}`;
   if (net) $('rulesTag').textContent = `Online vs ${op.name}`;
 }
-function addLog(t) { const li = document.createElement('li'); li.textContent = t; $('log').prepend(li); }
+// The side log stays as text; every line also keeps its cards (as seen at that moment) for the full log window
+let logLines = [];
+function addLog(t, e = {}) {
+  const li = document.createElement('li'); li.textContent = t; $('log').prepend(li);
+  const cards = (e.iids || []).filter(x => game && game.s.cards[x]).map(x => ({ iid: x, id: game.C(x).id, name: game.name(x), img: cardImg(x) }));
+  logLines.push({ text: t, turn: e.turn ?? (game ? game.s.turn : 0), cards });
+  if (logLines.length > 600) logLines.shift();
+  if (!$('logfull').hidden) renderLogFull();
+}
+// A full-size log: turns as headings, newest first, each line with the cards it names. Click a card for its details.
+function renderLogFull() {
+  const el = $('logfull'), body = el.querySelector('.lfbody'); if (!body) return;
+  const byTurn = new Map(); for (const l of logLines) { if (!byTurn.has(l.turn)) byTurn.set(l.turn, []); byTurn.get(l.turn).push(l); }
+  body.innerHTML = [...byTurn].reverse().map(([t, ls]) => `<section><h3>${t ? `Turn ${t}` : 'Setup'}</h3>${ls.slice().reverse().map(l => `<div class="lfl${/ meets /.test(l.text) ? ' clash' : / retires/.test(l.text) ? ' out' : / promotes /.test(l.text) ? ' up' : ''}"><p>${esc(l.text)}</p>${l.cards.length ? `<div class="lfc">${l.cards.map(c => `<button data-cid="${esc(c.id)}" data-iid="${esc(c.iid)}" title="${esc(c.name)}"><img alt="${esc(c.name)}" src="${esc(c.img)}"></button>`).join('')}</div>` : ''}</div>`).join('')}</section>`).join('');
+  for (const im of body.querySelectorAll('img')) im.onerror = () => { im.onerror = null; const b = im.closest('[data-cid]'); im.src = faceCanvas(db.get(b.dataset.cid)).toDataURL(); };
+}
+function openLogFull() {
+  const el = $('logfull');
+  el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Game log"><div class="lfhead"><h2>Game log</h2><button class="go" data-lf="close">Close</button></div><div class="lfbody"></div></div>`;
+  el.hidden = false; renderLogFull();
+  el.onclick = ev => {
+    const b = ev.target.closest('button');
+    if (ev.target === el || (b && b.dataset.lf === 'close')) { el.hidden = true; return; }
+    if (b && b.dataset.cid) { if (game && game.s.cards[b.dataset.iid]) showInfo(b.dataset.iid); else showCardDetails(db.get(b.dataset.cid), b.querySelector('img').src); }
+  };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('logfull').hidden && $('info').hidden) $('logfull').hidden = true; });
 let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3200); }
 let overShown = false;
@@ -1242,7 +1268,8 @@ $('menuBtn').onclick = () => { if (confirmLeave()) { if (net) net.ch.send({ t: '
 $('menuHome').onclick = () => { $('menu').hidden = true; showPlay(); };
 $('concedeBtn').onclick = () => { if (!net || !game || game.s.winner != null) return; net.ch.send({ t: 'concede' }); game.concede(ME, 'You conceded'); pending && pending.resolve && (pending = null); run(); };
 function confirmLeave() { return true; }
-$('logBtn').onclick = () => document.body.classList.toggle('showlog');
+$('logBtn').onclick = () => openLogFull();
+$('logwrap').addEventListener('click', () => openLogFull());
 $('soundBtn').textContent = isMuted() ? 'Muted' : 'Sound';
 $('soundBtn').onclick = e => { setMuted(!isMuted()); e.target.textContent = isMuted() ? 'Muted' : 'Sound'; if (!isMuted()) sfx.click(); };
 document.addEventListener('click', e => {

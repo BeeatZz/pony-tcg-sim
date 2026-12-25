@@ -3,10 +3,10 @@
 // Every input is an action, so replaying the same seed and actions gives the same game:
 // that's what online play will send between the two players.
 
-import { makeRng, shuffle } from './rng.js?v=my2kfpx6';
-import { RULESETS, CONSTANTS } from './rules.js?v=my2kfpx6';
-import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my2kfpx6';
-import { fixCard } from './overrides.js?v=my2kfpx6';
+import { makeRng, shuffle } from './rng.js?v=my2lsi1i';
+import { RULESETS, CONSTANTS } from './rules.js?v=my2lsi1i';
+import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my2lsi1i';
+import { fixCard } from './overrides.js?v=my2lsi1i';
 
 export class GameOver extends Error {
   constructor(winner, reason) { super(reason); this.winner = winner; this.reason = reason; }
@@ -57,7 +57,14 @@ export class Game {
   on(fn) { this.listeners.push(fn); }
   // every event raised while an ability resolves carries that ability's card as `src`, so the table can show who did what
   emit(type, data = {}) { const e = { type, ...(this.curSrc != null && data.src == null && type !== 'ability' ? { src: this.curSrc } : {}), ...data }; this.events.push(e); this.listeners.forEach(f => f(e)); }
-  say(text, data = {}) { this.emit('log', { text, ...data }); }
+  // Each log line carries the cards it names (taken from the ability's card and the events just raised), so the log can show them
+  say(text, data = {}) {
+    if (!data.iids) {
+      const cands = new Set([this.curSrc, ...this.events.slice(-10).flatMap(e => [e.iid, e.a, e.b, e.holder, e.src])].filter(x => x != null && this.s.cards[x]));
+      data = { ...data, iids: [...cands].filter(x => text.includes(this.name(x))).sort((x, y) => text.indexOf(this.name(x)) - text.indexOf(this.name(y))) };
+    }
+    this.emit('log', { text, turn: this.s.turn, ...data });
+  }
   name(iid) { return iid ? this.D(iid).name : '?'; }
 
   make(id, owner) {

@@ -1,7 +1,7 @@
 // Saved decks, deck checking and deck codes. Decks use the same shape as starter-decks.json:
 // { id, name, mainCharacter, story: [4 ids], scenes: [{id,count}], main: [{id,count}] }
 
-import * as Store from './store.js?v=my2kfpx6';
+import * as Store from './store.js?v=my2lsi1i';
 
 export const LIMITS = { main: 50, scenes: 15, copies: 4 };
 
@@ -91,15 +91,21 @@ export function fromPonyRec(j, db) {
   const missing = [];
   const idOf = c => { for (const k of [c.copy_key, c.card_number]) if (k && db.has(k)) return k; missing.push(`${c.name} (${c.card_number})`); return null; };
   const add = (list, id, n) => { const x = list.find(e => e.id === id); if (x) x.count += n; else list.push({ id, count: n }); };
-  const deck = { id: 'deck-' + Date.now().toString(36), name: String(j.name || 'PonyRec deck').slice(0, 60), mainCharacter: j.main_character ? idOf(j.main_character) : null, story: [], scenes: [], main: [], ponyrec: j.code };
+  const deck = { id: 'deck-' + Date.now().toString(36), name: String(j.name || 'PonyRec deck').slice(0, 60), mainCharacter: j.main_character ? idOf(j.main_character) : null, story: [], scenes: [], main: [], side: [], ponyrec: j.code };
   const story = [];
   for (const e of j.cards || []) {
     const id = idOf(e.card); if (!id) continue;
     const n = Math.max(1, +e.quantity || 1);
-    if (e.zone === 'scene') add(deck.scenes, id, n);
-    else if (e.zone === 'story') story.push(id);
+    const z = String(e.zone || 'main').toLowerCase();
+    // a sideboard (or any zone that isn't the deck itself) is kept aside and never counts toward the 50
+    const side = e.sideboard || e.is_sideboard || e.side || /side|extra|reserve|maybe|consider|wish/.test(z);
+    if (z === 'scene' || z === 'scenes') add(deck.scenes, id, n);
+    else if (z === 'story') story.push(id);
+    else if (side || !['main', 'deck', 'main_deck', 'maindeck', 'adventure', 'character', 'event', 'item', ''].includes(z)) add(deck.side, id, n);
     else add(deck.main, id, n);
   }
+  for (const k of ['sideboard', 'side', 'side_deck']) if (Array.isArray(j[k])) for (const e of j[k]) { const id = idOf(e.card || e); if (id) add(deck.side, id, Math.max(1, +e.quantity || 1)); }
+  if (!deck.side.length) delete deck.side;
   deck.story = story.sort((a, b) => (ROMAN[db.get(a).stage] || 9) - (ROMAN[db.get(b).stage] || 9));
   return { deck, missing };
 }

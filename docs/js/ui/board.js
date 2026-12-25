@@ -1,12 +1,12 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my2kfpx6';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my2kfpx6';
-import { CONFIG } from '../config.js?v=my2kfpx6';
-import { loadMat } from './mats.js?v=my2kfpx6';
-import { EffectFX } from './effectfx.js?v=my2kfpx6';
-import { sfx } from './sfx.js?v=my2kfpx6';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my2lsi1i';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my2lsi1i';
+import { CONFIG } from '../config.js?v=my2lsi1i';
+import { loadMat } from './mats.js?v=my2lsi1i';
+import { EffectFX } from './effectfx.js?v=my2lsi1i';
+import { sfx } from './sfx.js?v=my2lsi1i';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -41,7 +41,7 @@ export class Board {
     };
     onBacksLoaded(kind => { const t = kind === 'scene' ? this.T.sceneBack : this.T.back; t.source.update(); });
     this.mats = { me: { id: 'ponyville' }, opp: { id: 'canterlot' } }; this.matImg = {};
-    this.trayC = new PIXI.Container(); this.trayC.zIndex = 880; this.trayC.visible = false; this.trayG = new PIXI.Graphics(); this.trayC.addChild(this.trayG); this.root.addChild(this.trayC); this.tray = null;
+    this.trayC = new PIXI.Container(); this.trayC.zIndex = 984; this.trayC.visible = false; this.trayG = new PIXI.Graphics(); this.trayC.addChild(this.trayG); this.root.addChild(this.trayC); this.tray = null;
     this.piles = {};
     this.slotHits = [];
     this.time = 0;
@@ -448,7 +448,7 @@ export class Board {
     } else if (zone === 'scenes' && !this.portrait) {
       const n = P.scenes.length, i = P.scenes.indexOf(iid);
       t.up = c.faceUp; t.r = c.tapped ? Math.PI / 2 : 0;
-      if (this.tray === sd) { const R = this.trayRect(sd), p = R.pos(i); t.x = p.x; t.y = p.y; t.s = k * R.s * (c.tapped ? 0.78 : 1); t.z = 890 + i; t.r = c.tapped ? Math.PI / 2 : 0; t.lift = 1; }
+      if (this.tray === sd) { const R = this.trayRect(sd), p = R.pos(i); t.x = p.x; t.y = p.y; t.s = k * R.s * (c.tapped ? 0.78 : 1); t.z = 986 + i; t.r = c.tapped ? Math.PI / 2 : 0; t.lift = 1; }
       else {
         const S = L.sceneStack, ss = L.sceneS[sd], sw = cw * ss, step = n > 1 ? Math.min(cw * 0.25, (S.width - sw) / (n - 1)) : 0;
         t.x = S.right - S.width + sw / 2 + i * step; t.y = L.sceneY[sd]; t.s = k * ss; t.z = 20 + i;

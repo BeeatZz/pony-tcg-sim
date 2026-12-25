@@ -1,13 +1,13 @@
 // Deck builder: browse every card, filter, build a legal deck, save it, share it as a code.
-import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt, deckArt, useArtSet } from './arts.js?v=my2kfpx6';
-import { CONFIG } from '../config.js?v=my2kfpx6';
-import { makeProxyPdf, proxyList } from './proxies.js?v=my2kfpx6';
-import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my2kfpx6';
-import { faceCanvas, bodyText, richText } from './cardart.js?v=my2kfpx6';
-import { scriptStatus } from '../engine/engine.js?v=my2kfpx6';
-import * as Journey from '../journey.js?v=my2kfpx6';
-import * as Decks from '../decks.js?v=my2kfpx6';
-import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my2kfpx6';
+import { artOptions, currentArt, setArt, uploadArt, deleteCustomArt, deckArt, useArtSet } from './arts.js?v=my2lsi1i';
+import { CONFIG } from '../config.js?v=my2lsi1i';
+import { makeProxyPdf, proxyList } from './proxies.js?v=my2lsi1i';
+import { SORTS, sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my2lsi1i';
+import { faceCanvas, bodyText, richText } from './cardart.js?v=my2lsi1i';
+import { scriptStatus } from '../engine/engine.js?v=my2lsi1i';
+import * as Journey from '../journey.js?v=my2lsi1i';
+import * as Decks from '../decks.js?v=my2lsi1i';
+import { loadCollection, ownedById, loadIrl } from '../packs.js?v=my2lsi1i';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -395,7 +395,7 @@ function importCode() {
   el.onclick = async e => {
     const a = e.target.dataset.a;
     if (a === 'ok') {
-      try { $('impErr').textContent = ''; const { deck: d, missing } = await Decks.importAny($('impText').value, db); el.hidden = true; openDeck(d); toastFn(`Imported "${d.name}". Save it to keep it.` + (missing.length ? ` ${missing.length} card${missing.length > 1 ? 's' : ''} aren't in Pony Sim yet.` : '')); }
+      try { $('impErr').textContent = ''; const { deck: d, missing } = await Decks.importAny($('impText').value, db); el.hidden = true; openDeck(d); const sideN = (d.side || []).reduce((t, e) => t + e.count, 0); toastFn(`Imported "${d.name}". Save it to keep it.` + (sideN ? ` ${sideN} sideboard card${sideN > 1 ? 's were' : ' was'} left out of the deck.` : '') + (missing.length ? ` ${missing.length} card${missing.length > 1 ? 's' : ''} aren't in Pony Sim yet.` : '')); }
       catch (err) { $('impErr').textContent = err.message; }
     }
     if (a === 'close' || e.target === el) el.hidden = true;

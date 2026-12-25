@@ -17,9 +17,9 @@
 // Contact gets its own staging: the lane is spotlit, the two cards meet in the middle with their
 // Inspiration in big plates, boosts pour in and tick the plates up, then the winner is crowned and the
 // loser shatters (a tie cracks both).
-import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=my2kfpx6';
-import { sfx } from './sfx.js?v=my2kfpx6';
-import { W as CW, H as CH } from './cardart.js?v=my2kfpx6';
+import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=my2lsi1i';
+import { sfx } from './sfx.js?v=my2lsi1i';
+import { W as CW, H as CH } from './cardart.js?v=my2lsi1i';
 
 const RAINBOW = [0xff6b9d, 0xffa94d, 0xffe066, 0x69db7c, 0x4dabf7, 0xb197fc];
 export const KIND = {
@@ -274,7 +274,7 @@ export const EffectFX = {
     const x = this.L.slotX(this.col(e.lane)), mid = (this.L.slotY.me + this.L.slotY.opp) / 2;
     // spotlight: everything but this lane dims
     const dim = new PIXI.Graphics(), lw = this.cw * 1.5, top = this.L.slotY.opp - this.ch * 0.75, bot = this.L.slotY.me + this.ch * 0.75;
-    dim.rect(0, 0, this.W, this.H).fill({ color: 0x140a24, alpha: 0.5 }).rect(x - lw / 2, top, lw, bot - top).cut(); dim.zIndex = 880; dim.alpha = 0; this.root.addChild(dim); tween(dim, { alpha: 1 }, 220);
+    dim.rect(0, 0, this.W, this.H).fill({ color: 0x140a24, alpha: 0.5 }).rect(x - lw / 2, top, lw, bot - top).cut(); dim.zIndex = 880; dim.eventMode = 'none'; dim.alpha = 0; this.root.addChild(dim); tween(dim, { alpha: 1 }, 220);
     const vs = new PIXI.Container(), vsBg = new PIXI.Graphics().circle(0, 0, this.cw * 0.2).fill({ color: 0x2a1250 }).stroke({ width: this.cw * 0.03, color: 0xffd84d });
     const vsT = this.text('VS', this.cw * 0.17, 0xffd84d, '800', 0x2a1250); vs.addChild(vsBg, vsT); vs.x = x; vs.y = mid; vs.scale.set(0); vs.zIndex = 975; this.root.addChild(vs);
     this.duel = { a: e.a, b: e.b, dim, vs, x, mid, plates: {} };
