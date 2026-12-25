@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my2i7lw6';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my2i7lw6';
-import { menuBackdrop } from './ui/glass.js?v=my2i7lw6';
-import * as Journey from './journey.js?v=my2i7lw6';
-import * as Challenge from './challenge.js?v=my2i7lw6';
-import { Sparkles } from './ui/sparkles.js?v=my2i7lw6';
-import { HomeScene } from './ui/scene.js?v=my2i7lw6';
-import { Matchmaker } from './matchmaking.js?v=my2i7lw6';
-import { Game } from './engine/engine.js?v=my2i7lw6';
-import { RULESETS } from './engine/rules.js?v=my2i7lw6';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my2i7lw6';
-import { chooseActionExpert } from './engine/search.js?v=my2i7lw6';
-import { randomSeed } from './engine/rng.js?v=my2i7lw6';
-import { Board } from './ui/board.js?v=my2i7lw6';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my2i7lw6';
-import { fixCard } from './engine/overrides.js?v=my2i7lw6';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my2i7lw6';
-import * as Chat from './ui/chat.js?v=my2i7lw6';
-import { Logger } from './ui/logger.js?v=my2i7lw6';
-import { maybeAskSignIn } from './ui/signin.js?v=my2i7lw6';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my2i7lw6';
-import { PackScreen } from './ui/packopen.js?v=my2i7lw6';
-import { wait, anim } from './ui/fx.js?v=my2i7lw6';
-import * as Decks from './decks.js?v=my2i7lw6';
-import * as Net from './net.js?v=my2i7lw6';
-import * as Store from './store.js?v=my2i7lw6';
-import * as Account from './account.js?v=my2i7lw6';
-import { CollectionScreen } from './ui/collection.js?v=my2i7lw6';
-import { initMusic } from './ui/music.js?v=my2i7lw6';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my2i7lw6';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my2i7lw6';
+import { CONFIG } from './config.js?v=my2ieymi';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my2ieymi';
+import { menuBackdrop } from './ui/glass.js?v=my2ieymi';
+import * as Journey from './journey.js?v=my2ieymi';
+import * as Challenge from './challenge.js?v=my2ieymi';
+import { Sparkles } from './ui/sparkles.js?v=my2ieymi';
+import { HomeScene } from './ui/scene.js?v=my2ieymi';
+import { Matchmaker } from './matchmaking.js?v=my2ieymi';
+import { Game } from './engine/engine.js?v=my2ieymi';
+import { RULESETS } from './engine/rules.js?v=my2ieymi';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my2ieymi';
+import { chooseActionExpert } from './engine/search.js?v=my2ieymi';
+import { randomSeed } from './engine/rng.js?v=my2ieymi';
+import { Board } from './ui/board.js?v=my2ieymi';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my2ieymi';
+import { fixCard } from './engine/overrides.js?v=my2ieymi';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my2ieymi';
+import * as Chat from './ui/chat.js?v=my2ieymi';
+import { Logger } from './ui/logger.js?v=my2ieymi';
+import { maybeAskSignIn } from './ui/signin.js?v=my2ieymi';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my2ieymi';
+import { PackScreen } from './ui/packopen.js?v=my2ieymi';
+import { wait, anim } from './ui/fx.js?v=my2ieymi';
+import * as Decks from './decks.js?v=my2ieymi';
+import * as Net from './net.js?v=my2ieymi';
+import * as Store from './store.js?v=my2ieymi';
+import * as Account from './account.js?v=my2ieymi';
+import { CollectionScreen } from './ui/collection.js?v=my2ieymi';
+import { initMusic } from './ui/music.js?v=my2ieymi';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my2ieymi';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my2ieymi';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1078,6 +1078,9 @@ async function showOver() {
     const result = { deck: game._deckSpecs[ME], won, level, online: !!net, turn: s.turn, storyWin: won && game.P(ME).stage >= 3 };
     if (Challenge.recordGame(Challenge.daily(db), result, db)) setTimeout(() => toast(`Daily challenge complete! You earned ${Journey.DAILY_PACKS} packs.`), 2600);
   } catch (e) { /* not important enough to break the game-over screen */ }
+  // a win earns pack tickets: 1 against the computer, 2 against a player
+  let reward = 0;
+  try { if (won && s.winner != null) { reward = net ? Journey.WIN_ONLINE_PACKS : Journey.WIN_AI_PACKS; Journey.earn(reward); } } catch (e) { reward = 0; }
   setBar(''); closePop();
   if (won) { try { await board.victory(g.P(ME).mc); } catch (e) { /* the window still shows */ } }
   else { sfx.lose(); await new Promise(r => setTimeout(r, 700)); }
@@ -1093,6 +1096,7 @@ async function showOver() {
       <h2 id="resTitle">${won ? 'Victory!' : 'Defeat'}</h2>
       <p class="rwhy">${esc(reason)}.</p>
       <p class="rmeta">${esc(mc.name)} vs ${esc(op.name)} · Turn ${s.turn}${me.stage >= 0 ? ` · Story stage ${me.stage + 1} of 4` : ''}</p>
+      ${reward ? `<p class="rreward"><b>+${reward} pack${reward > 1 ? 's' : ''}</b> for the win${Journey.isOn() ? ` · ${Journey.tickets()} to open` : ' · saved for Journey (packs are free while it\'s off)'}</p>` : ''}
       <div class="rbtns"><button class="go" id="again">Rematch</button><button class="alt" id="changeDeck">Change deck</button><button class="alt" id="toMain">Main menu</button></div>
       <p class="rnote" id="rmNote" aria-live="polite"></p>
     </div></div>`;

@@ -1,11 +1,11 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my2i7lw6';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my2i7lw6';
-import { sfx } from './sfx.js?v=my2i7lw6';
-import { CONFIG } from '../config.js?v=my2i7lw6';
-import * as Journey from '../journey.js?v=my2i7lw6';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my2i7lw6';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my2ieymi';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my2ieymi';
+import { sfx } from './sfx.js?v=my2ieymi';
+import { CONFIG } from '../config.js?v=my2ieymi';
+import * as Journey from '../journey.js?v=my2ieymi';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my2ieymi';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -202,7 +202,7 @@ export class PackScreen {
     $('gTix').hidden = !jOn; $('gTix').innerHTML = `${TICKET}${tix} pack ticket${tix === 1 ? '' : 's'}`;
     $('gPulls').innerHTML = `<button class="gopen one" data-g="open" data-n="1" ${jOn && tix < 1 ? 'disabled' : ''}><b>Open 1</b><small>${jOn ? '1 ticket' : '5 cards'}</small></button>
       <button class="gopen ten" data-g="open" data-n="${Math.max(many, 2)}" ${jOn && tix < 2 ? 'disabled' : ''}><b>Open ${Math.max(many, 2)}</b><small>${jOn ? `${Math.max(many, 2)} tickets` : '50 cards'}</small></button>`;
-    if (jOn && tix < 1) $('gPulls').insertAdjacentHTML('afterbegin', '<p class="gnote">Win a daily challenge to earn more pack tickets.</p>');
+    if (jOn && tix < 1) $('gPulls').insertAdjacentHTML('afterbegin', '<p class="gnote">Win duels (1 pack vs the computer, 2 vs a player) or a daily challenge (3) to earn more.</p>');
     this.ambKind = p.fx;
     if (!$('packRates').hidden) this.openRates();
   }
@@ -455,7 +455,7 @@ export class PackScreen {
     $('packres').hidden = true; anim.speed = 1;
     this.clearCards();
     const pulls = this.roll();
-    if (!pulls) { this.o.toast && this.o.toast('Journey: no pack tickets left. Win a daily challenge to earn 3 more.'); this.close(); return; }
+    if (!pulls) { this.o.toast && this.o.toast('Journey: no packs left. Win a duel (1, or 2 online) or a daily challenge (3) to earn more.'); this.close(); return; }
     this.pulls = pulls; this.bestPull = pulls[pulls.length - 1]; this.best = this.bestPull.fx;
     this.phase = 'drop'; this.peelF = 0;
     const { W, H, cx, cy } = this.size(), tx = await this.packTextures();

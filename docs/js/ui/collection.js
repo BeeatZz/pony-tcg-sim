@@ -2,17 +2,17 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my2i7lw6';
-import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my2i7lw6';
-import { faceCanvas, bodyText } from './cardart.js?v=my2i7lw6';
-import * as Store from '../store.js?v=my2i7lw6';
-import * as Journey from '../journey.js?v=my2i7lw6';
-import * as Account from '../account.js?v=my2i7lw6';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my2i7lw6';
-import { anim, setAnimations } from './fx.js?v=my2i7lw6';
-import { musicCtl } from './music.js?v=my2i7lw6';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my2i7lw6';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my2i7lw6';
+import { CONFIG } from '../config.js?v=my2ieymi';
+import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my2ieymi';
+import { faceCanvas, bodyText } from './cardart.js?v=my2ieymi';
+import * as Store from '../store.js?v=my2ieymi';
+import * as Journey from '../journey.js?v=my2ieymi';
+import * as Account from '../account.js?v=my2ieymi';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my2ieymi';
+import { anim, setAnimations } from './fx.js?v=my2ieymi';
+import { musicCtl } from './music.js?v=my2ieymi';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my2ieymi';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my2ieymi';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -279,7 +279,7 @@ export class CollectionScreen {
         <div class="crow"><button class="cbtn go" data-a="emailIn">Sign in</button><button class="cbtn" data-a="emailNew">Create account</button><button class="cbtn" data-a="reset">Forgot password</button></div></details>
         <p class="bad" id="acErr"></p><p class="muted small">Signing in merges what's in this browser with your account; nothing is lost.</p>`}
       </section>
-      <section class="card2"><h3>Journey</h3><p>A just-for-fun progression mode. With Journey on, your decks can only use cards you've unlocked: the starter decks' cards plus what you pull from packs. Each pack costs one pack ticket; you get ${Journey.WELCOME_PACKS} to start and ${Journey.DAILY_PACKS} for every daily challenge you complete.</p>
+      <section class="card2"><h3>Journey</h3><p>A just-for-fun progression mode. With Journey on, your decks can only use cards you've unlocked: the starter decks' cards plus what you pull from packs. Each pack costs one pack ticket; you get ${Journey.WELCOME_PACKS} to start ${Journey.DAILY_PACKS} for every daily challenge you complete, and ${Journey.WIN_AI_PACKS} for each win against the computer (${Journey.WIN_ONLINE_PACKS} against a player).</p>
         ${sw('acJourney', Journey.isOn(), 'Journey', `Pack tickets: ${Journey.tickets()}`)}</section>
       <section class="card2"><h3>Backup code</h3><p>A code that holds both collections (real cards and pulls) and your saved decks. Copy it somewhere safe, or paste it on another device or browser to bring everything over. No account needed.</p>
         <div class="crow"><button class="cbtn go" data-a="export">Copy backup code</button><button class="cbtn" data-a="import">Restore from a code</button></div></section>

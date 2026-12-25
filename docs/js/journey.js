@@ -1,14 +1,14 @@
 // Journey: an optional progression mode, just for fun.
 // With Journey on, decks may only use cards you've unlocked: the starter decks' cards plus what
 // you've pulled from packs. Packs then cost one pack ticket each; tickets come from a welcome gift
-// and from daily challenges (3 per challenge). With Journey off, everything is open and packs are free.
+// and from daily challenges (3 per challenge) and wins (1 against the computer, 2 against a player). With Journey off, everything is open and packs are free.
 //
 // Tickets are kept as "earned" and "spent" totals so two devices can be merged without losing or
 // duplicating any (the larger of each total wins).
-import * as Store from './store.js?v=my2i7lw6';
-import { loadCollection } from './packs.js?v=my2i7lw6';
+import * as Store from './store.js?v=my2ieymi';
+import { loadCollection } from './packs.js?v=my2ieymi';
 
-export const WELCOME_PACKS = 5, DAILY_PACKS = 3;
+export const WELCOME_PACKS = 5, DAILY_PACKS = 3, WIN_AI_PACKS = 1, WIN_ONLINE_PACKS = 2;
 
 function state() { return Store.read('journey', null) || { on: false, earned: 0, spent: 0, welcomed: false }; }
 function save(s) { Store.write('journey', s); }
