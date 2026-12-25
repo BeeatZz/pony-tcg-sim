@@ -1,8 +1,8 @@
 // Optional account so a collection follows the player between devices.
 // Guest play needs nothing: everything stays in this browser. Signing in (Google, email, or a guest
 // account) copies the save to Firebase, where database rules let each player reach only their own data.
-import { CONFIG } from './config.js?v=my2kd662';
-import * as Store from './store.js?v=my2kd662';
+import { CONFIG } from './config.js?v=my2kfpx6';
+import * as Store from './store.js?v=my2kfpx6';
 
 const listeners = [];
 let fb = null, user = null, saving = null, lastPushed = '', readyRes;
@@ -112,6 +112,17 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['save', 'updatedAt', 'name'])
         && request.resource.data.save is string
         && request.resource.data.save.size() < 900000;
+    }
+    // Matchmaking: one small "I'm waiting in room X" note per player. Anyone signed in can read
+    // the queue and remove a note (that's how a waiting room is claimed); only you can write yours.
+    match /queue/{uid} {
+      allow read, delete: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'rules', 'dataHash', 'room', 't', 'seen'])
+        && request.resource.data.room is string && request.resource.data.room.size() <= 12
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && request.resource.data.rules is string && request.resource.data.rules.size() <= 8
+        && request.resource.data.dataHash is string && request.resource.data.dataHash.size() <= 80;
     }
     // Bug reports: anyone can send one; only you read them, in the Firebase console
     match /bugReports/{id} {
