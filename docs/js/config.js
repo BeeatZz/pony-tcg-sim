@@ -20,7 +20,7 @@ export const CONFIG = {
     appId: '1:877045437202:web:d5c6470d0ab9910d4dd9cb',
   },
   firebaseVersion: '13.5.1',
-  credit: 'Card data and images: PonyRec (ponyrec.net), a fan-made database. Rules: Kayou My Little Pony Card Game Wiki. Music: fan instrumentals (YouTube playlist). Not affiliated with Kayou or Hasbro.',
+  credit: 'Card data and images: PonyRec (ponyrec.net), a fan-made database. Rules: Kayou My Little Pony Card Game Wiki. Music: fan instrumentals (YouTube playlist). Not affiliated with Kayou or Hasbro. This was made with the help of AI.',
   // the same credits with links, for the menu and Settings
-  creditHtml: 'Card data and images: <a href="https://ponyrec.net" target="_blank" rel="noopener">PonyRec</a>, a fan-made database. Rules: <a href="https://kayoumylittleponycardgame.miraheze.org" target="_blank" rel="noopener">Kayou My Little Pony Card Game Wiki</a>. Music: <a href="https://www.youtube.com/playlist?list=PLMVRtx5W-wVUfrhsgJ7ZmDviAn77qmhGa" target="_blank" rel="noopener">fan instrumentals on YouTube</a>. Official game: <a href="https://kayouofficial.com" target="_blank" rel="noopener">Kayou</a>. Not affiliated with Kayou or Hasbro.',
+  creditHtml: 'Card data and images: <a href="https://ponyrec.net" target="_blank" rel="noopener">PonyRec</a>, a fan-made database. Rules: <a href="https://kayoumylittleponycardgame.miraheze.org" target="_blank" rel="noopener">Kayou My Little Pony Card Game Wiki</a>. Music: <a href="https://www.youtube.com/playlist?list=PLMVRtx5W-wVUfrhsgJ7ZmDviAn77qmhGa" target="_blank" rel="noopener">fan instrumentals on YouTube</a>. Official game: <a href="https://kayouofficial.com" target="_blank" rel="noopener">Kayou</a>. Not affiliated with Kayou or Hasbro.<span class="aidisc">This was made with the help of AI.</span>',
 };
