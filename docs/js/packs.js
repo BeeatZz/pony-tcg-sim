@@ -1,8 +1,11 @@
 // Booster packs and your collection.
-// Pull rates follow Kayou's published production ratios: SD01 boosters and BP01/BP02 booster boxes.
-// BP03 and BP04 have only released in Chinese without published English ratios, so they use BP01's.
+// Pull rates follow Kayou's published production ratios (kayouofficial.com series pages).
+// Every booster set prints its pack make-up: 6 in 20 packs are 2C + 2U/SPR + 1ER, 14 in 20 are 2C + 1U/SPR + 1 hit + 1ER/ER※.
+// Hearth's Warming Eve (BP04) is the same except that one Common in the 6:20 packs can be a Present token (1C + 1C/TK).
+// Odds per rarity inside the hit slot are only published for Fantasy Wonderland (BP01), so Discord, Nightmare Night
+// and Hearth's Warming use those; the C/TK split isn't published either, so a token is one more card in that slot's pool.
 
-import * as Store from './store.js?v=my2lsi1i';
+import * as Store from './store.js?v=my2ni6wf';
 
 // bg: the banner's full-screen picture (in assets/menu). Drop the set's own key art in that folder and point bg at it to use it.
 // fx: the drifting particles on the banner: sparkle, petals, chaos, fireflies or snow.
@@ -15,12 +18,12 @@ export const PRODUCTS = [
 ];
 
 // Rarity tiers for the reveal animation
-export const TIER = { C: 0, U: 0, SPR: 0, ER: 0, SR: 1, GR: 2, CR: 2, RR: 2, '※ER': 2, '※SPR': 3, '※GR': 3, '※CR': 3, '※RR': 3 };
-export const RARITY_NAME = { PR: 'Promo', C: 'Common', U: 'Uncommon', SPR: 'Sapphire Rare', ER: 'Emerald Rare', SR: 'Silver Rare', GR: 'Gold Rare', CR: 'Colorful Rare', RR: 'Ruby Rare', '※ER': 'Shining Emerald Rare', '※SPR': 'Shining Sapphire Rare', '※GR': 'Shining Gold Rare', '※CR': 'Shining Colorful Rare', '※RR': 'Shining Ruby Rare' };
+export const TIER = { TK: 0, C: 0, U: 0, SPR: 0, ER: 0, SR: 1, GR: 2, CR: 2, RR: 2, '※ER': 2, '※SPR': 3, '※GR': 3, '※CR': 3, '※RR': 3 };
+export const RARITY_NAME = { TK: 'Token', PR: 'Promo', C: 'Common', U: 'Uncommon', SPR: 'Sapphire Rare', ER: 'Emerald Rare', SR: 'Silver Rare', GR: 'Gold Rare', CR: 'Colorful Rare', RR: 'Ruby Rare', '※ER': 'Shining Emerald Rare', '※SPR': 'Shining Sapphire Rare', '※GR': 'Shining Gold Rare', '※CR': 'Shining Colorful Rare', '※RR': 'Shining Ruby Rare' };
 
 // rarities from rarest down, for lists and the rates table
-export const RANKS = ['※RR', '※CR', '※GR', '※SPR', '※ER', 'RR', 'CR', 'GR', 'SR', 'ER', 'SPR', 'U', 'C'];
-export const RARITY_COLOR = { PR: '#8e6ccf', C: '#b9aecf', U: '#8fb7e0', SPR: '#4f8de8', ER: '#2fb47c', SR: '#a9b8cc', GR: '#e8b33c', CR: '#e06ad0', RR: '#e0465f', '※ER': '#2fb47c', '※SPR': '#4f8de8', '※GR': '#e8b33c', '※CR': '#e06ad0', '※RR': '#e0465f' };
+export const RANKS = ['※RR', '※CR', '※GR', '※SPR', '※ER', 'RR', 'CR', 'GR', 'SR', 'ER', 'SPR', 'U', 'C', 'TK'];
+export const RARITY_COLOR = { TK: '#d9a55c', PR: '#8e6ccf', C: '#b9aecf', U: '#8fb7e0', SPR: '#4f8de8', ER: '#2fb47c', SR: '#a9b8cc', GR: '#e8b33c', CR: '#e06ad0', RR: '#e0465f', '※ER': '#2fb47c', '※SPR': '#4f8de8', '※GR': '#e8b33c', '※CR': '#e06ad0', '※RR': '#e0465f' };
 
 // Pull rates for the rates table, measured by opening 20,000 packs with a fixed seed (so they don't change between visits)
 const rateCache = {};
@@ -57,7 +60,8 @@ export function openPack(pools, set, rng = Math.random) {
     // in those packs: SR, GR, CR or Shining RR, from the per-pack ratios (SR 1:1.35 overall, GR 1:12, CR 1:12, RR※ 1:96)
     else out.push(take(weighted(rng, [['SR', 0.469], ['GR', 0.25], ['CR', 0.25], ['※RR', 0.031]])));
   } else if (rng() < 6 / 20) {
-    // 2C + 2U/SPR + 1ER
+    // 2C + 2U/SPR + 1ER (Hearth's Warming: 1C + 1C/TK + 2U/SPR + 1ER)
+    if (pool.TK && pool.TK.length) out[1] = take(rng() < pool.TK.length / (pool.TK.length + pool.C.length) ? 'TK' : 'C');
     out.push(uspr(), uspr(), take('ER'));
   } else {
     // 2C + 1U/SPR + 1 hit + 1ER/ER※ (per-box counts from BP01's ratios, spread over the 14 hit packs)

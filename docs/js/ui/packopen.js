@@ -1,11 +1,11 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my2lsi1i';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my2lsi1i';
-import { sfx } from './sfx.js?v=my2lsi1i';
-import { CONFIG } from '../config.js?v=my2lsi1i';
-import * as Journey from '../journey.js?v=my2lsi1i';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my2lsi1i';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my2ni6wf';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my2ni6wf';
+import { sfx } from './sfx.js?v=my2ni6wf';
+import { CONFIG } from '../config.js?v=my2ni6wf';
+import * as Journey from '../journey.js?v=my2ni6wf';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById } from '../packs.js?v=my2ni6wf';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -247,7 +247,7 @@ export class PackScreen {
       <div class="gtab" data-t="rates" ${tab === 'rates' ? '' : 'hidden'}>
         <table class="rtable"><thead><tr><th scope="col">Rarity</th><th scope="col">Packs with one</th><th scope="col">Each card</th></tr></thead><tbody>
         ${rates.map(x => `<tr><th scope="row"><span class="rdot" style="--rc:${RARITY_COLOR[x.rarity]}"></span>${esc(RARITY_NAME[x.rarity])}</th><td>${pct(x.pack)} <small>${oneIn(x.pack)}</small></td><td>${pct(x.perCard)}</td></tr>`).join('')}</tbody></table>
-        <p class="rnote">Rates follow Kayou's published pack ratios${['BP03', 'BP04'].includes(p.set) ? `. ${p.set} hasn't had English ratios published, so it uses BP01's` : ''}. Every pack has 5 cards. The odds above are measured over 20,000 simulated packs.</p></div></div>`;
+        <p class="rnote">Rates follow Kayou's published pack ratios for ${esc(p.name)}${['BP02', 'BP03', 'BP04'].includes(p.set) ? `. Kayou prints this set's pack make-up but not the odds for each rarity inside the hit slot, so those come from Fantasy Wonderland's published table${p.set === 'BP04' ? '; the Common slot that can hold a Present token treats each token as one more card in that slot' : ''}` : ''}. Every pack has 5 cards. The odds above are measured over 20,000 simulated packs.</p></div></div>`;
     this.fixImgs(m); this.rTab = tab;
     if (m.hidden) this.openModal('packRates');
   }
