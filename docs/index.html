@@ -404,6 +404,8 @@ body[data-screen=packs] #top{display:none}
 #bugBtn svg{width:18px;height:18px}
 body[data-screen=game] #bugBtn{display:none}
 @media (max-width:600px){#bugBtn span{display:none}#bugBtn{padding:8px}}
+body:has(#home:not([hidden])) #bugBtn span{display:none}
+body:has(#home:not([hidden])) #bugBtn{padding:8px}
 #bug{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(30,16,52,.45);padding:16px}
 #bug[hidden]{display:none}
 #bug .sheet{width:min(520px,100%);background:#fffaf2;border-radius:22px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -416,6 +418,25 @@ body[data-screen=game] #bugBtn{display:none}
 #updBar{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:400;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-radius:999px;background:#fffaf2;box-shadow:0 8px 28px rgba(59,42,85,.28);border:2px solid #b197fc;font:800 14px Nunito,sans-serif;color:#3b2a55;max-width:calc(100% - 24px)}
 #updBar button{border:0;border-radius:999px;padding:7px 14px;font:800 13px Nunito,sans-serif;cursor:pointer}
 #updBar .go{background:#ff6fae;color:#fff}#updBar .alt{background:#efe8f8;color:#5a4a76}
+#home .jhelp{width:26px;height:26px;min-height:0;align-self:center;line-height:22px;margin-left:6px;border-radius:50%;border:2px solid #b197fc;background:#fffaf2;color:#7653bd;font:900 14px/1 Nunito,sans-serif;cursor:pointer;flex:none;padding:0}
+#home .jhelp:hover{background:#efe8f8}
+#jintro{position:fixed;inset:0;z-index:320;display:grid;place-items:center;background:rgba(30,16,52,.5);padding:16px;overflow:auto}
+#jintro[hidden]{display:none}
+#jintro .sheet{width:min(600px,100%);background:#fffaf2;border-radius:24px;padding:26px 26px 20px;box-shadow:0 20px 60px rgba(0,0,0,.32);max-height:calc(100vh - 32px);overflow:auto}
+#jintro h2{margin:0 0 4px;font:900 26px Nunito,sans-serif;color:#3b2a55}
+#jintro .lead{margin:0 0 14px;font:700 15px/1.5 Nunito,sans-serif;color:#5a4a76}
+#jintro .jsteps{display:grid;gap:10px;margin:0 0 14px;padding:0;list-style:none}
+#jintro .jsteps li{display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:start;padding:10px 12px;border-radius:14px;background:#f6f1fb}
+#jintro .jsteps b{display:block;font:900 15px Nunito,sans-serif;color:#3b2a55;margin-bottom:2px}
+#jintro .jsteps span{font:600 14px/1.45 Nunito,sans-serif;color:#5a4a76}
+#jintro .ji{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#fff}
+#jintro .jearn{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#jintro .jearn em{font:800 12px Nunito,sans-serif;font-style:normal;padding:3px 9px;border-radius:999px;background:#fff3c4;color:#5a3d00;border:1px solid #e8c25a}
+#jintro .note{font:600 13px/1.45 Nunito,sans-serif;color:#7a6a96;margin:0 0 14px}
+#jintro .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#jintro .row button{border:0;border-radius:999px;padding:10px 18px;font:900 15px Nunito,sans-serif;cursor:pointer}
+#jintro .row .go{background:#ff6fae;color:#fff;box-shadow:0 3px 0 #d94b8c}
+#jintro .row .alt{background:#efe8f8;color:#5a4a76}
 </style>
 </head>
 <body data-screen="loading">
@@ -586,7 +607,7 @@ body[data-screen=game] #bugBtn{display:none}
   #home .daily .discord{width:170px;right:auto;left:50%;top:0;transform:translateX(-50%);animation:none}}
 @media (prefers-reduced-motion:reduce){#home .daily .discord,#home .daily h2.twitch .ch,#home .dgo:hover span{animation:none}}
 /* Journey switch */
-#home .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#home .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-left:46px}
 #home .jtoggle{display:inline-flex;align-items:center;gap:8px;background:rgba(255,250,242,.9);border-radius:99px;padding:5px 12px 5px 6px;font:800 13px Nunito,sans-serif;cursor:var(--hand);box-shadow:0 2px 8px rgba(59,42,85,.12)}
 #home .jtoggle input{position:absolute;opacity:0;width:1px;height:1px}
 #home .jtoggle .sw{width:34px;height:20px;border-radius:99px;background:#d8cfe6;position:relative;transition:background .2s}
@@ -1691,8 +1712,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my2jzs03"></script>
-<script src="assets/loading/ponies.js?v=my2jzs03"></script>
+<script src="assets/menu/backgrounds.js?v=my2kd662"></script>
+<script src="assets/loading/ponies.js?v=my2kd662"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1745,7 +1766,7 @@ body[data-screen=logger] #music{display:none}
       <button id="hSettings"><span class="t">Settings</span><span class="d">Profile, sound, duels and backups</span></button>
     </nav>
     <div class="foot"><span class="who" id="hWho">Guest</span>
-      <label class="jtoggle" title="Journey: build decks only from cards you've unlocked, and earn packs from daily challenges"><input type="checkbox" id="hJourney"><span class="sw" aria-hidden="true"></span><span>Journey</span><span class="tix" id="hTickets"></span></label></div>
+      <label class="jtoggle" title="Journey: build decks only from cards you've unlocked, and earn packs from daily challenges"><input type="checkbox" id="hJourney"><span class="sw" aria-hidden="true"></span><span>Journey</span><span class="tix" id="hTickets"></span></label><button class="jhelp" id="hJourneyHelp" aria-label="What is Journey?" title="What is Journey?">?</button></div>
   </div>
   <aside class="daily" id="hDaily" aria-labelledby="dailyTitle">
     <img class="discord" src="assets/menu/discord.webp?v=2" alt="" aria-hidden="true">
@@ -1880,6 +1901,7 @@ body[data-screen=logger] #music{display:none}
 </header>
 <button id="bugBtn" aria-label="Report a bug" title="Report a bug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM12 9v10M8 12H4M20 12h-4M8 16l-3 2M16 16l3 2M8 8 5 6M16 8l3-2M10 5 9 3M14 5l1-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Report a bug</span></button>
 <div id="bug" hidden></div>
+<div id="jintro" hidden></div>
 <div id="mhud"><button id="mMenuBtn" aria-label="Game menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="mChatBtn" aria-label="Chat" aria-controls="chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></button><span id="mPhase"></span></div>
 <div id="gmenu" hidden></div>
 <div class="plate" id="oppPlate"></div>
@@ -1979,7 +2001,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my2jzs03"></script>
+<script type="module" src="js/main.js?v=my2kd662"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

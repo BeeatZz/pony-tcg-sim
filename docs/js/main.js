@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my2jzs03';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my2jzs03';
-import { menuBackdrop } from './ui/glass.js?v=my2jzs03';
-import * as Journey from './journey.js?v=my2jzs03';
-import * as Challenge from './challenge.js?v=my2jzs03';
-import { Sparkles } from './ui/sparkles.js?v=my2jzs03';
-import { HomeScene } from './ui/scene.js?v=my2jzs03';
-import { Matchmaker } from './matchmaking.js?v=my2jzs03';
-import { Game } from './engine/engine.js?v=my2jzs03';
-import { RULESETS } from './engine/rules.js?v=my2jzs03';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my2jzs03';
-import { chooseActionExpert } from './engine/search.js?v=my2jzs03';
-import { randomSeed } from './engine/rng.js?v=my2jzs03';
-import { Board } from './ui/board.js?v=my2jzs03';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my2jzs03';
-import { fixCard } from './engine/overrides.js?v=my2jzs03';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my2jzs03';
-import * as Chat from './ui/chat.js?v=my2jzs03';
-import { Logger } from './ui/logger.js?v=my2jzs03';
-import { maybeAskSignIn } from './ui/signin.js?v=my2jzs03';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my2jzs03';
-import { PackScreen } from './ui/packopen.js?v=my2jzs03';
-import { wait, anim } from './ui/fx.js?v=my2jzs03';
-import * as Decks from './decks.js?v=my2jzs03';
-import * as Net from './net.js?v=my2jzs03';
-import * as Store from './store.js?v=my2jzs03';
-import * as Account from './account.js?v=my2jzs03';
-import { CollectionScreen } from './ui/collection.js?v=my2jzs03';
-import { initMusic } from './ui/music.js?v=my2jzs03';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my2jzs03';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my2jzs03';
+import { CONFIG } from './config.js?v=my2kd662';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my2kd662';
+import { menuBackdrop } from './ui/glass.js?v=my2kd662';
+import * as Journey from './journey.js?v=my2kd662';
+import * as Challenge from './challenge.js?v=my2kd662';
+import { Sparkles } from './ui/sparkles.js?v=my2kd662';
+import { HomeScene } from './ui/scene.js?v=my2kd662';
+import { Matchmaker } from './matchmaking.js?v=my2kd662';
+import { Game } from './engine/engine.js?v=my2kd662';
+import { RULESETS } from './engine/rules.js?v=my2kd662';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my2kd662';
+import { chooseActionExpert } from './engine/search.js?v=my2kd662';
+import { randomSeed } from './engine/rng.js?v=my2kd662';
+import { Board } from './ui/board.js?v=my2kd662';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my2kd662';
+import { fixCard } from './engine/overrides.js?v=my2kd662';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my2kd662';
+import * as Chat from './ui/chat.js?v=my2kd662';
+import { Logger } from './ui/logger.js?v=my2kd662';
+import { maybeAskSignIn } from './ui/signin.js?v=my2kd662';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my2kd662';
+import { PackScreen } from './ui/packopen.js?v=my2kd662';
+import { wait, anim } from './ui/fx.js?v=my2kd662';
+import * as Decks from './decks.js?v=my2kd662';
+import * as Net from './net.js?v=my2kd662';
+import * as Store from './store.js?v=my2kd662';
+import * as Account from './account.js?v=my2kd662';
+import { CollectionScreen } from './ui/collection.js?v=my2kd662';
+import { initMusic } from './ui/music.js?v=my2kd662';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my2kd662';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my2kd662';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -245,6 +245,40 @@ function renderJourney() {
   $('hJourney').checked = on;
   $('hTickets').textContent = on ? `${t} pack${t === 1 ? '' : 's'}` : '';
 }
+// What Journey is, for first-timers (once) and from the ? next to the toggle
+function openJourneyIntro() {
+  const on = Journey.isOn(), el = $('jintro');
+  el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="jiTitle"><h2 id="jiTitle">Journey</h2>
+    <p class="lead">An optional way to play where you build your collection from scratch, pack by pack. Switch it on or off any time with the toggle on the main menu.</p>
+    <ul class="jsteps">
+      <li><span class="ji">🃏</span><div><b>You start with the starter decks</b><span>Every card from the starter decks is yours from day one. Everything else you unlock by opening packs.</span></div></li>
+      <li><span class="ji">🔒</span><div><b>Decks use only cards you've unlocked</b><span>In the deck editor, cards you don't have yet are locked, and a deck that needs them can't be played until you pull them.</span></div></li>
+      <li><span class="ji">🎟️</span><div><b>Each pack costs one pack ticket</b><span>You get ${Journey.WELCOME_PACKS} to start. Earn more by playing:</span>
+        <div class="jearn"><em>Win vs the computer: +${Journey.WIN_AI_PACKS}</em><em>Win vs a player: +${Journey.WIN_ONLINE_PACKS}</em><em>Daily challenge: +${Journey.DAILY_PACKS}</em></div></div></li>
+      <li><span class="ji">📚</span><div><b>Journey has its own collection</b><span>Packs opened in Journey go to your Journey collection. Free play keeps a separate one, so free packs never unlock Journey cards.</span></div></li>
+      <li><span class="ji">🎈</span><div><b>Free play is still there</b><span>With Journey off, every card is available and packs are free. Your Journey progress waits for you.</span></div></li>
+    </ul>
+    <p class="note">Your real (IRL) card collection isn't affected either way. If you sign in, your Journey progress follows you to other devices.</p>
+    <div class="row">${on ? '<button class="go" data-j="close">Got it</button>' : '<button class="alt" data-j="close">Not now</button><button class="go" data-j="start">Start Journey</button>'}</div></div>`;
+  el.hidden = false;
+  try { localStorage.setItem('ponytcg.journeyIntro', '1'); } catch (e) { /* private mode */ }
+  el.onclick = e => {
+    const b = e.target.closest('[data-j]');
+    if (e.target === el || (b && b.dataset.j === 'close')) { el.hidden = true; return; }
+    if (b && b.dataset.j === 'start') { el.hidden = true; $('hJourney').checked = true; $('hJourney').onchange({ target: $('hJourney') }); }
+  };
+}
+$('hJourneyHelp').onclick = openJourneyIntro;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('jintro').hidden) $('jintro').hidden = true; });
+// first visit: show it once the main menu is up and nothing else (like the sign-in prompt) is open
+(function firstJourneyIntro() {
+  let seen = false; try { seen = !!localStorage.getItem('ponytcg.journeyIntro'); } catch (e) { seen = true; }
+  if (seen) return;
+  const t = setInterval(() => {
+    const busy = [...document.querySelectorAll('#signin, #bug, #over, #picker, #gmenu')].some(n => !n.hidden && n.offsetParent !== null && n.childElementCount);
+    if ($('home') && !$('home').hidden && $('loading').hidden && document.body.dataset.screen !== 'game' && !busy) { clearInterval(t); setTimeout(openJourneyIntro, 600); }
+  }, 1000);
+})();
 $('hJourney').onchange = e => {
   const first = !Journey.isOn() && e.target.checked && !(Store.read('journey', null) || {}).welcomed;
   Journey.setOn(e.target.checked); renderJourney();
