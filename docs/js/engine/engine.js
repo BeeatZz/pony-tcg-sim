@@ -3,10 +3,10 @@
 // Every input is an action, so replaying the same seed and actions gives the same game:
 // that's what online play will send between the two players.
 
-import { makeRng, shuffle } from './rng.js?v=my3em8qm';
-import { RULESETS, CONSTANTS } from './rules.js?v=my3em8qm';
-import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my3em8qm';
-import { fixCard } from './overrides.js?v=my3em8qm';
+import { makeRng, shuffle } from './rng.js?v=my3pvp56';
+import { RULESETS, CONSTANTS } from './rules.js?v=my3pvp56';
+import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my3pvp56';
+import { fixCard } from './overrides.js?v=my3pvp56';
 
 export class GameOver extends Error {
   constructor(winner, reason) { super(reason); this.winner = winner; this.reason = reason; }
@@ -771,6 +771,8 @@ export class Game {
       if (o.key === 'done') return;
       this.C(o.iid).faceUp = false; this.emit('flip', { iid: o.iid, faceUp: false, cause: 'boost' });
       yield* this.run(this.boostProg(o.iid), { p: i, src: o.iid, contactChar: mine, text: this.D(o.iid).boost, kind: 'boost' });
+      // anything the boost set off (Applejack's "when a Treat is put on this Character") resolves now, before the contact is decided
+      yield* this.resolveTriggers();
     }
   }
 
