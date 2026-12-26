@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my3pvp56';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my3pvp56';
-import { menuBackdrop } from './ui/glass.js?v=my3pvp56';
-import * as Journey from './journey.js?v=my3pvp56';
-import * as Challenge from './challenge.js?v=my3pvp56';
-import { Sparkles } from './ui/sparkles.js?v=my3pvp56';
-import { HomeScene } from './ui/scene.js?v=my3pvp56';
-import { Matchmaker } from './matchmaking.js?v=my3pvp56';
-import { Game } from './engine/engine.js?v=my3pvp56';
-import { RULESETS } from './engine/rules.js?v=my3pvp56';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my3pvp56';
-import { chooseActionExpert } from './engine/search.js?v=my3pvp56';
-import { randomSeed } from './engine/rng.js?v=my3pvp56';
-import { Board } from './ui/board.js?v=my3pvp56';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my3pvp56';
-import { fixCard } from './engine/overrides.js?v=my3pvp56';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my3pvp56';
-import * as Chat from './ui/chat.js?v=my3pvp56';
-import { Logger } from './ui/logger.js?v=my3pvp56';
-import { maybeAskSignIn } from './ui/signin.js?v=my3pvp56';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my3pvp56';
-import { PackScreen } from './ui/packopen.js?v=my3pvp56';
-import { wait, anim } from './ui/fx.js?v=my3pvp56';
-import * as Decks from './decks.js?v=my3pvp56';
-import * as Net from './net.js?v=my3pvp56';
-import * as Store from './store.js?v=my3pvp56';
-import * as Account from './account.js?v=my3pvp56';
-import { CollectionScreen } from './ui/collection.js?v=my3pvp56';
-import { initMusic } from './ui/music.js?v=my3pvp56';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my3pvp56';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my3pvp56';
+import { CONFIG } from './config.js?v=my3sxmd5';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my3sxmd5';
+import { menuBackdrop } from './ui/glass.js?v=my3sxmd5';
+import * as Journey from './journey.js?v=my3sxmd5';
+import * as Challenge from './challenge.js?v=my3sxmd5';
+import { Sparkles } from './ui/sparkles.js?v=my3sxmd5';
+import { HomeScene } from './ui/scene.js?v=my3sxmd5';
+import { Matchmaker } from './matchmaking.js?v=my3sxmd5';
+import { Game } from './engine/engine.js?v=my3sxmd5';
+import { RULESETS } from './engine/rules.js?v=my3sxmd5';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my3sxmd5';
+import { chooseActionExpert } from './engine/search.js?v=my3sxmd5';
+import { randomSeed } from './engine/rng.js?v=my3sxmd5';
+import { Board } from './ui/board.js?v=my3sxmd5';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my3sxmd5';
+import { fixCard } from './engine/overrides.js?v=my3sxmd5';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my3sxmd5';
+import * as Chat from './ui/chat.js?v=my3sxmd5';
+import { Logger } from './ui/logger.js?v=my3sxmd5';
+import { maybeAskSignIn } from './ui/signin.js?v=my3sxmd5';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my3sxmd5';
+import { PackScreen } from './ui/packopen.js?v=my3sxmd5';
+import { wait, anim } from './ui/fx.js?v=my3sxmd5';
+import * as Decks from './decks.js?v=my3sxmd5';
+import * as Net from './net.js?v=my3sxmd5';
+import * as Store from './store.js?v=my3sxmd5';
+import * as Account from './account.js?v=my3sxmd5';
+import { CollectionScreen } from './ui/collection.js?v=my3sxmd5';
+import { initMusic } from './ui/music.js?v=my3sxmd5';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my3sxmd5';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my3sxmd5';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -241,6 +241,8 @@ function chaosTitle() {
   setInterval(() => { if ($('home').hidden) return; h.classList.remove('twitch'); void h.offsetWidth; h.classList.add('twitch'); }, 3200);
 }
 function renderJourney() {
+  // the daily challenge only pays packs in Journey; in free play it's for the streak
+  { const r = document.querySelector('#hDailyReward span'); if (r) r.textContent = Journey.isOn() ? `Reward: ${Journey.DAILY_PACKS} packs` : 'Keep your streak going'; }
   const on = Journey.isOn(), t = Journey.tickets();
   $('hJourney').checked = on;
   $('hTickets').textContent = on ? `${t} pack${t === 1 ? '' : 's'}` : '';
@@ -1208,11 +1210,11 @@ async function showOver() {
   const s = game.s, won = s.winner === ME, g = game;
   try {
     const result = { deck: game._deckSpecs[ME], won, level, online: !!net, turn: s.turn, storyWin: won && game.P(ME).stage >= 3 };
-    if (Challenge.recordGame(Challenge.daily(db), result, db)) setTimeout(() => toast(`Daily challenge complete! You earned ${Journey.DAILY_PACKS} packs.`), 2600);
+    if (Challenge.recordGame(Challenge.daily(db), result, db)) setTimeout(() => toast(Journey.isOn() ? `Daily challenge complete! You earned ${Journey.DAILY_PACKS} packs.` : 'Daily challenge complete!'), 2600);
   } catch (e) { /* not important enough to break the game-over screen */ }
-  // a win earns pack tickets: 1 against the computer, 2 against a player
+  // with Journey on, a win earns pack tickets: 1 against the computer, 2 against a player (free play earns none)
   let reward = 0;
-  try { if (won && s.winner != null) { reward = net ? Journey.WIN_ONLINE_PACKS : Journey.WIN_AI_PACKS; Journey.earn(reward); } } catch (e) { reward = 0; }
+  try { if (won && s.winner != null && Journey.isOn()) { reward = net ? Journey.WIN_ONLINE_PACKS : Journey.WIN_AI_PACKS; Journey.earn(reward); } } catch (e) { reward = 0; }
   setBar(''); closePop();
   if (won) { try { await board.victory(g.P(ME).mc); } catch (e) { /* the window still shows */ } }
   else { sfx.lose(); await new Promise(r => setTimeout(r, 700)); }
@@ -1228,7 +1230,7 @@ async function showOver() {
       <h2 id="resTitle">${won ? 'Victory!' : 'Defeat'}</h2>
       <p class="rwhy">${esc(reason)}.</p>
       <p class="rmeta">${esc(mc.name)} vs ${esc(op.name)} · Turn ${s.turn}${me.stage >= 0 ? ` · Story stage ${me.stage + 1} of 4` : ''}</p>
-      ${reward ? `<p class="rreward"><b>+${reward} pack${reward > 1 ? 's' : ''}</b> for the win${Journey.isOn() ? ` · ${Journey.tickets()} to open` : ' · saved for Journey (packs are free while it\'s off)'}</p>` : ''}
+      ${reward ? `<p class="rreward"><b>+${reward} pack${reward > 1 ? 's' : ''}</b> for the win · ${Journey.tickets()} to open</p>` : ''}
       <div class="rbtns"><button class="go" id="again">Rematch</button><button class="alt" id="changeDeck">Change deck</button><button class="alt" id="toMain">Main menu</button></div>
       <p class="rnote" id="rmNote" aria-live="polite"></p>
     </div></div>`;

@@ -1,8 +1,8 @@
 // Daily challenge: the same challenge for everyone on a given day (it's picked from the date).
 // Each kind picks its details from a seeded random generator and says when a finished game counts.
 // Completing one gives 3 pack tickets for Journey mode.
-import * as Store from './store.js?v=my3pvp56';
-import * as Journey from './journey.js?v=my3pvp56';
+import * as Store from './store.js?v=my3sxmd5';
+import * as Journey from './journey.js?v=my3sxmd5';
 
 export function todayKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -109,7 +109,7 @@ export function recordGame(ch, result, db) {
   const y = new Date(); y.setDate(y.getDate() - 1);
   const streak = p.date === todayKey(y) && p.done ? p.streak + 1 : 1;
   Store.write('challenge', { ...p, date: ch.date, done: true, streak, best: Math.max(p.best || 0, streak) });
-  Journey.earn(Journey.DAILY_PACKS);
+  if (Journey.isOn()) Journey.earn(Journey.DAILY_PACKS);   // packs only in Journey; free play still keeps the streak
   return true;
 }
 
