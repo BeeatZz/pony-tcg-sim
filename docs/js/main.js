@@ -1,35 +1,36 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my4mqowm';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my4mqowm';
-import { menuBackdrop } from './ui/glass.js?v=my4mqowm';
-import * as Journey from './journey.js?v=my4mqowm';
-import * as Challenge from './challenge.js?v=my4mqowm';
-import { Sparkles } from './ui/sparkles.js?v=my4mqowm';
-import { HomeScene } from './ui/scene.js?v=my4mqowm';
-import { Matchmaker } from './matchmaking.js?v=my4mqowm';
-import { Game } from './engine/engine.js?v=my4mqowm';
-import { RULESETS } from './engine/rules.js?v=my4mqowm';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my4mqowm';
-import { chooseActionExpert } from './engine/search.js?v=my4mqowm';
-import { randomSeed } from './engine/rng.js?v=my4mqowm';
-import { Board } from './ui/board.js?v=my4mqowm';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my4mqowm';
-import { fixCard } from './engine/overrides.js?v=my4mqowm';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my4mqowm';
-import * as Chat from './ui/chat.js?v=my4mqowm';
-import { Logger } from './ui/logger.js?v=my4mqowm';
-import { maybeAskSignIn } from './ui/signin.js?v=my4mqowm';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my4mqowm';
-import { PackScreen } from './ui/packopen.js?v=my4mqowm';
-import { wait, anim } from './ui/fx.js?v=my4mqowm';
-import * as Decks from './decks.js?v=my4mqowm';
-import * as Net from './net.js?v=my4mqowm';
-import * as Store from './store.js?v=my4mqowm';
-import * as Account from './account.js?v=my4mqowm';
-import { CollectionScreen } from './ui/collection.js?v=my4mqowm';
-import { initMusic } from './ui/music.js?v=my4mqowm';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my4mqowm';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my4mqowm';
+import { CONFIG } from './config.js?v=my4n3c3b';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my4n3c3b';
+import { menuBackdrop } from './ui/glass.js?v=my4n3c3b';
+import * as Journey from './journey.js?v=my4n3c3b';
+import * as Challenge from './challenge.js?v=my4n3c3b';
+import { Sparkles } from './ui/sparkles.js?v=my4n3c3b';
+import { HomeScene } from './ui/scene.js?v=my4n3c3b';
+import { Matchmaker } from './matchmaking.js?v=my4n3c3b';
+import { Game } from './engine/engine.js?v=my4n3c3b';
+import { RULESETS } from './engine/rules.js?v=my4n3c3b';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my4n3c3b';
+import { chooseActionExpert } from './engine/search.js?v=my4n3c3b';
+import { randomSeed } from './engine/rng.js?v=my4n3c3b';
+import { Board } from './ui/board.js?v=my4n3c3b';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my4n3c3b';
+import { fixCard } from './engine/overrides.js?v=my4n3c3b';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my4n3c3b';
+import * as Chat from './ui/chat.js?v=my4n3c3b';
+import { Logger } from './ui/logger.js?v=my4n3c3b';
+import { maybeAskSignIn } from './ui/signin.js?v=my4n3c3b';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my4n3c3b';
+import { pickStarter } from './ui/starterpick.js?v=my4n3c3b';
+import { PackScreen } from './ui/packopen.js?v=my4n3c3b';
+import { wait, anim } from './ui/fx.js?v=my4n3c3b';
+import * as Decks from './decks.js?v=my4n3c3b';
+import * as Net from './net.js?v=my4n3c3b';
+import * as Store from './store.js?v=my4n3c3b';
+import * as Account from './account.js?v=my4n3c3b';
+import { CollectionScreen } from './ui/collection.js?v=my4n3c3b';
+import { initMusic } from './ui/music.js?v=my4n3c3b';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my4n3c3b';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my4n3c3b';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -120,7 +121,7 @@ async function boot() {
   setInterval(fitStage, 500);
   drawMenuBg();
   setInterval(() => ($('fps').textContent = Math.round(app.ticker.FPS) + ' fps'), 600);
-  packs = new PackScreen(app, { db, pools, backCanvas, toast, details: (d, src, nav) => showCardDetails(d, src, [], '', { nav }),
+  packs = new PackScreen(app, { db, pools, backCanvas, toast, starters: decks, starterImg: c => (CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL()), details: (d, src, nav) => showCardDetails(d, src, [], '', { nav }),
     setBoardVisible: v => { for (const k of ['bg', 'zoneG', 'labels', 'root', 'fx']) board[k].visible = v; },
     onClose: () => showHome(), onCollection: () => collection.open('packs') });
   collection = new CollectionScreen({ db, pools, starters: decks, toast, onClose: () => showHome(), savedDecks: () => Decks.loadSaved(),
@@ -243,6 +244,7 @@ function chaosTitle() {
   setInterval(() => { if ($('home').hidden) return; h.classList.remove('twitch'); void h.offsetWidth; h.classList.add('twitch'); }, 3200);
 }
 function renderJourney() {
+  if (Journey.needsFirstStarter() && !$('home').hidden && $('loading').hidden) setTimeout(() => chooseFirstStarter(), 400);
   // the daily challenge only pays packs in Journey; in free play it's for the streak
   { const r = document.querySelector('#hDailyReward span'); if (r) r.textContent = Journey.isOn() ? `Reward: ${Journey.DAILY_PACKS} packs` : 'Keep your streak going'; }
   const on = Journey.isOn(), t = Journey.tickets();
@@ -255,7 +257,7 @@ function openJourneyIntro() {
   el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="jiTitle"><h2 id="jiTitle">Journey</h2>
     <p class="lead">An optional way to play where you build your collection from scratch, pack by pack. Switch it on or off any time with the toggle on the main menu.</p>
     <ul class="jsteps">
-      <li><span class="ji">🃏</span><div><b>You start with the starter decks</b><span>Every card from the starter decks is yours from day one. Everything else you unlock by opening packs.</span></div></li>
+      <li><span class="ji">🃏</span><div><b>You start with a starter deck of your choice</b><span>Its 50 cards are yours from day one. Each starter has cards of its own: get more starters from Packs → Friendships Begin → Open a starter (they come with 3 packs). Everything else you unlock by opening packs.</span></div></li>
       <li><span class="ji">🔒</span><div><b>Decks use only cards you've unlocked</b><span>In the deck editor, cards you don't have yet are locked, and a deck that needs them can't be played until you pull them.</span></div></li>
       <li><span class="ji">🎟️</span><div><b>Each pack costs one pack ticket</b><span>You get ${Journey.WELCOME_PACKS} to start. Earn more by playing:</span>
         <div class="jearn"><em>Win vs the computer: +${Journey.WIN_AI_PACKS}</em><em>Win vs a player: +${Journey.WIN_ONLINE_PACKS}</em><em>Daily challenge: +${Journey.DAILY_PACKS}</em></div></div></li>
@@ -286,8 +288,22 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('jintro
 $('hJourney').onchange = e => {
   const first = !Journey.isOn() && e.target.checked && !(Store.read('journey', null) || {}).welcomed;
   Journey.setOn(e.target.checked); renderJourney();
-  toast(e.target.checked ? `Journey on: its own collection. Decks use the starter cards plus what you pull in Journey.${first ? ` Here are ${Journey.WELCOME_PACKS} packs to start.` : ''}` : 'Journey off: free play. Every card is available, packs are free, and pulls go to your free-play collection.');
+  if (e.target.checked && Journey.needsFirstStarter()) { chooseFirstStarter(first); return; }
+  toast(e.target.checked ? `Journey on: its own collection. Decks use your starter decks' cards plus what you pull in Journey.` : 'Journey off: free play. Every card is available, packs are free, and pulls go to your free-play collection.');
 };
+// A new Journey begins with one starter deck of your choice (free); more come from the Packs screen
+let choosingStarter = false;
+async function chooseFirstStarter(first = false) {
+  if (choosingStarter) return; choosingStarter = true;
+  const id = await pickStarter({ starters: decks.filter(d => /^sd01/.test(d.id)), db, img: c => (CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL()),
+    title: 'Choose your first starter deck',
+    note: `It's yours for free: its 50 cards and scene start your Journey collection.${first ? ` You also get ${Journey.WELCOME_PACKS} pack tickets.` : ''} Other starter decks have cards of their own; you can get more later from Packs → Friendships Begin → Open a starter.`,
+    confirm: 'Start with this deck', required: true });
+  choosingStarter = false;
+  if (!id) return;
+  Journey.buyStarter(id); renderJourney();
+  toast(`${(decks.find(d => d.id === id) || {}).name || 'Starter deck'} is yours.${first ? ` Here are ${Journey.WELCOME_PACKS} pack tickets to start.` : ''}`);
+}
 function showHome() {
   for (const id of ['menu', 'over', 'builder', 'online', 'collection', 'packs', 'logger']) if ($(id)) $(id).hidden = true;
   $('home').hidden = false; document.body.dataset.screen = $('home').classList.contains('play') ? 'play' : $('home').classList.contains('duel') ? 'duel' : $('home').classList.contains('lobby') ? 'lobby' : $('home').classList.contains('decks') ? 'decks' : 'home';
@@ -348,14 +364,18 @@ $('hSettings').onclick = () => { leaveHome(); collection.open('account'); };
 
 /* ---------- new game screen ---------- */
 function allDecks() { return [...decks, ...Decks.loadSaved().filter(d => !Decks.validate(d, db).length && (!Journey.isOn() || Journey.deckAllowed(d, decks, db)))]; }
+// the decks you can play: in Journey only the starter decks you own (the computer can still use any of them)
+const myStarters = () => (Journey.isOn() ? decks.filter(d => Journey.deckAllowed(d, decks, db)) : decks);
+function myDecks() { const own = new Set(myStarters().map(d => d.id)); return allDecks().filter(d => !/^sd\d/.test(d.id) || own.has(d.id)); }
 function fillMenu(pickId) {
   const pref = duelPrefs();
   const saved = Decks.loadSaved().filter(d => !Decks.validate(d, db).length && (!Journey.isOn() || Journey.deckAllowed(d, decks, db)));
-  const opts = `<optgroup label="Starter decks">${decks.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` +
+  const grp = list => `<optgroup label="Starter decks">${list.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` +
     (saved.length ? `<optgroup label="Your decks">${saved.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</optgroup>` : '');
+  const opts = grp(decks), myOpts = grp(myStarters());
   const prevMine = pickId || $('mydeck').value || pref.mine, prevOpp = $('oppdeck').value || pref.opp;
-  $('mydeck').innerHTML = '<option value="random">Random deck</option>' + opts; $('oppdeck').innerHTML = '<option value="random">Random deck</option>' + opts;
-  if (prevMine && (prevMine === 'random' || allDecks().some(d => d.id === prevMine))) $('mydeck').value = prevMine; else $('mydeck').value = decks[0].id;
+  $('mydeck').innerHTML = '<option value="random">Random deck</option>' + myOpts; $('oppdeck').innerHTML = '<option value="random">Random deck</option>' + opts;
+  if (prevMine && (prevMine === 'random' || myDecks().some(d => d.id === prevMine))) $('mydeck').value = prevMine; else $('mydeck').value = (myDecks()[0] || decks[0]).id;
   if (prevOpp && (prevOpp === 'random' || allDecks().some(d => d.id === prevOpp))) $('oppdeck').value = prevOpp; else $('oppdeck').value = decks[3].id;
   const prevRules = document.querySelector('input[name=rules]:checked')?.value || pref.rules || 'v1.3';
   if (!$('first').dataset.set && pref.first) { $('first').value = pref.first; $('first').dataset.set = 1; }
@@ -435,7 +455,7 @@ function deckArt(img, deck) {
   img.src = !c ? backCanvas().toDataURL() : pic && (CONFIG.useCardImages || pic.custom) ? pic.img : CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL();
 }
 const shortName = d => d.name.replace(/ starter deck$/i, '');
-const deckLists = () => ({ mine: [RANDOM_DECK, ...allDecks()], opp: [RANDOM_DECK, ...allDecks()] });
+const deckLists = () => ({ mine: [RANDOM_DECK, ...myDecks()], opp: [RANDOM_DECK, ...allDecks()] });
 let segPicked = null;   // only the option just clicked gets the little pop
 function seg(el, items, value, onPick) {
   el.innerHTML = items.map(it => `<button role="radio" aria-checked="${it.id === value}" data-id="${esc(it.id)}"${segPicked === el.id + ':' + it.id ? ' class="pop"' : ''}${it.color ? ` style="--c:${it.color}"` : ''}>${esc(it.name)}</button>`).join('');
@@ -508,8 +528,8 @@ $('dStart').onclick = () => startGame();
 
 
 function startGame() {
-  const pickRandom = notId => { const pool = allDecks().filter(d => d.id !== notId); return pool[Math.floor(Math.random() * pool.length)] || allDecks()[0]; };
-  const mine = allDecks().find(d => d.id === $('mydeck').value) || pickRandom();
+  const pickRandom = (notId, list = allDecks()) => { const pool = list.filter(d => d.id !== notId); return pool[Math.floor(Math.random() * pool.length)] || list[0]; };
+  const mine = myDecks().find(d => d.id === $('mydeck').value) || pickRandom(null, myDecks());
   let opp = allDecks().find(d => d.id === $('oppdeck').value);
   if (!opp) opp = pickRandom(mine.id);
   leaveHome(); $('menu').hidden = true;
@@ -1444,7 +1464,7 @@ function hideLobby() {
   if (!$('home').hidden) document.body.dataset.screen = 'home';
 }
 function renderLobby(swapped) {
-  const list = allDecks(), deck = list.find(d => d.id === $('onDeck').value) || list[0];
+  const list = myDecks(), deck = list.find(d => d.id === $('onDeck').value) || list[0];
   if (deck) { deckArt($('oDeck').querySelector('img'), deck); $('oDeckName').textContent = shortName(deck); }
   if (swapped) { const b = $('oDeck'); b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); }
   $('oName').value = $('onName').value;
@@ -1454,7 +1474,7 @@ function renderLobby(swapped) {
   renderMatBtn($('oMat'));
 }
 function cycleOnDeck(step) {
-  const list = allDecks(), i = Math.max(0, list.findIndex(d => d.id === $('onDeck').value));
+  const list = myDecks(), i = Math.max(0, list.findIndex(d => d.id === $('onDeck').value));
   $('onDeck').value = list[(i + step + list.length) % list.length].id; $('mydeck').value = $('onDeck').value; saveDuelPrefs(); renderLobby(true);
 }
 $('oPrev').onclick = () => cycleOnDeck(-1); $('oNext').onclick = () => cycleOnDeck(1);
@@ -1472,7 +1492,7 @@ $('oCopy').onclick = async () => { const c = $('onCode').textContent; try { awai
 $('oBack').onclick = () => { leaveNet(); setRoomCode(''); hideLobby(); showPlay(); };
 var searchTimer = null;
 const myName = () => { const n = $('onName').value.trim().slice(0, 20) || randomPonyName(); Store.write('name', n); return n; };
-const pickedDeck = () => allDecks().find(d => d.id === $('onDeck').value);
+const pickedDeck = () => myDecks().find(d => d.id === $('onDeck').value);
 const transport = () => document.querySelector('input[name=ontr]:checked').value;
 
 async function hostOnline(opts = {}) {

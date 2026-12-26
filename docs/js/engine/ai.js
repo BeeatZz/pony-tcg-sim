@@ -1,5 +1,5 @@
-import { compileEffect } from './compile.js?v=my4mqowm';
-import { CONSTANTS } from './rules.js?v=my4mqowm';
+import { compileEffect } from './compile.js?v=my4n3c3b';
+import { CONSTANTS } from './rules.js?v=my4n3c3b';
 // The computer opponent, at four levels.
 //   easy    makes casual choices and mistakes: plays what it likes, often ends its turn early
 //   normal  plain rules of thumb, one step ahead

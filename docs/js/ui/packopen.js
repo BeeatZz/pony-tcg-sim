@@ -1,11 +1,12 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my4mqowm';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my4mqowm';
-import { sfx } from './sfx.js?v=my4mqowm';
-import { CONFIG } from '../config.js?v=my4mqowm';
-import * as Journey from '../journey.js?v=my4mqowm';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById, openBox, boxSize } from '../packs.js?v=my4mqowm';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my4n3c3b';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my4n3c3b';
+import { sfx } from './sfx.js?v=my4n3c3b';
+import { CONFIG } from '../config.js?v=my4n3c3b';
+import { pickStarter } from './starterpick.js?v=my4n3c3b';
+import * as Journey from '../journey.js?v=my4n3c3b';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById, openBox, boxSize } from '../packs.js?v=my4n3c3b';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -129,7 +130,7 @@ export class PackScreen {
     if (!anim.reduced) this.heroTimer = setInterval(() => { if (!document.querySelector('#packs .gheroWrap:hover, #packs .ghits:hover, #packs .gheroWrap:focus-within, #packs .ghits:focus-within') && !$('packs').hidden && $('packRates').hidden && $('packList').hidden && $('packDev').hidden && !document.hidden) this.feature(this.heroAt + 1); }, 4800);
   }
 
-  onClick(e) {
+  async onClick(e) {
     const b = e.target.closest('[data-g]');
     if (!b) {
       const t = e.target.closest('.ghit'); if (t) { const i = +t.dataset.i; if (i === this.heroAt) this.details(t.dataset.card, t.dataset.num); else this.feature(i, true); return; }
@@ -149,7 +150,19 @@ export class PackScreen {
     else if (a === 'close') this.closeModal(b.closest('.gmodal').id);
     else if (a === 'rtab') this.ratesTab(b.dataset.t);
     else if (a === 'open') { const n = +b.dataset.n; if (b.disabled) return; this.hide(); this.run(this.sets[this.idx].set, n); }
-    else if (a === 'box') { if (b.disabled) return; const set = this.sets[this.idx].set, n = boxSize(set); if (Journey.isOn() && !Journey.spend(n)) return; this.hide(); this.run(set, n, null, openBox(this.pools, set)); }
+    else if (a === 'box') {
+      if (b.disabled) return; const set = this.sets[this.idx].set, n = boxSize(set);
+      if (set === 'SD01') {   // a starter deck: choose which one; in Journey its cards join your collection, and its 3 packs open
+        const j = Journey.isOn(), starters = (this.o.starters || []).filter(d => /^sd01/.test(d.id));
+        const id = await pickStarter({ starters, db: this.db, img: this.o.starterImg, title: 'Choose a starter deck',
+          note: j ? `Costs ${n} pack tickets. The deck's 50 cards and its scene join your Journey collection, and its ${n} booster packs open next.` : `Its ${n} booster packs open next. (With Journey on, the deck's cards would also join your Journey collection.)`,
+          owned: j ? Journey.starterBuys() : {}, confirm: j ? `Get it · ${n} tickets` : 'Open its packs' });
+        if (!id) return;
+        if (j) { if (!Journey.spend(n)) return; Journey.buyStarter(id); this.o.toast(`${(starters.find(d => d.id === id) || {}).name || 'Starter deck'} added to your Journey collection.`); }
+        this.hide(); this.run(set, n, null, openBox(this.pools, set)); return;
+      }
+      if (Journey.isOn() && !Journey.spend(n)) return; this.hide(); this.run(set, n, null, openBox(this.pools, set));
+    }
   }
   details(id, num) {
     const d = this.db.get(id); if (!d || !this.o.details) return;
