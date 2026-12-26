@@ -30,6 +30,8 @@ export function snapshot() {
 }
 
 // Combine two saves without losing anything: counts take the larger value, decks are joined by id
+// the save whose Journey started later (restart or undo), or null when both are the same Journey
+function jNewer(a, b) { const ea = (a.journey || {}).epoch || 0, eb = (b.journey || {}).epoch || 0; return ea === eb ? null : ea > eb ? a : b; }
 export function merge(a, b) {
   const maxMap = (x = {}, y = {}) => { const o = { ...x }; for (const [k, v] of Object.entries(y)) o[k] = Math.max(o[k] || 0, v); return o; };
   const mergeCol = (ca = {}, cb = {}) => ({ cards: maxMap(ca.cards, cb.cards), byId: maxMap(ca.byId, cb.byId), packs: Math.max(ca.packs || 0, cb.packs || 0), opened: maxMap(ca.opened, cb.opened) });
@@ -38,14 +40,16 @@ export function merge(a, b) {
   return {
     v: 1, savedAt: Math.max(a.savedAt || 0, b.savedAt || 0),
     collection: mergeCol(a.collection, b.collection),
-    jcollection: mergeCol(a.jcollection, b.jcollection),
+    // a restarted (or undone) Journey carries a newer start time: the newest one wins outright, so old progress can't creep back
+    jcollection: jNewer(a, b) ? (jNewer(a, b).jcollection || { cards: {}, byId: {}, packs: 0, opened: {} }) : mergeCol(a.jcollection, b.jcollection),
     irl: (() => { const ia = a.irl || {}, ib = b.irl || {}, byNum = maxMap(ia.byNum || ia.byId, ib.byNum || ib.byId), byId = {};
       for (const [n, c] of Object.entries(byNum)) { const id = n.replace(/^※/, '').replace(/(\d)[DN]$/, '$1'); byId[id] = (byId[id] || 0) + c; }
       return { byId, byNum }; })(),
     decks, name: a.name || b.name || '',
-    journey: (a.journey || b.journey) ? { on: !!((a.journey || {}).on || (b.journey || {}).on), welcomed: !!((a.journey || {}).welcomed || (b.journey || {}).welcomed),
+    journey: jNewer(a, b) ? jNewer(a, b).journey : (a.journey || b.journey) ? { on: !!((a.journey || {}).on || (b.journey || {}).on), welcomed: !!((a.journey || {}).welcomed || (b.journey || {}).welcomed),
       split: !!((a.journey || {}).split || (b.journey || {}).split),
       starterBuys: (() => { const m = maxMap((a.journey || {}).starterBuys, (b.journey || {}).starterBuys); delete m['*']; return m; })(),   // an old save can't bring back the all-starters grant
+      epoch: (a.journey || {}).epoch || (b.journey || {}).epoch || 0,
       earned: Math.max((a.journey || {}).earned || 0, (b.journey || {}).earned || 0), spent: Math.max((a.journey || {}).spent || 0, (b.journey || {}).spent || 0) } : null,
     challenge: [a.challenge, b.challenge].filter(Boolean).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.done - x.done))[0] || null,
   };
