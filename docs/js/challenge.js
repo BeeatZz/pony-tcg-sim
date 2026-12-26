@@ -1,8 +1,8 @@
 // Daily challenge: the same challenge for everyone on a given day (it's picked from the date).
 // Each kind picks its details from a seeded random generator and says when a finished game counts.
 // Completing one gives 3 pack tickets for Journey mode.
-import * as Store from './store.js?v=my4a5pu5';
-import * as Journey from './journey.js?v=my4a5pu5';
+import * as Store from './store.js?v=my4e0zcc';
+import * as Journey from './journey.js?v=my4e0zcc';
 
 export function todayKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -96,6 +96,16 @@ export function reroll(db) {
 }
 
 export const describe = (ch, db) => kindOf(ch).text(ch, db);
+
+// The cards a challenge needs, as { id: copies }. In Journey these are lent for the day, so anyone can take it on.
+export function requiredCards(ch, db) {
+  const out = {}, all = [...db.values()], deckable = c => ['character', 'event', 'item', 'scene'].includes(c.type) && c.status === 'released' && !c.everyday;
+  if (ch.kind === 'four') out[ch.card] = 4;
+  else if (ch.kind === 'story') { for (const id of ch.story) out[id] = 1; }
+  else if (ch.kind === 'keyword') { for (const c of all) if (c.type === 'character' && c.status === 'released' && (c.kw || []).includes(ch.kw)) out[c.id] = 4; }
+  else if (ch.kind === 'oneSet') { for (const c of all) if (c.set === ch.set && deckable(c)) out[c.id] = c.type === 'scene' ? 15 : 4; }
+  return out;
+}
 export function starterDeck(ch, deck) { const k = kindOf(ch); if (k.starter) k.starter(ch, deck); return deck; }
 
 // Saved progress: { date, done, streak, best }

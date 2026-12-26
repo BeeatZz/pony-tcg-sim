@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my4a5pu5';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my4a5pu5';
-import { menuBackdrop } from './ui/glass.js?v=my4a5pu5';
-import * as Journey from './journey.js?v=my4a5pu5';
-import * as Challenge from './challenge.js?v=my4a5pu5';
-import { Sparkles } from './ui/sparkles.js?v=my4a5pu5';
-import { HomeScene } from './ui/scene.js?v=my4a5pu5';
-import { Matchmaker } from './matchmaking.js?v=my4a5pu5';
-import { Game } from './engine/engine.js?v=my4a5pu5';
-import { RULESETS } from './engine/rules.js?v=my4a5pu5';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my4a5pu5';
-import { chooseActionExpert } from './engine/search.js?v=my4a5pu5';
-import { randomSeed } from './engine/rng.js?v=my4a5pu5';
-import { Board } from './ui/board.js?v=my4a5pu5';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my4a5pu5';
-import { fixCard } from './engine/overrides.js?v=my4a5pu5';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my4a5pu5';
-import * as Chat from './ui/chat.js?v=my4a5pu5';
-import { Logger } from './ui/logger.js?v=my4a5pu5';
-import { maybeAskSignIn } from './ui/signin.js?v=my4a5pu5';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my4a5pu5';
-import { PackScreen } from './ui/packopen.js?v=my4a5pu5';
-import { wait, anim } from './ui/fx.js?v=my4a5pu5';
-import * as Decks from './decks.js?v=my4a5pu5';
-import * as Net from './net.js?v=my4a5pu5';
-import * as Store from './store.js?v=my4a5pu5';
-import * as Account from './account.js?v=my4a5pu5';
-import { CollectionScreen } from './ui/collection.js?v=my4a5pu5';
-import { initMusic } from './ui/music.js?v=my4a5pu5';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my4a5pu5';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my4a5pu5';
+import { CONFIG } from './config.js?v=my4e0zcc';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my4e0zcc';
+import { menuBackdrop } from './ui/glass.js?v=my4e0zcc';
+import * as Journey from './journey.js?v=my4e0zcc';
+import * as Challenge from './challenge.js?v=my4e0zcc';
+import { Sparkles } from './ui/sparkles.js?v=my4e0zcc';
+import { HomeScene } from './ui/scene.js?v=my4e0zcc';
+import { Matchmaker } from './matchmaking.js?v=my4e0zcc';
+import { Game } from './engine/engine.js?v=my4e0zcc';
+import { RULESETS } from './engine/rules.js?v=my4e0zcc';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my4e0zcc';
+import { chooseActionExpert } from './engine/search.js?v=my4e0zcc';
+import { randomSeed } from './engine/rng.js?v=my4e0zcc';
+import { Board } from './ui/board.js?v=my4e0zcc';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my4e0zcc';
+import { fixCard } from './engine/overrides.js?v=my4e0zcc';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my4e0zcc';
+import * as Chat from './ui/chat.js?v=my4e0zcc';
+import { Logger } from './ui/logger.js?v=my4e0zcc';
+import { maybeAskSignIn } from './ui/signin.js?v=my4e0zcc';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my4e0zcc';
+import { PackScreen } from './ui/packopen.js?v=my4e0zcc';
+import { wait, anim } from './ui/fx.js?v=my4e0zcc';
+import * as Decks from './decks.js?v=my4e0zcc';
+import * as Net from './net.js?v=my4e0zcc';
+import * as Store from './store.js?v=my4e0zcc';
+import * as Account from './account.js?v=my4e0zcc';
+import { CollectionScreen } from './ui/collection.js?v=my4e0zcc';
+import { initMusic } from './ui/music.js?v=my4e0zcc';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my4e0zcc';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my4e0zcc';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -176,9 +176,11 @@ let homeScene = null, sparkles = null, dailyTimer = null;
 // Today's challenge panel
 function renderDaily() {
   const ch = Challenge.daily(db), c = db.get(ch.card), done = Challenge.isDone(ch), p = Challenge.progress();
+  // in Journey, today's challenge lends the cards it needs, so it can be played without having pulled them
+  const lend = Challenge.requiredCards(ch, db); Journey.lend(lend);
   $('dailyKind').textContent = ch.title;
   $('dailyText').textContent = Challenge.describe(ch, db);
-  $('dailyState').textContent = done ? `Completed today${p.streak > 1 ? `, ${p.streak}-day streak` : ''}` : p.streak && p.done ? `Keep your ${p.streak}-day streak going` : '';
+  $('dailyState').textContent = done ? `Completed today${p.streak > 1 ? `, ${p.streak}-day streak` : ''}` : p.streak && p.done ? `Keep your ${p.streak}-day streak going` : Journey.isOn() && Object.keys(lend).length ? 'Journey: the cards it needs are unlocked for today' : '';
   $('dailyGoText').textContent = done ? 'Play' : ch.deckBased ? 'Build a deck for it' : ch.kind === 'expert' ? 'Play Expert' : 'Play';
   const img = $('dailyImg'); img.alt = c.name;
   img.onerror = () => { img.onerror = null; img.src = faceCanvas(c).toDataURL(); };
@@ -1216,7 +1218,7 @@ async function showOver() {
   const s = game.s, won = s.winner === ME, g = game;
   try {
     const result = { deck: game._deckSpecs[ME], won, level, online: !!net, turn: s.turn, storyWin: won && game.P(ME).stage >= 3 };
-    if (Challenge.recordGame(Challenge.daily(db), result, db)) setTimeout(() => toast(Journey.isOn() ? `Daily challenge complete! You earned ${Journey.DAILY_PACKS} packs.` : 'Daily challenge complete!'), 2600);
+    if (Challenge.recordGame(Challenge.daily(db), result, db)) setTimeout(() => celebrateDaily(), 1400);
   } catch (e) { /* not important enough to break the game-over screen */ }
   // with Journey on, a win earns pack tickets: 1 against the computer, 2 against a player (free play earns none)
   let reward = 0;
@@ -1632,3 +1634,26 @@ function addPeekBtn(el) {
 }
 for (const id of ['picker', 'choice', 'pop']) new MutationObserver(() => addPeekBtn($(id))).observe($(id), { attributes: true, attributeFilter: ['hidden'], childList: true });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && peeking && $('info').hidden && $('pile').hidden) endPeek(true); });
+
+/* ---------- daily challenge complete ---------- */
+// A big moment over the results: a badge drops in, ribbons burst, the streak counts up, then it tucks into the results window.
+function celebrateDaily() {
+  const ch = Challenge.daily(db), p = Challenge.progress(), packs = Journey.isOn() ? Journey.DAILY_PACKS : 0;
+  sfx.fanfare?.();
+  const el = document.createElement('div'); el.id = 'dailyDone'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+  const colors = ['#ff6b9d', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#b197fc'];
+  const bits = anim.reduced ? '' : Array.from({ length: 46 }, (_, i) => `<i style="--x:${(Math.random() * 2 - 1) * 46}vw;--y:${-20 - Math.random() * 50}vh;--r:${Math.random() * 720 - 360}deg;--d:${0.9 + Math.random() * 0.9}s;--c:${colors[i % colors.length]};--w:${6 + Math.random() * 8}px"></i>`).join('');
+  el.innerHTML = `<div class="ddburst">${bits}</div><div class="ddcard"><div class="ddbadge"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l7.6 15.4 17 2.5-12.3 12 2.9 16.9L32 42.8l-15.2 8 2.9-16.9-12.3-12 17-2.5z" fill="#ffd84d" stroke="#e8a800" stroke-width="3" stroke-linejoin="round"/><path d="M22 31l7 7 13-14" fill="none" stroke="#7a4e10" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h2>Daily challenge complete!</h2><p class="ddwhat">${esc(ch.title)}</p>
+    <div class="ddrow"><span class="ddstreak"><b id="ddStreak">${Math.max(0, p.streak - 1)}</b> day streak</span>${packs ? `<span class="ddpacks">+${packs} packs</span>` : ''}</div>
+    <button class="go" data-dd="ok">Nice!</button></div>`;
+  document.body.appendChild(el);
+  // the streak ticks up to its new value
+  setTimeout(() => { const s = $('ddStreak'); if (s) { s.textContent = p.streak; s.classList.add('bump'); } }, anim.reduced ? 0 : 900);
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); };
+  el.onclick = e => { if (e.target === el || e.target.closest('[data-dd]')) close(); };
+  setTimeout(() => el.querySelector('[data-dd]')?.focus({ preventScroll: true }), 50);
+  setTimeout(() => { if (document.body.contains(el)) close(); }, 9000);
+  renderDaily();
+}
+window.__celebrateDaily = celebrateDaily;   // for tests

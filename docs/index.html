@@ -497,6 +497,28 @@ body:has(#home:not([hidden])) #bugBtn{padding:8px}
 #info .iadorn img{width:86px;aspect-ratio:63/88;object-fit:cover;border-radius:8px;display:block;box-shadow:0 3px 10px rgba(59,42,85,.25)}
 #info .iadorn b{display:block;font:900 15px Nunito,sans-serif;color:#7a4e10;margin-bottom:4px}
 #info .iadorn p{margin:0 0 4px;font-size:14px}
+#dailyDone{position:fixed;inset:0;z-index:420;display:grid;place-items:center;background:rgba(30,16,52,.45);animation:ddfade .25s ease-out}
+#dailyDone.out{animation:ddfade .3s ease-in reverse forwards}
+#dailyDone .ddcard{position:relative;width:min(400px,calc(100% - 32px));padding:62px 24px 22px;border-radius:26px;background:linear-gradient(180deg,#fffaf2,#fff3d6);border:3px solid #ffd84d;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;animation:ddpop .55s cubic-bezier(.2,1.4,.4,1) both}
+#dailyDone .ddbadge{position:absolute;left:50%;top:-54px;width:108px;height:108px;margin-left:-54px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 8px 24px rgba(232,168,0,.45);animation:ddspin .9s cubic-bezier(.2,1.3,.4,1) .15s both}
+#dailyDone .ddbadge svg{width:78px;height:78px}
+#dailyDone h2{margin:0 0 4px;font:900 26px Nunito,sans-serif;color:#3b2a55}
+#dailyDone .ddwhat{margin:0 0 14px;font:800 15px Nunito,sans-serif;color:#7653bd}
+#dailyDone .ddrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+#dailyDone .ddrow span{padding:7px 14px;border-radius:999px;font:800 15px Nunito,sans-serif}
+#dailyDone .ddstreak{background:#ffe9f2;color:#a3245c}
+#dailyDone .ddstreak b{display:inline-block;font-weight:900;font-size:18px;margin-right:2px}
+#dailyDone .ddstreak b.bump{animation:ddbump .5s cubic-bezier(.2,1.6,.4,1)}
+#dailyDone .ddpacks{background:#fff3c4;color:#5a3d00;border:2px solid #e8c25a}
+#dailyDone button{border:0;border-radius:999px;padding:11px 26px;font:900 16px Nunito,sans-serif;background:#ff6fae;color:#fff;box-shadow:0 4px 0 #d94b8c;cursor:pointer}
+#dailyDone .ddburst{position:absolute;left:50%;top:45%;width:0;height:0;pointer-events:none}
+#dailyDone .ddburst i{position:absolute;width:var(--w);height:calc(var(--w)*1.8);border-radius:2px;background:var(--c);opacity:0;animation:ddbit var(--d) cubic-bezier(.15,.7,.4,1) .2s forwards}
+@keyframes ddfade{from{opacity:0}to{opacity:1}}
+@keyframes ddpop{from{transform:translateY(40px) scale(.7);opacity:0}to{transform:none;opacity:1}}
+@keyframes ddspin{from{transform:rotate(-200deg) scale(0)}to{transform:none}}
+@keyframes ddbump{0%{transform:scale(1)}40%{transform:scale(1.7)}100%{transform:scale(1)}}
+@keyframes ddbit{0%{opacity:1;transform:translate(0,0) rotate(0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 60vh)) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){#dailyDone,#dailyDone *{animation:none!important}}
 </style>
 </head>
 <body data-screen="loading">
@@ -1775,8 +1797,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my4a5pu5"></script>
-<script src="assets/loading/ponies.js?v=my4a5pu5"></script>
+<script src="assets/menu/backgrounds.js?v=my4e0zcc"></script>
+<script src="assets/loading/ponies.js?v=my4e0zcc"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -2065,7 +2087,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my4a5pu5"></script>
+<script type="module" src="js/main.js?v=my4e0zcc"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

@@ -5,8 +5,8 @@
 //
 // Tickets are kept as "earned" and "spent" totals so two devices can be merged without losing or
 // duplicating any (the larger of each total wins).
-import * as Store from './store.js?v=my4a5pu5';
-import { loadCollection } from './packs.js?v=my4a5pu5';
+import * as Store from './store.js?v=my4e0zcc';
+import { loadCollection } from './packs.js?v=my4e0zcc';
 
 export const WELCOME_PACKS = 5, DAILY_PACKS = 3, WIN_AI_PACKS = 1, WIN_ONLINE_PACKS = 2;
 
@@ -20,6 +20,10 @@ function state() {
 function save(s) { Store.write('journey', s); }
 
 export const isOn = () => state().on;
+// Cards lent by today's daily challenge (set by main.js from Challenge.requiredCards); not part of the collection
+let lent = {};
+export function lend(map) { lent = map || {}; }
+export const lentCount = id => lent[id] || 0;
 export const tickets = () => { const s = state(); return Math.max(0, (s.earned || 0) - (s.spent || 0)); };
 
 export function setOn(on) {
@@ -39,6 +43,7 @@ export function unlocked(starters) {
     if (d.mainCharacter) add(d.mainCharacter, 1);
     for (const id of d.story || []) add(id, 1);
   }
+  for (const [id, n] of Object.entries(lent)) out[id] = Math.max(out[id] || 0, n);   // today's daily challenge cards
   const pulled = loadCollection('journey').byId || {};
   for (const [id, n] of Object.entries(pulled)) out[id] = (out[id] || 0) + n;
   return out;
