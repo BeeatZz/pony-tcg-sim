@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my3sxmd5';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my3sxmd5';
-import { menuBackdrop } from './ui/glass.js?v=my3sxmd5';
-import * as Journey from './journey.js?v=my3sxmd5';
-import * as Challenge from './challenge.js?v=my3sxmd5';
-import { Sparkles } from './ui/sparkles.js?v=my3sxmd5';
-import { HomeScene } from './ui/scene.js?v=my3sxmd5';
-import { Matchmaker } from './matchmaking.js?v=my3sxmd5';
-import { Game } from './engine/engine.js?v=my3sxmd5';
-import { RULESETS } from './engine/rules.js?v=my3sxmd5';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my3sxmd5';
-import { chooseActionExpert } from './engine/search.js?v=my3sxmd5';
-import { randomSeed } from './engine/rng.js?v=my3sxmd5';
-import { Board } from './ui/board.js?v=my3sxmd5';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my3sxmd5';
-import { fixCard } from './engine/overrides.js?v=my3sxmd5';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my3sxmd5';
-import * as Chat from './ui/chat.js?v=my3sxmd5';
-import { Logger } from './ui/logger.js?v=my3sxmd5';
-import { maybeAskSignIn } from './ui/signin.js?v=my3sxmd5';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my3sxmd5';
-import { PackScreen } from './ui/packopen.js?v=my3sxmd5';
-import { wait, anim } from './ui/fx.js?v=my3sxmd5';
-import * as Decks from './decks.js?v=my3sxmd5';
-import * as Net from './net.js?v=my3sxmd5';
-import * as Store from './store.js?v=my3sxmd5';
-import * as Account from './account.js?v=my3sxmd5';
-import { CollectionScreen } from './ui/collection.js?v=my3sxmd5';
-import { initMusic } from './ui/music.js?v=my3sxmd5';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my3sxmd5';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my3sxmd5';
+import { CONFIG } from './config.js?v=my4a5pu5';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my4a5pu5';
+import { menuBackdrop } from './ui/glass.js?v=my4a5pu5';
+import * as Journey from './journey.js?v=my4a5pu5';
+import * as Challenge from './challenge.js?v=my4a5pu5';
+import { Sparkles } from './ui/sparkles.js?v=my4a5pu5';
+import { HomeScene } from './ui/scene.js?v=my4a5pu5';
+import { Matchmaker } from './matchmaking.js?v=my4a5pu5';
+import { Game } from './engine/engine.js?v=my4a5pu5';
+import { RULESETS } from './engine/rules.js?v=my4a5pu5';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my4a5pu5';
+import { chooseActionExpert } from './engine/search.js?v=my4a5pu5';
+import { randomSeed } from './engine/rng.js?v=my4a5pu5';
+import { Board } from './ui/board.js?v=my4a5pu5';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my4a5pu5';
+import { fixCard } from './engine/overrides.js?v=my4a5pu5';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my4a5pu5';
+import * as Chat from './ui/chat.js?v=my4a5pu5';
+import { Logger } from './ui/logger.js?v=my4a5pu5';
+import { maybeAskSignIn } from './ui/signin.js?v=my4a5pu5';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my4a5pu5';
+import { PackScreen } from './ui/packopen.js?v=my4a5pu5';
+import { wait, anim } from './ui/fx.js?v=my4a5pu5';
+import * as Decks from './decks.js?v=my4a5pu5';
+import * as Net from './net.js?v=my4a5pu5';
+import * as Store from './store.js?v=my4a5pu5';
+import * as Account from './account.js?v=my4a5pu5';
+import { CollectionScreen } from './ui/collection.js?v=my4a5pu5';
+import { initMusic } from './ui/music.js?v=my4a5pu5';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my4a5pu5';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my4a5pu5';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -943,15 +943,19 @@ function showInfo(iid, hover = false) {
     const sceneNote = zone === 'scenes' ? `<p class="live"><b>${c.faceUp ? (c.tapped ? 'Face-up · tapped' : 'Face-up · untapped') : 'Face-down: only you can see this card'}</b>${c.faceUp && d.boost && c.noBoostTurn !== game.s.turn ? ' · can Inspo Boost' : ''}</p>` : '';
     const live = zone === 'adventure' ? `<p class="live"><b>Inspiration now: ${game.insp(iid)}</b> (printed ${d.insp ?? 0})${c.tapped ? ' · tapped' : ''}${c.mods.some(m => m.protect) ? ' · protected' : ''}${toks ? ' · ' + esc(toks) : ''}${c.item ? ' · adorned with ' + esc(game.name(c.item)) : ''}</p>` : '';
     const abil = bodyText({ ...d, text: null, story: null, boost: null, explore: null }).split('\n').filter(Boolean).map(t => `<li>${richText(t)}</li>`).join('');
+    // the item on this character, readable in full (click it for its own window); an item links back to its holder
+    const adorn = zone === 'adventure' && c.item ? (() => { const it = c.item, idd = game.D(it); return `<div class="iadorn"><button data-adorn="${it}" aria-label="Open ${esc(idd.name)}"><img alt="${esc(idd.name)}" data-fid="${esc(idd.id)}" src="${cardImg(it)}"></button><div><b>Adorned with ${esc(game.name(it))}</b>${idd.text ? `<p>${richText(idd.text)}</p>` : ''}${bodyText({ ...idd, text: null }).split('\n').filter(Boolean).map(t => `<p>${richText(t)}</p>`).join('')}</div></div>`; })()
+      : zone === 'item' && c.holder && game.s.cards[c.holder] ? `<div class="iadorn"><button data-adorn="${c.holder}" aria-label="Open ${esc(game.name(c.holder))}"><img alt="${esc(game.name(c.holder))}" data-fid="${esc(game.D(c.holder).id)}" src="${cardImg(c.holder)}"></button><div><b>Adorning ${esc(game.name(c.holder))}</b><p class="muted">Inspiration now: ${game.insp(c.holder)}</p></div></div>` : '';
     // a story card: arrows to step through that player's story
     const P = game.P(c.owner), si = P.story.indexOf(iid);
     const nav = si >= 0 ? `<div class="inav"><button class="alt" data-nav="${si - 1}" ${si === 0 ? 'disabled' : ''} aria-label="Previous story card">‹</button><span>Story · stage ${['I', 'II', 'III', 'IV'][si] || si + 1} of ${P.story.length}${P.stage === si ? ' · here now' : ''}</span><button class="alt" data-nav="${si + 1}" ${si >= P.story.length - 1 ? 'disabled' : ''} aria-label="Next story card">›</button></div>` : '';
     body = `<div class="ibox${d.type === 'story' ? ' wide' : ''}"><div class="iart"><img alt="${esc(d.name)}" data-fid="${esc(d.id)}" src="${cardImg(iid)}"></div>
       <div class="itext"><h3>${esc(d.title || d.name)}</h3><p class="muted">${esc(d.id)} · ${esc(d.type)}${d.cost != null ? ' · cost ' + d.cost : ''}${(d.kw || []).length ? ' · ' + esc(d.kw.join(', ')) : ''}</p>${live}${sceneNote}
-      ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${richText(d.text)}</p>` : ''}${d.story ? `<p>${richText(d.story)}</p>` : ''}${d.boost ? `<p>${richText('Inspo Boost: ' + d.boost)}</p>` : ''}${d.explore ? `<p>${richText('Explore: ' + d.explore)}</p>` : ''}${nav}</div>
+      ${abil ? `<ul>${abil}</ul>` : ''}${d.text ? `<p>${richText(d.text)}</p>` : ''}${adorn}${d.story ? `<p>${richText(d.story)}</p>` : ''}${d.boost ? `<p>${richText('Inspo Boost: ' + d.boost)}</p>` : ''}${d.explore ? `<p>${richText('Explore: ' + d.explore)}</p>` : ''}${nav}</div>
       <button class="alt close" aria-label="Close">Close</button></div>`;
   }
   el.innerHTML = body; el.classList.remove('modal'); el.hidden = false; infoPinned = true;
+  for (const im of el.querySelectorAll('.iadorn img[data-fid]')) im.onerror = () => { im.onerror = null; im.src = faceCanvas(db.get(im.dataset.fid)).toDataURL(); };
 }
 // The same details window, for a card outside a game (the daily challenge card on the main menu)
 const STAGES = ['I', 'II', 'III', 'IV', 'V'];
@@ -1021,6 +1025,8 @@ let detailNav = null, detailCard = null;
 let detailSib = [], detailActs = [], detailNote = '';
 function hideInfo(hover = false) { if (hover) return; $('info').hidden = true; $('info').classList.remove('modal'); infoPinned = false; infoIid = null; }
 $('info').addEventListener('click', e => {
+  const adb = e.target.closest('[data-adorn]');
+  if (adb && game && game.s.cards[adb.dataset.adorn]) { showInfo(adb.dataset.adorn); return; }
   const ab = e.target.closest('[data-act]');
   if (ab && detailActs[+ab.dataset.act]) { detailActs[+ab.dataset.act].fn(); return; }
   if (e.target.closest('[data-zoom]')) { const im = $('info').querySelector('.cvcard img'); zoomCard(im.src, im.alt); return; }

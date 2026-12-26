@@ -7,6 +7,10 @@ export const E = {
 
 const animPref = (() => { try { return localStorage.getItem('ponytcg.anim'); } catch (e) { return null; } })();   // 'off', 'on' or unset (follow the system)
 export const anim = { speed: 1, tweens: [], parts: [], shakeA: 0, reduced: animPref === 'off' || (animPref !== 'on' && matchMedia('(prefers-reduced-motion: reduce)').matches) };
+// Pace of every animation: 0.5 slow, 0.75 relaxed, 1 normal, 1.4 fast (tap-to-speed-up multiplies on top)
+export const PACES = [['Slow', 0.5], ['Relaxed', 0.75], ['Normal', 1], ['Fast', 1.4]];
+anim.pace = (() => { try { const v = parseFloat(localStorage.getItem('ponytcg.animPace')); return PACES.some(p => p[1] === v) ? v : 1; } catch (e) { return 1; } })();
+export function setPace(v) { anim.pace = v; try { localStorage.setItem('ponytcg.animPace', String(v)); } catch (e) { /* private mode */ } }
 export function setAnimations(on) { anim.reduced = !on; try { localStorage.setItem('ponytcg.anim', on ? 'on' : 'off'); } catch (e) { /* private mode */ } }
 
 export function tween(o, to, dur = 300, ease = 'outCubic', delay = 0, upd = null) {
@@ -20,7 +24,7 @@ export function killTweens(o) {
 }
 
 export function stepAnim(raw, root, unit) {
-  const dt = raw * anim.speed;
+  const dt = raw * anim.speed * (anim.pace || 1);
   for (let i = anim.tweens.length - 1; i >= 0; i--) {
     const w = anim.tweens[i]; if (!w) continue;
     if (w.o.destroyed) { anim.tweens.splice(i, 1); w.res(); continue; }

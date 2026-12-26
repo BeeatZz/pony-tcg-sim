@@ -1,12 +1,12 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my3sxmd5';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my3sxmd5';
-import { CONFIG } from '../config.js?v=my3sxmd5';
-import { loadMat } from './mats.js?v=my3sxmd5';
-import { EffectFX } from './effectfx.js?v=my3sxmd5';
-import { sfx } from './sfx.js?v=my3sxmd5';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my4a5pu5';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my4a5pu5';
+import { CONFIG } from '../config.js?v=my4a5pu5';
+import { loadMat } from './mats.js?v=my4a5pu5';
+import { EffectFX } from './effectfx.js?v=my4a5pu5';
+import { sfx } from './sfx.js?v=my4a5pu5';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -444,7 +444,8 @@ export class Board {
       t.x = L.slotX(this.col(lane)); t.y = L.slotY[sd]; t.s = k * L.laneS; t.r = c.tapped ? Math.PI / 2 : 0; t.z = 60;
     } else if (zone === 'item') {
       const h = c.holder, lane = P.slots.indexOf(h);
-      t.x = L.slotX(this.col(lane)) + cw * 0.32; t.y = L.slotY[sd] + (sd === 'me' ? ch * 0.3 : -ch * 0.3); t.s = k * 0.5; t.z = 55; t.r = 0.12;
+      // tucked behind its holder but sticking well out to the side, so the item is easy to spot and click
+      t.x = L.slotX(this.col(lane)) + cw * 0.46; t.y = L.slotY[sd] + (sd === 'me' ? ch * 0.22 : -ch * 0.22); t.s = k * 0.6; t.z = 55; t.r = 0.16;
     } else if (zone === 'scenes' && !this.portrait) {
       const n = P.scenes.length, i = P.scenes.indexOf(iid);
       t.up = c.faceUp; t.r = c.tapped ? Math.PI / 2 : 0;

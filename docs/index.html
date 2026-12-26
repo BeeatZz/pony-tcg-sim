@@ -486,6 +486,17 @@ body:has(#home:not([hidden])) #bugBtn{padding:8px}
 #peekBar{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:240;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:#fffaf2;border:2px solid #b197fc;box-shadow:0 8px 28px rgba(59,42,85,.3);font:700 14px Nunito,sans-serif;color:#3b2a55;max-width:calc(100% - 20px)}
 #peekBar button{flex:none;border:0;border-radius:999px;padding:9px 16px;font:900 14px Nunito,sans-serif;background:#ff6fae;color:#fff;cursor:pointer;box-shadow:0 3px 0 #d94b8c}
 @media (max-width:600px){#peekBar{flex-direction:column;align-items:stretch;border-radius:18px;text-align:center;gap:8px;padding:10px}}
+#sPaceRow .seg{display:flex;gap:4px;padding:4px;border-radius:99px;background:#f3ecf8;width:fit-content;max-width:100%;flex-wrap:wrap;margin:4px 0 6px}
+#sPaceRow .seg button{border:0;cursor:pointer;padding:7px 16px;border-radius:99px;background:none;font:800 14px Nunito,sans-serif;color:#5a4a76;transition:background .15s,color .15s}
+#sPaceRow .seg button:hover{background:#fff;color:#3b2a55}
+#sPaceRow .seg button[aria-checked=true]{background:#8e6ccf;color:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+#sPaceRow .seg button:focus-visible{outline:3px solid #b197fc;outline-offset:2px}
+#info .iadorn{display:flex;gap:12px;align-items:flex-start;margin:12px 0 4px;padding:10px;border-radius:14px;background:#fbf3e4;border:2px solid #e9d3a6}
+#info .iadorn button{flex:none;border:0;padding:0;background:none;cursor:pointer;border-radius:8px;transition:transform .12s}
+#info .iadorn button:hover{transform:translateY(-3px)}
+#info .iadorn img{width:86px;aspect-ratio:63/88;object-fit:cover;border-radius:8px;display:block;box-shadow:0 3px 10px rgba(59,42,85,.25)}
+#info .iadorn b{display:block;font:900 15px Nunito,sans-serif;color:#7a4e10;margin-bottom:4px}
+#info .iadorn p{margin:0 0 4px;font-size:14px}
 </style>
 </head>
 <body data-screen="loading">
@@ -1764,8 +1775,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my3sxmd5"></script>
-<script src="assets/loading/ponies.js?v=my3sxmd5"></script>
+<script src="assets/menu/backgrounds.js?v=my4a5pu5"></script>
+<script src="assets/loading/ponies.js?v=my4a5pu5"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -2054,7 +2065,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my3sxmd5"></script>
+<script type="module" src="js/main.js?v=my4a5pu5"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

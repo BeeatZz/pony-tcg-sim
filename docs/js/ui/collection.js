@@ -2,17 +2,17 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my3sxmd5';
-import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my3sxmd5';
-import { faceCanvas, bodyText } from './cardart.js?v=my3sxmd5';
-import * as Store from '../store.js?v=my3sxmd5';
-import * as Journey from '../journey.js?v=my3sxmd5';
-import * as Account from '../account.js?v=my3sxmd5';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my3sxmd5';
-import { anim, setAnimations } from './fx.js?v=my3sxmd5';
-import { musicCtl } from './music.js?v=my3sxmd5';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my3sxmd5';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my3sxmd5';
+import { CONFIG } from '../config.js?v=my4a5pu5';
+import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my4a5pu5';
+import { faceCanvas, bodyText } from './cardart.js?v=my4a5pu5';
+import * as Store from '../store.js?v=my4a5pu5';
+import * as Journey from '../journey.js?v=my4a5pu5';
+import * as Account from '../account.js?v=my4a5pu5';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my4a5pu5';
+import { anim, setAnimations, PACES, setPace } from './fx.js?v=my4a5pu5';
+import { musicCtl } from './music.js?v=my4a5pu5';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my4a5pu5';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my4a5pu5';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -235,6 +235,7 @@ export class CollectionScreen {
     if (a === 'avatar') return this.pickAvatar();
     if (a === 'setavatar') { try { localStorage.setItem('ponytcg.avatar', b.dataset.id); } catch (err) { /* private mode */ } this.onProfile && this.onProfile(); this.renderAccount(); this.toast('Profile card changed.'); $('acct').querySelector('.savatar').focus(); return; }
     if (a === 'rname') { const n = this.randomName ? this.randomName() : ''; $('sName').value = n; $('sName').onchange(); return; }
+    if (a === 'pace') { setPace(+b.dataset.v); for (const x of $('acct').querySelectorAll('[data-a=pace]')) x.setAttribute('aria-checked', x === b); return; }
     if (a === 'mat') { setMatPref(b.dataset.id); this.onMat && this.onMat(); for (const x of $('acct').querySelectorAll('.smat[role=radio]')) x.setAttribute('aria-checked', x === b); return; }
     if (a === 'clearIrl') return this.confirm('Clear your real cards?', "This sets every real card count back to 0 in this browser, and in your account if you're signed in. Export the list or make a backup code first if you might want it back.", 'Clear real cards', () => { clearIrl(); this.renderGrid(); this.toast('Real cards cleared.'); });
     // account & backup
@@ -268,6 +269,7 @@ export class CollectionScreen {
         <div class="srange"><label for="sSfx">Sound effects</label><input type="range" id="sSfx" min="0" max="100" value="${isMuted() ? 0 : Math.round(getVolume() * 100)}"><output id="sSfxV">${isMuted() ? 0 : Math.round(getVolume() * 100)}%</output></div></section>
       <section class="card2"><h3>Duels</h3>
         ${sw('sAnim', !anim.reduced, 'Animations', 'Card moves, effects and celebrations. Turn off for a calmer, faster game.')}
+        <div class="space" id="sPaceRow" ${anim.reduced ? 'hidden' : ''}><p class="f" id="sPaceL">Animation speed</p><div class="seg" role="radiogroup" aria-labelledby="sPaceL">${PACES.map(([n, v]) => `<button role="radio" aria-checked="${(anim.pace || 1) === v}" data-a="pace" data-v="${v}">${n}</button>`).join('')}</div><p class="muted small">Slow gives you more time to follow effects and contacts. Tap the board during a duel to rush the current one.</p></div>
         ${sw('sRival', oppCosmetics(), "Show your rival's playmat, sleeves and custom art", 'Turn off to see the standard playmat and normal card art on their side.')}
         <label class="f" for="sLevel">Computer level</label><select id="sLevel">${this.levels.map(l => `<option value="${esc(l.id)}" ${l.id === lv ? 'selected' : ''}>${esc(l.name)}: ${esc(l.blurb)}</option>`).join('')}</select>
         <p class="f">Your playmat</p><div class="smats" role="radiogroup" aria-label="Your playmat">${MATS.map(m => `<button class="smat" role="radio" aria-checked="${m.id === cur}" data-a="mat" data-id="${m.id}"><span style="${m.src ? `background-image:url('${m.src}')` : ''}"></span>${esc(m.name)}</button>`).join('')}${cm ? `<button class="smat" role="radio" aria-checked="${cur === 'custom'}" data-a="mat" data-id="custom"><span style="background-image:url('${cm}')"></span>Your picture</button>` : ''}<label class="smat up"><span aria-hidden="true">+</span>Upload your own<input type="file" id="sMatFile" accept="image/*"></label></div></section>
@@ -300,7 +302,7 @@ export class CollectionScreen {
     const range = (id, out, fn) => { const r = $(id); r.oninput = () => { $(out).textContent = r.value + '%'; r.style.setProperty('--v', r.value + '%'); fn(r.value / 100); }; r.style.setProperty('--v', r.value + '%'); };
     range('sMusic', 'sMusicV', v => musicCtl.ready && musicCtl.setVol(v));
     range('sSfx', 'sSfxV', v => { setMuted(v === 0); setVolume(v); clearTimeout(this.sfxT); this.sfxT = setTimeout(() => { if (v > 0) sfx.pop(); }, 150); });
-    $('sAnim').onchange = e => { setAnimations(e.target.checked); const b = $('speedBtn'); if (b) b.textContent = anim.reduced ? 'Animations off' : 'Animations on'; };
+    $('sAnim').onchange = e => { setAnimations(e.target.checked); $('sPaceRow').hidden = !e.target.checked; const b = $('speedBtn'); if (b) b.textContent = anim.reduced ? 'Animations off' : 'Animations on'; };
     $('sDev').onchange = e => { try { if (e.target.checked) localStorage.setItem('ponytcg.dev', '1'); else localStorage.removeItem('ponytcg.dev'); } catch (err) { /* private mode */ } this.toast('Reload the page to apply this.'); };
     $('sRival').onchange = e => { setOppCosmetics(e.target.checked); this.onMat && this.onMat(); };
     $('sLevel').onchange = e => { Store.write('level', e.target.value, { silent: true }); this.onProfile && this.onProfile(); };
