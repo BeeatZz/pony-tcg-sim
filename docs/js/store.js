@@ -45,7 +45,7 @@ export function merge(a, b) {
     decks, name: a.name || b.name || '',
     journey: (a.journey || b.journey) ? { on: !!((a.journey || {}).on || (b.journey || {}).on), welcomed: !!((a.journey || {}).welcomed || (b.journey || {}).welcomed),
       split: !!((a.journey || {}).split || (b.journey || {}).split),
-      starterBuys: maxMap((a.journey || {}).starterBuys, (b.journey || {}).starterBuys),
+      starterBuys: (() => { const m = maxMap((a.journey || {}).starterBuys, (b.journey || {}).starterBuys); delete m['*']; return m; })(),   // an old save can't bring back the all-starters grant
       earned: Math.max((a.journey || {}).earned || 0, (b.journey || {}).earned || 0), spent: Math.max((a.journey || {}).spent || 0, (b.journey || {}).spent || 0) } : null,
     challenge: [a.challenge, b.challenge].filter(Boolean).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.done - x.done))[0] || null,
   };

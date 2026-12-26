@@ -1,12 +1,12 @@
 // Journey: an optional progression mode, just for fun.
-// With Journey on, decks may only use cards you've unlocked: the cards of the starter decks you own plus what
+// With Journey on, decks may only use cards you've unlocked: every starter deck's cards (once, plus extra copies bought) plus what
 // you've pulled from packs while Journey is on (Journey has its own collection, apart from free play). Packs then cost one pack ticket each; tickets come from a welcome gift
 // and from daily challenges (3 per challenge) and wins (1 against the computer, 2 against a player). With Journey off, everything is open and packs are free.
 //
 // Tickets are kept as "earned" and "spent" totals so two devices can be merged without losing or
 // duplicating any (the larger of each total wins).
-import * as Store from './store.js?v=my4n3c3b';
-import { loadCollection } from './packs.js?v=my4n3c3b';
+import * as Store from './store.js?v=my4nnahg';
+import { loadCollection } from './packs.js?v=my4nnahg';
 
 export const WELCOME_PACKS = 5, DAILY_PACKS = 3, WIN_AI_PACKS = 1, WIN_ONLINE_PACKS = 2;
 
@@ -15,16 +15,16 @@ function state() {
   // Journey used to share one collection with free play. Now it has its own; since the old pulls can't be
   // told apart, they stay in free play and every ticket already spent in Journey is given back.
   if (!s.split) { s.split = true; s.earned = (s.earned || 0) + (s.spent || 0); Store.write('journey', s, { silent: true }); }
-  // Starter decks are now owned one by one. Journeys begun before that keep every starter ('*'), so their decks stay legal.
-  if (!s.starterBuys) { s.starterBuys = s.welcomed ? { '*': 1 } : {}; Store.write('journey', s, { silent: true }); }
+  // Every player owns each starter deck once; starterBuys counts the extra copies bought with "Open a starter".
+  if (!s.starterBuys || s.starterBuys['*']) { const b = { ...(s.starterBuys || {}) }; delete b['*']; s.starterBuys = b; Store.write('journey', s, { silent: true }); }
   return s;
 }
 function save(s) { Store.write('journey', s); }
 
 export const isOn = () => state().on;
-// Starter decks owned in Journey: { deckId: copies } ('*' = all of them, for older saves)
+// Extra starter decks bought in Journey: { deckId: copies } (everyone also owns each starter once)
 export const starterBuys = () => ({ ...state().starterBuys });
-export const needsFirstStarter = () => { const s = state(); return s.on && !Object.keys(s.starterBuys || {}).length; };
+export const needsFirstStarter = () => false;   // everyone starts with every starter deck
 export function buyStarter(id) { const s = state(); s.starterBuys = { ...(s.starterBuys || {}) }; s.starterBuys[id] = (s.starterBuys[id] || 0) + 1; save(s); }
 // Cards lent by today's daily challenge (set by main.js from Challenge.requiredCards); not part of the collection
 let lent = {};
@@ -43,14 +43,19 @@ export function spend(n = 1) { const s = state(); if (tickets() < n) return fals
 // How many copies of each card you may use: starter decks (the most copies any one starter has) plus pulls
 export function unlocked(starters) {
   const out = {};
-  const buys = state().starterBuys || {}, all = !!buys['*'];
+  const buys = state().starterBuys || {};
   for (const d of starters) {
-    const copies = all ? 1 : buys[d.id] || 0; if (!copies) continue;
-    // older saves own every starter once (most copies any one starter has); a starter bought twice gives its cards twice
-    const add = (id, n) => { out[id] = all ? Math.max(out[id] || 0, n) : (out[id] || 0) + n * copies; };
+    // every starter once (the most copies any one starter has); extra copies bought are added below
+    const add = (id, n) => { out[id] = Math.max(out[id] || 0, n); };
     for (const x of [...d.main, ...d.scenes]) add(x.id, x.count);
     if (d.mainCharacter) add(d.mainCharacter, 1);
     for (const id of d.story || []) add(id, 1);
+  }
+  for (const d of starters) {
+    const extra = buys[d.id] || 0; if (!extra) continue;
+    for (const x of [...d.main, ...d.scenes]) out[x.id] = (out[x.id] || 0) + x.count * extra;
+    if (d.mainCharacter) out[d.mainCharacter] = (out[d.mainCharacter] || 0) + extra;
+    for (const id of d.story || []) out[id] = (out[id] || 0) + extra;
   }
   for (const [id, n] of Object.entries(lent)) out[id] = Math.max(out[id] || 0, n);   // today's daily challenge cards
   const pulled = loadCollection('journey').byId || {};

@@ -8,7 +8,7 @@ export function pickStarter({ starters, db, img, title, note, owned = {}, confir
     const draw = () => {
       el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="spTitle"><h2 id="spTitle">${esc(title)}</h2>${note ? `<p class="spnote">${note}</p>` : ''}
         <div class="spgrid" role="radiogroup" aria-labelledby="spTitle">${starters.map(d => { const c = db.get(d.mainCharacter) || {}, n = owned['*'] ? 1 : owned[d.id] || 0;
-          return `<button role="radio" aria-checked="${pick === d.id}" data-id="${esc(d.id)}" class="${pick === d.id ? 'on' : ''}"><img alt="" data-fid="${esc(c.id || '')}" src="${esc(img(c))}"><b>${esc((c.name || d.name).replace(/ starter deck$/i, ''))}</b>${n ? `<small>You have ${n === 1 ? 'it' : n + ' copies'}</small>` : ''}</button>`; }).join('')}</div>
+          return `<button role="radio" aria-checked="${pick === d.id}" data-id="${esc(d.id)}" class="${pick === d.id ? 'on' : ''}"><img alt="" data-fid="${esc(c.id || '')}" src="${esc(img(c))}"><b>${esc((c.name || d.name).replace(/ starter deck$/i, ''))}</b>${n ? `<small>You have ${n === 1 ? '1 copy' : n + ' copies'}</small>` : ''}</button>`; }).join('')}</div>
         <div class="sprow">${required ? '' : `<button class="alt" data-sp="cancel">${esc(cancel)}</button>`}<button class="go" data-sp="ok" ${pick ? '' : 'disabled'}>${esc(confirm)}</button></div></div>`;
     };
     const done = v => { el.remove(); document.removeEventListener('keydown', key); res(v); };

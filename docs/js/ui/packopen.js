@@ -1,12 +1,12 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my4n3c3b';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my4n3c3b';
-import { sfx } from './sfx.js?v=my4n3c3b';
-import { CONFIG } from '../config.js?v=my4n3c3b';
-import { pickStarter } from './starterpick.js?v=my4n3c3b';
-import * as Journey from '../journey.js?v=my4n3c3b';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById, openBox, boxSize } from '../packs.js?v=my4n3c3b';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my4nnahg';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my4nnahg';
+import { sfx } from './sfx.js?v=my4nnahg';
+import { CONFIG } from '../config.js?v=my4nnahg';
+import { pickStarter } from './starterpick.js?v=my4nnahg';
+import * as Journey from '../journey.js?v=my4nnahg';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById, openBox, boxSize } from '../packs.js?v=my4nnahg';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -155,10 +155,10 @@ export class PackScreen {
       if (set === 'SD01') {   // a starter deck: choose which one; in Journey its cards join your collection, and its 3 packs open
         const j = Journey.isOn(), starters = (this.o.starters || []).filter(d => /^sd01/.test(d.id));
         const id = await pickStarter({ starters, db: this.db, img: this.o.starterImg, title: 'Choose a starter deck',
-          note: j ? `Costs ${n} pack tickets. The deck's 50 cards and its scene join your Journey collection, and its ${n} booster packs open next.` : `Its ${n} booster packs open next. (With Journey on, the deck's cards would also join your Journey collection.)`,
-          owned: j ? Journey.starterBuys() : {}, confirm: j ? `Get it · ${n} tickets` : 'Open its packs' });
+          note: j ? `Costs ${n} pack tickets. You get another copy of the deck's 50 cards and its scene in your Journey collection, and its ${n} booster packs open next.` : `Its ${n} booster packs open next. (With Journey on, you'd also get another copy of the deck's cards.)`,
+          owned: j ? Object.fromEntries(starters.map(d => [d.id, 1 + (Journey.starterBuys()[d.id] || 0)])) : {}, confirm: j ? `Get it · ${n} tickets` : 'Open its packs' });
         if (!id) return;
-        if (j) { if (!Journey.spend(n)) return; Journey.buyStarter(id); this.o.toast(`${(starters.find(d => d.id === id) || {}).name || 'Starter deck'} added to your Journey collection.`); }
+        if (j) { if (!Journey.spend(n)) return; Journey.buyStarter(id); this.o.toast(`Another ${(starters.find(d => d.id === id) || {}).name || 'starter deck'} added to your Journey collection.`); }
         this.hide(); this.run(set, n, null, openBox(this.pools, set)); return;
       }
       if (Journey.isOn() && !Journey.spend(n)) return; this.hide(); this.run(set, n, null, openBox(this.pools, set));
