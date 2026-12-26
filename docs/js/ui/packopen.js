@@ -1,12 +1,12 @@
 // Packs: gacha-style banners (one per set) and the pack opening.
 // The banners are HTML; the opening is drawn with Pixi on the game canvas. Pulls go to your collection.
-import { tween, wait, killTweens, burst, anim } from './fx.js?v=my4zwnn6';
-import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my4zwnn6';
-import { sfx } from './sfx.js?v=my4zwnn6';
-import { CONFIG } from '../config.js?v=my4zwnn6';
-import { pickStarter } from './starterpick.js?v=my4zwnn6';
-import * as Journey from '../journey.js?v=my4zwnn6';
-import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById, openBox, boxSize } from '../packs.js?v=my4zwnn6';
+import { tween, wait, killTweens, burst, anim } from './fx.js?v=my50a0lx';
+import { artCanvas, faceCanvas, W as CW, H as CH } from './cardart.js?v=my50a0lx';
+import { sfx } from './sfx.js?v=my50a0lx';
+import { CONFIG } from '../config.js?v=my50a0lx';
+import { pickStarter } from './starterpick.js?v=my50a0lx';
+import * as Journey from '../journey.js?v=my50a0lx';
+import { PRODUCTS, TIER, RARITY_NAME, RARITY_COLOR, RANKS, openPack, pullRates, loadCollection, addPulls, ownedById, openBox, boxSize } from '../packs.js?v=my50a0lx';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

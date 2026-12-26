@@ -1,7 +1,7 @@
 // Everything a player keeps between visits lives here: opened-pack collections (free play and Journey kept apart), real-card collection,
 // saved decks and their name. It's kept in this browser, and copied to their account when signed in.
 
-const KEYS = { collection: 'ponytcg.collection.v1', decks: 'ponytcg.decks.v1', irl: 'ponytcg.irl.v1', name: 'ponytcg.name', level: 'ponytcg.aiLevel', challenge: 'ponytcg.challenge.v1', journey: 'ponytcg.journey.v1', jcollection: 'ponytcg.journeyCollection.v1' };
+const KEYS = { collection: 'ponytcg.collection.v1', decks: 'ponytcg.decks.v1', irl: 'ponytcg.irl.v1', name: 'ponytcg.name', level: 'ponytcg.aiLevel', challenge: 'ponytcg.challenge.v1', journey: 'ponytcg.journey.v1', jcollection: 'ponytcg.journeyCollection.v1', jslots: 'ponytcg.journeySlots.v1' };
 const mem = {};                                     // fallback when the browser blocks storage
 
 export function read(key, fallback) {
@@ -25,13 +25,30 @@ export function snapshot() {
     decks: read('decks', []),
     name: read('name', ''),
     journey: read('journey', null),
+    jslots: read('jslots', null),   // the other Journey save slots (the active one lives in journey/jcollection)
     challenge: read('challenge', null),
   };
 }
 
 // Combine two saves without losing anything: counts take the larger value, decks are joined by id
-// the save whose Journey started later (restart or undo), or null when both are the same Journey
-function jNewer(a, b) { const ea = (a.journey || {}).epoch || 0, eb = (b.journey || {}).epoch || 0; return ea === eb ? null : ea > eb ? a : b; }
+// Journey save slots. Each side's three slots are rebuilt (its active slot lives in journey/jcollection) and paired by number.
+// Within a slot, a Journey that started later (restart or undo) wins outright; the same Journey on two devices is combined.
+function mergeJourneys(a, b, maxMap, mergeCol) {
+  const full = x => { const js = x.jslots || {}, arr = [0, 1, 2].map(i => (js.slots || [])[i] || null), act = js.active || 0;
+    if (x.journey || x.jcollection) arr[act] = { journey: x.journey || null, jcollection: x.jcollection || null }; return arr; };
+  const one = (p, q) => {
+    if (!p || !p.journey) return q; if (!q || !q.journey) return p;
+    const ea = p.journey.epoch || 0, eb = q.journey.epoch || 0;
+    if (ea !== eb) return ea > eb ? p : q;
+    const A = p.journey, B = q.journey, buys = maxMap(A.starterBuys, B.starterBuys); delete buys['*'];   // an old save can't bring back the all-starters grant
+    return { journey: { on: !!(A.on || B.on), welcomed: !!(A.welcomed || B.welcomed), split: !!(A.split || B.split), starterBuys: buys, epoch: ea,
+      earned: Math.max(A.earned || 0, B.earned || 0), spent: Math.max(A.spent || 0, B.spent || 0) }, jcollection: mergeCol(p.jcollection || {}, q.jcollection || {}) };
+  };
+  const fa = full(a), fb = full(b), slots = [0, 1, 2].map(i => one(fa[i], fb[i])), active = (a.jslots || {}).active || 0;
+  const cur = slots[active] || { journey: null, jcollection: null };
+  const on = !!((a.journey || {}).on || (b.journey || {}).on);   // Journey on/off is one switch, whichever slot is in use
+  return { journey: cur.journey ? { ...cur.journey, on } : (a.journey || b.journey ? { ...(a.journey || b.journey), on } : null), jcollection: cur.jcollection || { cards: {}, byId: {}, packs: 0, opened: {} }, jslots: { active, slots } };
+}
 export function merge(a, b) {
   const maxMap = (x = {}, y = {}) => { const o = { ...x }; for (const [k, v] of Object.entries(y)) o[k] = Math.max(o[k] || 0, v); return o; };
   const mergeCol = (ca = {}, cb = {}) => ({ cards: maxMap(ca.cards, cb.cards), byId: maxMap(ca.byId, cb.byId), packs: Math.max(ca.packs || 0, cb.packs || 0), opened: maxMap(ca.opened, cb.opened) });
@@ -40,17 +57,11 @@ export function merge(a, b) {
   return {
     v: 1, savedAt: Math.max(a.savedAt || 0, b.savedAt || 0),
     collection: mergeCol(a.collection, b.collection),
-    // a restarted (or undone) Journey carries a newer start time: the newest one wins outright, so old progress can't creep back
-    jcollection: jNewer(a, b) ? (jNewer(a, b).jcollection || { cards: {}, byId: {}, packs: 0, opened: {} }) : mergeCol(a.jcollection, b.jcollection),
     irl: (() => { const ia = a.irl || {}, ib = b.irl || {}, byNum = maxMap(ia.byNum || ia.byId, ib.byNum || ib.byId), byId = {};
       for (const [n, c] of Object.entries(byNum)) { const id = n.replace(/^※/, '').replace(/(\d)[DN]$/, '$1'); byId[id] = (byId[id] || 0) + c; }
       return { byId, byNum }; })(),
     decks, name: a.name || b.name || '',
-    journey: jNewer(a, b) ? jNewer(a, b).journey : (a.journey || b.journey) ? { on: !!((a.journey || {}).on || (b.journey || {}).on), welcomed: !!((a.journey || {}).welcomed || (b.journey || {}).welcomed),
-      split: !!((a.journey || {}).split || (b.journey || {}).split),
-      starterBuys: (() => { const m = maxMap((a.journey || {}).starterBuys, (b.journey || {}).starterBuys); delete m['*']; return m; })(),   // an old save can't bring back the all-starters grant
-      epoch: (a.journey || {}).epoch || (b.journey || {}).epoch || 0,
-      earned: Math.max((a.journey || {}).earned || 0, (b.journey || {}).earned || 0), spent: Math.max((a.journey || {}).spent || 0, (b.journey || {}).spent || 0) } : null,
+    ...mergeJourneys(a, b, maxMap, mergeCol),
     challenge: [a.challenge, b.challenge].filter(Boolean).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.done - x.done))[0] || null,
   };
 }
@@ -62,6 +73,7 @@ export function restore(s, { silent = false } = {}) {
   if (s.decks) write('decks', s.decks, { silent: true });
   if (s.name != null) write('name', s.name, { silent: true });
   if (s.journey) write('journey', s.journey, { silent: true });
+  if (s.jslots) write('jslots', s.jslots, { silent: true });
   if (s.challenge) write('challenge', s.challenge, { silent: true });
   if (!silent) dispatchEvent(new CustomEvent('ponytcg:changed', { detail: { key: 'all' } }));
 }

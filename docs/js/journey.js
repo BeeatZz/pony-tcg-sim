@@ -5,8 +5,8 @@
 //
 // Tickets are kept as "earned" and "spent" totals so two devices can be merged without losing or
 // duplicating any (the larger of each total wins).
-import * as Store from './store.js?v=my4zwnn6';
-import { loadCollection } from './packs.js?v=my4zwnn6';
+import * as Store from './store.js?v=my50a0lx';
+import { loadCollection } from './packs.js?v=my50a0lx';
 
 export const WELCOME_PACKS = 5, DAILY_PACKS = 3, WIN_AI_PACKS = 1, WIN_ONLINE_PACKS = 2;
 
@@ -82,17 +82,46 @@ export const deckAllowed = (deck, starters, db) => missing(deck, starters, db).l
 const UNDO_MS = 2 * 24 * 3600 * 1000, BACKUP = 'ponytcg.journeyBackup';
 export function restart() {
   const s = state(), col = loadCollection('journey');
-  try { localStorage.setItem(BACKUP, JSON.stringify({ at: Date.now(), journey: s, jcollection: col })); } catch (e) { /* storage full: restart anyway */ }
+  try { localStorage.setItem(BACKUP, JSON.stringify({ at: Date.now(), slot: activeSlot(), journey: s, jcollection: col })); } catch (e) { /* storage full: restart anyway */ }
   Store.write('jcollection', { cards: {}, byId: {}, packs: 0, opened: {} }, { silent: true });
   save({ on: s.on, welcomed: true, split: true, starterBuys: {}, earned: WELCOME_PACKS, spent: 0, epoch: Date.now() });
 }
 export function undoInfo() {
   try { const b = JSON.parse(localStorage.getItem(BACKUP) || 'null'); if (!b || Date.now() - b.at > UNDO_MS) { if (b) localStorage.removeItem(BACKUP); return null; }
-    return { until: b.at + UNDO_MS, tickets: Math.max(0, (b.journey.earned || 0) - (b.journey.spent || 0)), cards: Object.values(b.jcollection.byId || {}).reduce((a, n) => a + n, 0) }; } catch (e) { return null; }
+    return { slot: b.slot || 0, until: b.at + UNDO_MS, tickets: Math.max(0, (b.journey.earned || 0) - (b.journey.spent || 0)), cards: Object.values(b.jcollection.byId || {}).reduce((a, n) => a + n, 0) }; } catch (e) { return null; }
 }
 export function undoRestart() {
   const b = JSON.parse(localStorage.getItem(BACKUP) || 'null'); if (!b || Date.now() - b.at > UNDO_MS) return false;
+  if ((b.slot || 0) !== activeSlot()) switchSlot(b.slot || 0);   // the undo goes back into the slot that was restarted
   Store.write('jcollection', b.jcollection, { silent: true });
   save({ ...b.journey, on: state().on, epoch: Date.now() });   // a fresh start time, so this copy wins over the restarted one everywhere
   localStorage.removeItem(BACKUP); return true;
+}
+
+/* ---------- save slots ---------- */
+// Three Journeys side by side. The one in use lives in the usual journey/jcollection keys; the others wait in jslots.
+// Journey on/off is a single switch: switching slots keeps it as it is.
+const SLOTS = 3, emptyCol = () => ({ cards: {}, byId: {}, packs: 0, opened: {} });
+const slotStore = () => { const js = Store.read('jslots', null) || {}; return { active: js.active || 0, slots: [0, 1, 2].map(i => (js.slots || [])[i] || null) }; };
+export const activeSlot = () => slotStore().active;
+export function slotsInfo() {
+  const js = slotStore();
+  return Array.from({ length: SLOTS }, (_, i) => {
+    const d = i === js.active ? { journey: state(), jcollection: loadCollection('journey') } : js.slots[i];
+    if (!d || !d.journey) return { i, active: i === js.active, empty: true };
+    const j = d.journey, byId = (d.jcollection || {}).byId || {};
+    return { i, active: i === js.active, empty: false, tickets: Math.max(0, (j.earned || 0) - (j.spent || 0)), cards: Object.values(byId).reduce((a, n) => a + n, 0),
+      kinds: Object.keys(byId).length, packs: (d.jcollection || {}).packs || 0, starters: Object.values(j.starterBuys || {}).reduce((a, n) => a + n, 0) };
+  });
+}
+export function switchSlot(i) {
+  const js = slotStore(); if (i === js.active || i < 0 || i >= SLOTS) return;
+  const on = state().on;
+  js.slots[js.active] = { journey: state(), jcollection: loadCollection('journey') };   // put the current Journey away
+  const t = js.slots[i];
+  Store.write('jcollection', t && t.jcollection ? t.jcollection : emptyCol(), { silent: true });
+  js.slots[i] = null; js.active = i;
+  Store.write('jslots', js, { silent: true });
+  // an empty slot starts a fresh Journey with the welcome tickets
+  save(t && t.journey ? { ...t.journey, on } : { on, welcomed: true, split: true, starterBuys: {}, earned: WELCOME_PACKS, spent: 0, epoch: Date.now() });
 }

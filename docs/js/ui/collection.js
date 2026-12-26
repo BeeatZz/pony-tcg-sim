@@ -2,17 +2,17 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my4zwnn6';
-import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my4zwnn6';
-import { faceCanvas, bodyText } from './cardart.js?v=my4zwnn6';
-import * as Store from '../store.js?v=my4zwnn6';
-import * as Journey from '../journey.js?v=my4zwnn6';
-import * as Account from '../account.js?v=my4zwnn6';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my4zwnn6';
-import { anim, setAnimations, PACES, setPace } from './fx.js?v=my4zwnn6';
-import { musicCtl } from './music.js?v=my4zwnn6';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my4zwnn6';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my4zwnn6';
+import { CONFIG } from '../config.js?v=my50a0lx';
+import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my50a0lx';
+import { faceCanvas, bodyText } from './cardart.js?v=my50a0lx';
+import * as Store from '../store.js?v=my50a0lx';
+import * as Journey from '../journey.js?v=my50a0lx';
+import * as Account from '../account.js?v=my50a0lx';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my50a0lx';
+import { anim, setAnimations, PACES, setPace } from './fx.js?v=my50a0lx';
+import { musicCtl } from './music.js?v=my50a0lx';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my50a0lx';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my50a0lx';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -238,6 +238,7 @@ export class CollectionScreen {
     if (a === 'setavatar') { try { localStorage.setItem('ponytcg.avatar', b.dataset.id); } catch (err) { /* private mode */ } this.onProfile && this.onProfile(); this.renderAccount(); this.toast('Profile card changed.'); $('acct').querySelector('.savatar').focus(); return; }
     if (a === 'rname') { const n = this.randomName ? this.randomName() : ''; $('sName').value = n; $('sName').onchange(); return; }
     if (a === 'jrestart') { this.confirmRestart(); return; }
+    if (a === 'jslot') { const i = +b.dataset.i, fresh = Journey.slotsInfo()[i].empty; Journey.switchSlot(i); this.renderAccount(); this.toast(fresh ? `Journey ${i + 1} started, with ${Journey.WELCOME_PACKS} pack tickets.` : `Now playing Journey ${i + 1}.`); return; }
     if (a === 'jundo') { if (Journey.undoRestart()) { this.toast('Your old Journey is back.'); this.renderAccount(); } else this.toast('The undo has run out.'); return; }
     if (a === 'pace') { setPace(+b.dataset.v); for (const x of $('acct').querySelectorAll('[data-a=pace]')) x.setAttribute('aria-checked', x === b); return; }
     if (a === 'mat') { setMatPref(b.dataset.id); this.onMat && this.onMat(); for (const x of $('acct').querySelectorAll('.smat[role=radio]')) x.setAttribute('aria-checked', x === b); return; }
@@ -287,8 +288,12 @@ export class CollectionScreen {
       </section>
       <section class="card2"><h3>Journey</h3><p>A just-for-fun progression mode. With Journey on, your decks can only use cards you've unlocked: every starter deck's cards once (more copies from Packs → Open a starter) plus what you pull from packs in Journey. Journey keeps its own collection, so packs opened in free play don't count. Each pack costs one pack ticket; you get ${Journey.WELCOME_PACKS} to start, ${Journey.DAILY_PACKS} for every daily challenge you complete, and ${Journey.WIN_AI_PACKS} for each win against the computer (${Journey.WIN_ONLINE_PACKS} against a player).</p>
         ${sw('acJourney', Journey.isOn(), 'Journey', `Pack tickets: ${Journey.tickets()}`)}
-        ${(() => { const u = Journey.undoInfo(); return u ? `<div class="jundo"><p><b>Journey restarted.</b> Changed your mind? You can bring back your old Journey (${u.cards} pulled card${u.cards === 1 ? '' : 's'}, ${u.tickets} pack ticket${u.tickets === 1 ? '' : 's'}) until ${new Date(u.until).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.</p><button class="cbtn go" data-a="jundo">Undo restart</button></div>` : ''; })()}
-        <div class="crow"><button class="cbtn danger" data-a="jrestart">Restart Journey…</button></div></section>
+        ${(() => { const u = Journey.undoInfo(); return u ? `<div class="jundo"><p><b>Journey ${u.slot + 1} restarted.</b> Changed your mind? You can bring back its old progress (${u.cards} pulled card${u.cards === 1 ? '' : 's'}, ${u.tickets} pack ticket${u.tickets === 1 ? '' : 's'}) until ${new Date(u.until).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.</p><button class="cbtn go" data-a="jundo">Undo restart</button></div>` : ''; })()}
+        <h4 class="jsh">Save slots</h4>
+        <div class="jslots">${Journey.slotsInfo().map(x => `<div class="jslot${x.active ? ' on' : ''}${x.empty ? ' empty' : ''}"><b>Journey ${x.i + 1}</b>${x.active ? '<span class="jtag">In use</span>' : ''}
+          <p>${x.empty ? 'Empty' : `${x.cards} card${x.cards === 1 ? '' : 's'} pulled · ${x.tickets} ticket${x.tickets === 1 ? '' : 's'}${x.starters ? ` · ${x.starters} extra starter${x.starters === 1 ? '' : 's'}` : ''}`}</p>
+          ${x.active ? '' : `<button class="cbtn${x.empty ? '' : ' go'}" data-a="jslot" data-i="${x.i}">${x.empty ? 'Start new' : 'Play this one'}</button>`}</div>`).join('')}</div>
+        <div class="crow"><button class="cbtn danger" data-a="jrestart">Restart Journey ${Journey.activeSlot() + 1}…</button></div></section>
       <section class="card2"><h3>Backup code</h3><p>A code that holds both collections (real cards and pulls) and your saved decks. Copy it somewhere safe, or paste it on another device or browser to bring everything over. No account needed.</p>
         <div class="crow"><button class="cbtn go" data-a="export">Copy backup code</button><button class="cbtn" data-a="import">Restore from a code</button></div></section>
       <section class="card2"><h3>About</h3><p class="scredit">${CONFIG.creditHtml || esc(CONFIG.credit || '')}</p>
@@ -306,7 +311,7 @@ export class CollectionScreen {
   confirmRestart() {
     const el = document.createElement('div'); el.id = 'jreset';
     const tix = Journey.tickets(), cards = Object.values((loadCollection('journey').byId) || {}).reduce((x, n) => x + n, 0);
-    el.innerHTML = `<div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="jrT" aria-describedby="jrD"><h2 id="jrT">Restart your Journey?</h2>
+    el.innerHTML = `<div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="jrT" aria-describedby="jrD"><h2 id="jrT">Restart Journey ${Journey.activeSlot() + 1}?</h2>
       <p id="jrD">This starts Journey over from scratch: your Journey collection (${cards} pulled card${cards === 1 ? '' : 's'}), your ${tix} pack ticket${tix === 1 ? '' : 's'} and any extra starter decks are cleared, and you get ${Journey.WELCOME_PACKS} fresh pack tickets. Free play, your real-card collection and your saved decks aren't touched.</p>
       <p class="jrsafe">You can undo this from Settings for 2 days.</p>
       <label class="jrchk"><input type="checkbox" id="jrOk"> Yes, start my Journey over</label>

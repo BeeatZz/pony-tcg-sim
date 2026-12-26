@@ -554,6 +554,16 @@ body:has(#home:not([hidden])) #bugBtn{padding:8px}
 #jreset .cbtn.danger:disabled{opacity:.4;cursor:default}
 .jundo{margin:10px 0;padding:12px;border-radius:14px;background:#eef9f1;border:2px solid #9fd9b2}
 .jundo p{margin:0 0 8px}
+.jsh{margin:14px 0 6px;font:900 14px Nunito,sans-serif;color:#3b2a55}
+.jslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.jslot{position:relative;display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:14px;background:#f6f1fb;border:2px solid transparent}
+.jslot.on{background:#fff4fa;border-color:#ff9ad5}
+.jslot b{font:900 14px Nunito,sans-serif;color:#3b2a55}
+.jslot p{margin:0;font:700 12px/1.35 Nunito,sans-serif;color:#6a5a86;flex:1}
+.jslot.empty p{color:#a99bbf}
+.jslot .jtag{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:999px;background:#ff6fae;color:#fff;font:800 11px Nunito,sans-serif}
+.jslot .cbtn{align-self:flex-start;padding:6px 12px;font-size:13px}
+@media (max-width:600px){.jslots{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-screen="loading">
@@ -1832,8 +1842,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my4zwnn6"></script>
-<script src="assets/loading/ponies.js?v=my4zwnn6"></script>
+<script src="assets/menu/backgrounds.js?v=my50a0lx"></script>
+<script src="assets/loading/ponies.js?v=my50a0lx"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -2122,7 +2132,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my4zwnn6"></script>
+<script type="module" src="js/main.js?v=my50a0lx"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
