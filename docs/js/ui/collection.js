@@ -2,17 +2,17 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my4e0zcc';
-import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my4e0zcc';
-import { faceCanvas, bodyText } from './cardart.js?v=my4e0zcc';
-import * as Store from '../store.js?v=my4e0zcc';
-import * as Journey from '../journey.js?v=my4e0zcc';
-import * as Account from '../account.js?v=my4e0zcc';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my4e0zcc';
-import { anim, setAnimations, PACES, setPace } from './fx.js?v=my4e0zcc';
-import { musicCtl } from './music.js?v=my4e0zcc';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my4e0zcc';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my4e0zcc';
+import { CONFIG } from '../config.js?v=my4mqowm';
+import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my4mqowm';
+import { faceCanvas, bodyText } from './cardart.js?v=my4mqowm';
+import * as Store from '../store.js?v=my4mqowm';
+import * as Journey from '../journey.js?v=my4mqowm';
+import * as Account from '../account.js?v=my4mqowm';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my4mqowm';
+import { anim, setAnimations, PACES, setPace } from './fx.js?v=my4mqowm';
+import { musicCtl } from './music.js?v=my4mqowm';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my4mqowm';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my4mqowm';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,6 +29,8 @@ export class CollectionScreen {
     const out = new Map();
     for (const c of db.values()) if (c.set !== 'TK' && c.status === 'released') out.set(c.id, { num: c.id, id: c.id, set: c.set, rarity: c.rarity || 'C', img: c.thumb || c.img, shining: String(c.rarity).startsWith('※') });
     for (const set of Object.values(pools)) for (const [rar, list] of Object.entries(set)) for (const x of list) if (x.num !== x.id && !out.has(x.num) && db.get(x.id)) out.set(x.num, { num: x.num, id: x.id, set: db.get(x.id).set, rarity: rar, img: x.img, shining: true, alt: /D$/.test(x.num) ? 'day' : /N$/.test(x.num) ? 'night' : '' });
+    // and every other printing PonyRec lists: promos, signed and Japanese promos, day/night and bundle arts
+    for (const c of db.values()) if (c.status === 'released') for (const pr of c.printings || []) if (pr.img && !out.has(pr.num)) out.set(pr.num, { num: pr.num, id: c.id, set: c.set, rarity: (pr.num.startsWith('※') ? '※' : '') + String(c.rarity || 'C').replace('※', ''), img: pr.thumb || pr.img, shining: pr.num.startsWith('※'), alt: pr.label || '' });
     this.prints = [...out.values()].sort((a, b) => (SET_ORDER.indexOf(a.set) + 1 || 99) - (SET_ORDER.indexOf(b.set) + 1 || 99) || a.id.localeCompare(b.id, undefined, { numeric: true }) || a.shining - b.shining || a.num.localeCompare(b.num));
     const el = $('collection');
     el.addEventListener('click', e => this.onClick(e));

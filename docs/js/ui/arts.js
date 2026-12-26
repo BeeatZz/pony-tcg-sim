@@ -43,8 +43,8 @@ export function artOptions(db, c) {
   const own = original(c); out.push({ key: 'own', label: 'Original', img: own.thumb || own.img, full: own.img });
   for (const x of group(db, c)) if (x.id !== c.id) out.push({ key: 'print:' + x.id, label: `${RN[x.rarity] || x.rarity || ''} ${x.id}`.trim(), img: x.thumb || x.img, full: x.img });
   for (const x of group(db, c)) for (const e of extra.get(x.id) || []) {
-    const tail = /D$/.test(e.num) ? ' (day)' : /N$/.test(e.num) ? ' (night)' : '';
-    out.push({ key: 'print:' + e.num, label: `${RNAME[e.rarity] || e.rarity} Rare ${e.num.replace('※', '')}${tail}`, img: e.img, full: e.img });
+    const tail = e.label ? ` (${e.label})` : /D$/.test(e.num) ? ' (day)' : /N$/.test(e.num) ? ' (night)' : '';
+    const rn = RNAME[e.rarity] || RN[e.rarity] || e.rarity; out.push({ key: 'print:' + e.num, label: `${rn}${/Rare$/.test(rn) ? '' : ' Rare'} ${e.num.replace('※', '')}${tail}`, img: e.img, full: e.img });
   }
   for (const [k, url] of pics) if (k.startsWith(c.id + '#')) out.push({ key: 'custom:' + k, label: 'Your picture', img: url, full: url, custom: true });
   return out;
@@ -100,6 +100,12 @@ export async function initArts(db, pools) {
   for (const set of Object.values(pools || {})) for (const [rar, list] of Object.entries(set)) for (const x of list) {
     if (x.num === x.id || !x.img || !db.get(x.id)) continue;
     const l = extra.get(x.id) || extra.set(x.id, []).get(x.id); if (!l.some(y => y.num === x.num)) l.push({ num: x.num, img: x.img, rarity: rar });
+  }
+  // every printing PonyRec lists for a card, promos included (they never come in packs, so the pools above miss them)
+  for (const d of db.values()) for (const pr of d.printings || []) {
+    if (!pr.img || pr.num === d.id) continue;
+    const l = extra.get(d.id) || extra.set(d.id, []).get(d.id);
+    if (!l.some(y => y.num === pr.num)) l.push({ num: pr.num, img: pr.img, rarity: (pr.num.startsWith('※') ? '※' : '') + (d.rarity || ''), label: pr.label || '' });
   }
   try { await idbDo('readonly', st => { const r = st.openCursor(); r.onsuccess = () => { const cur = r.result; if (cur) { pics.set(cur.key, cur.value); cur.continue(); } }; return null; }); }
   catch (e) { /* IndexedDB unavailable: only other printings can be chosen */ }

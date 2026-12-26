@@ -1,35 +1,35 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my4e0zcc';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my4e0zcc';
-import { menuBackdrop } from './ui/glass.js?v=my4e0zcc';
-import * as Journey from './journey.js?v=my4e0zcc';
-import * as Challenge from './challenge.js?v=my4e0zcc';
-import { Sparkles } from './ui/sparkles.js?v=my4e0zcc';
-import { HomeScene } from './ui/scene.js?v=my4e0zcc';
-import { Matchmaker } from './matchmaking.js?v=my4e0zcc';
-import { Game } from './engine/engine.js?v=my4e0zcc';
-import { RULESETS } from './engine/rules.js?v=my4e0zcc';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my4e0zcc';
-import { chooseActionExpert } from './engine/search.js?v=my4e0zcc';
-import { randomSeed } from './engine/rng.js?v=my4e0zcc';
-import { Board } from './ui/board.js?v=my4e0zcc';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my4e0zcc';
-import { fixCard } from './engine/overrides.js?v=my4e0zcc';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my4e0zcc';
-import * as Chat from './ui/chat.js?v=my4e0zcc';
-import { Logger } from './ui/logger.js?v=my4e0zcc';
-import { maybeAskSignIn } from './ui/signin.js?v=my4e0zcc';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my4e0zcc';
-import { PackScreen } from './ui/packopen.js?v=my4e0zcc';
-import { wait, anim } from './ui/fx.js?v=my4e0zcc';
-import * as Decks from './decks.js?v=my4e0zcc';
-import * as Net from './net.js?v=my4e0zcc';
-import * as Store from './store.js?v=my4e0zcc';
-import * as Account from './account.js?v=my4e0zcc';
-import { CollectionScreen } from './ui/collection.js?v=my4e0zcc';
-import { initMusic } from './ui/music.js?v=my4e0zcc';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my4e0zcc';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my4e0zcc';
+import { CONFIG } from './config.js?v=my4mqowm';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my4mqowm';
+import { menuBackdrop } from './ui/glass.js?v=my4mqowm';
+import * as Journey from './journey.js?v=my4mqowm';
+import * as Challenge from './challenge.js?v=my4mqowm';
+import { Sparkles } from './ui/sparkles.js?v=my4mqowm';
+import { HomeScene } from './ui/scene.js?v=my4mqowm';
+import { Matchmaker } from './matchmaking.js?v=my4mqowm';
+import { Game } from './engine/engine.js?v=my4mqowm';
+import { RULESETS } from './engine/rules.js?v=my4mqowm';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my4mqowm';
+import { chooseActionExpert } from './engine/search.js?v=my4mqowm';
+import { randomSeed } from './engine/rng.js?v=my4mqowm';
+import { Board } from './ui/board.js?v=my4mqowm';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my4mqowm';
+import { fixCard } from './engine/overrides.js?v=my4mqowm';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my4mqowm';
+import * as Chat from './ui/chat.js?v=my4mqowm';
+import { Logger } from './ui/logger.js?v=my4mqowm';
+import { maybeAskSignIn } from './ui/signin.js?v=my4mqowm';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my4mqowm';
+import { PackScreen } from './ui/packopen.js?v=my4mqowm';
+import { wait, anim } from './ui/fx.js?v=my4mqowm';
+import * as Decks from './decks.js?v=my4mqowm';
+import * as Net from './net.js?v=my4mqowm';
+import * as Store from './store.js?v=my4mqowm';
+import * as Account from './account.js?v=my4mqowm';
+import { CollectionScreen } from './ui/collection.js?v=my4mqowm';
+import { initMusic } from './ui/music.js?v=my4mqowm';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my4mqowm';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my4mqowm';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1093,9 +1093,16 @@ function renderDeckList() {
     const probs = Decks.validate(d, db), n = Decks.count(d.main);
     const stat = probs.length ? `<span class="stat bad">${n === Decks.LIMITS.main ? 'Needs fixing' : `${n} of ${Decks.LIMITS.main} cards`}</span>` : '<span class="stat">Ready</span>';
     const name = mine ? d.name : shortName(d);
+    // whether the deck could be played with Journey on: every card unlocked (starter cards, Journey pulls, today's challenge loans)
+    let jp = '';
+    if (mine) {
+      const miss = Journey.missing(d, decks, db), short = miss.reduce((a, m) => a + Math.max(1, m.need - m.have), 0);
+      jp = !miss.length ? '<span class="jpill ok" title="Every card in this deck is unlocked in Journey">Journey legal</span>'
+        : `<span class="jpill no" title="${esc('Still locked in Journey: ' + miss.slice(0, 8).map(m => `${(db.get(m.id) || {}).name || m.id} (${m.have}/${m.need})`).join(', ') + (miss.length > 8 ? `, and ${miss.length - 8} more` : ''))}">Not Journey legal · ${short} missing</span>`;
+    }
     return `<div class="dltile${d.id === dlFresh ? ' fresh' : ''}" data-id="${esc(d.id)}" data-mine="${mine ? 1 : 0}">
       <button class="open" data-a="edit" aria-label="${mine ? 'Edit' : 'Open a copy of'} ${esc(name)}">${stat}<span class="art"><img alt=""></span><span class="n">${esc(name)}</span></button>
-      <span class="sub">${esc(deckSub(d))}</span>
+      <span class="sub">${esc(deckSub(d))}</span>${jp}
       <div class="tools">
         <button class="play" data-a="play" aria-label="Play with ${esc(name)}" title="Play">${ICONS.play}</button>
         ${mine ? `<button data-a="edit" aria-label="Edit ${esc(name)}" title="Edit">${ICONS.edit}</button>` : ''}
@@ -1123,6 +1130,7 @@ $('dlBack').onclick = () => { hideDeckList(); $('hDecks').focus({ preventScroll:
 $('dlNew').onclick = () => openInBuilder(Decks.blankDeck());
 $('dlImport').onclick = () => openImport();
 $('dlBody').onclick = async e => {
+  const jp = e.target.closest('.jpill'); if (jp) { toast(jp.title); return; }   // phones can't hover, so a tap shows what's missing
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, t = b.closest('.dltile'), mine = t && t.dataset.mine === '1';
   if (a === 'new') return openInBuilder(Decks.blankDeck());
