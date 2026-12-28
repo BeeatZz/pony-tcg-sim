@@ -5,8 +5,8 @@
 //
 // Tickets are kept as "earned" and "spent" totals so two devices can be merged without losing or
 // duplicating any (the larger of each total wins).
-import * as Store from './store.js?v=my50a0lx';
-import { loadCollection } from './packs.js?v=my50a0lx';
+import * as Store from './store.js?v=my6prz3b';
+import { loadCollection } from './packs.js?v=my6prz3b';
 
 export const WELCOME_PACKS = 5, DAILY_PACKS = 3, WIN_AI_PACKS = 1, WIN_ONLINE_PACKS = 2;
 
@@ -125,3 +125,7 @@ export function switchSlot(i) {
   // an empty slot starts a fresh Journey with the welcome tickets
   save(t && t.journey ? { ...t.journey, on } : { on, welcomed: true, split: true, starterBuys: {}, earned: WELCOME_PACKS, spent: 0, epoch: Date.now() });
 }
+
+// the shop's daily state for the slot in use (deals bought, trade-in credit, the Colorful trade)
+export const shopState = () => state().shop || null;
+export function setShopState(v) { const s = state(); s.shop = v; save(s); }

@@ -564,6 +564,68 @@ body:has(#home:not([hidden])) #bugBtn{padding:8px}
 .jslot .jtag{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:999px;background:#ff6fae;color:#fff;font:800 11px Nunito,sans-serif}
 .jslot .cbtn{align-self:flex-start;padding:6px 12px;font-size:13px}
 @media (max-width:600px){.jslots{grid-template-columns:1fr}}
+
+/* Carousel Boutique (shop) */
+#shop{position:fixed;inset:0;z-index:12;overflow:auto;color:#3d2552;font-family:Nunito,system-ui,sans-serif;background:radial-gradient(circle at 12% 0,#efd9f5 0,transparent 42%),radial-gradient(circle at 100% 30%,#dcecfa 0,transparent 38%),#fbf3fb;-webkit-overflow-scrolling:touch}
+#shop .shwrap{max-width:1060px;margin:0 auto;padding:14px 18px 90px}
+#shop .shhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:2;padding:8px 0;background:linear-gradient(#fbf3fbf2 70%,#fbf3fb00)}
+#shop h1{margin:0;font:700 clamp(24px,4vw,34px)/1.1 'Fredoka',Nunito,sans-serif;color:#7a3f9e;letter-spacing:.01em}
+#shop .back{border:0;background:#fff;color:#7a3f9e;font:700 15px Nunito,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 1px 0 #d9bfe6;cursor:pointer}
+#shop .shtix{margin-left:auto;background:#7a3f9e;color:#fff;border-radius:999px;padding:7px 14px;font-size:14px}
+#shop .shtix b{font-size:16px}
+#shop .shkeep{display:flex;gap:16px;align-items:flex-end;margin:6px 0 10px}
+#shop .keeper{flex:0 0 auto;width:clamp(92px,14vw,140px);aspect-ratio:63/88;border-radius:10px;overflow:hidden;transform:rotate(-4deg);box-shadow:0 6px 18px #7a3f9e44;border:3px solid #fff}
+#shop .keeper img{width:100%;height:100%;object-fit:cover;display:block}
+#shop .bubble{position:relative;background:#fff;border-radius:18px;padding:12px 16px;max-width:560px;box-shadow:0 2px 0 #e4cdee;margin-bottom:14px}
+#shop .bubble:before{content:"";position:absolute;left:-10px;bottom:16px;border:10px solid transparent;border-right-color:#fff;border-left:0}
+#shop .bubble b{color:#a24fbf;font-family:'Fredoka',Nunito,sans-serif}
+#shop .bubble p{margin:2px 0 0;font-size:16px;line-height:1.45}
+#shop .sunday{margin:0 0 12px;text-align:center;padding:10px;border-radius:12px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff7eb6,#ffb347,#ffe066,#7ee0a1,#6fc3ff,#b58cff);text-shadow:0 1px 2px #0005}
+#shop .shsec{background:#fffffff0;border-radius:16px;padding:14px 16px 16px;margin:0 0 16px;box-shadow:0 1px 0 #e9d7f1}
+#shop h2{margin:0 0 10px;font:700 20px 'Fredoka',Nunito,sans-serif;color:#5b2f7a;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+#shop h2 small{font:600 13px Nunito,sans-serif;color:#8a7499}
+#shop .deals{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px}
+#shop .deal{display:flex;flex-direction:column;gap:5px;font-size:14px}
+#shop .deal .buy{margin-top:auto}
+#shop .deal.sun .dimg{outline:3px solid #ffc94d;outline-offset:2px}
+#shop .dimg{position:relative;padding:0;border:0;background:none;cursor:zoom-in;border-radius:8px;overflow:hidden;aspect-ratio:63/88}
+#shop .dimg img{width:100%;height:100%;object-fit:cover;display:block}
+#shop .deal.sold .dimg img{filter:grayscale(.8) opacity(.55)}
+#shop .soldtag{position:absolute;inset:auto 0 40%;background:#7a3f9ed9;color:#fff;font:800 16px Nunito;font-style:normal;padding:4px 0;transform:rotate(-8deg)}
+#shop .dmeta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#shop .dmeta small{color:#8a7499}#shop .dmeta .new{color:#2e8b57;font-weight:700}
+#shop .rtag{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;color:#fff;background:var(--rc);white-space:nowrap}
+#shop .buy,#shop .go,#shop .alt{border:0;border-radius:10px;padding:9px 12px;font:800 14px Nunito,sans-serif;cursor:pointer}
+#shop .buy,#shop .go{background:#a24fbf;color:#fff}
+#shop .buy:disabled,#shop .go:disabled{background:#d8c8e0;color:#8a7499;cursor:default}
+#shop .alt{background:#f1e6f6;color:#5b2f7a}
+#shop button:focus-visible,#shop input:focus-visible{outline:3px solid #6fc3ff;outline-offset:2px}
+#shop .reqrow{display:flex;gap:16px;align-items:flex-start}
+#shop .reqrow .dimg{flex:0 0 120px}
+#shop .say{font-size:16px;line-height:1.5;margin:0 0 6px}
+#shop .muted{color:#8a7499;margin:4px 0 10px}
+#shop .done{color:#2e8b57;font-weight:700}
+#shop .crpick{margin-top:14px;border-top:1px dashed #d9bfe6;padding-top:12px}
+#shop .crpick input{width:100%;max-width:340px;padding:9px 12px;border-radius:10px;border:1px solid #d9bfe6;background:#fff;color:#3d2552;box-sizing:border-box;font:600 15px Nunito;margin-bottom:10px}
+#shop .crgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:52vh;overflow:auto;padding:2px;margin-bottom:10px}
+#shop .crgrid button{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:600 12px Nunito;color:#3d2552;text-align:left}
+#shop .crgrid img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:7px}
+#shop .crgrid button:hover img{box-shadow:0 0 0 3px #a24fbf}
+#shop .rates{font-size:13px;color:#6d5a7c;margin:0 0 10px}
+#shop .sprows{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}
+#shop .sprow{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;align-items:center;padding:6px 8px;border-radius:10px;background:#faf4fc}
+#shop .spn small{color:#8a7499}
+#shop .spc{font-size:13px;color:#6d5a7c}
+#shop .step{display:flex;align-items:center;gap:4px}
+#shop .step button{width:34px;height:34px;border-radius:50%;border:0;background:#f1e6f6;color:#5b2f7a;font:800 18px Nunito;cursor:pointer}
+#shop .step output{min-width:24px;text-align:center;font-weight:800}
+#shop .trrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+#shop .trsum{margin-left:auto;font-size:15px}
+#shop .shoff{display:flex;gap:20px;align-items:center;max-width:640px;margin:40px auto}
+#shop .shoff p{line-height:1.5}
+@media (max-width:600px){#shop .shwrap{padding:8px 12px 90px}#shop .shhead{padding-right:46px}#shop .shtix{margin-left:0}#shop .deals{grid-template-columns:repeat(2,1fr)}#shop .sprow{grid-template-columns:1fr auto}#shop .spc{grid-column:1}#shop .step{grid-row:1/3;grid-column:2}#shop .reqrow .dimg{flex-basis:92px}#shop .trsum{margin-left:0;width:100%}}
+body:has(#shop:not([hidden])) #bugBtn{bottom:auto;top:64px;left:auto;right:10px;padding:7px}
+body:has(#shop:not([hidden])) #bugBtn span{display:none}
 </style>
 </head>
 <body data-screen="loading">
@@ -1842,8 +1904,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my50a0lx"></script>
-<script src="assets/loading/ponies.js?v=my50a0lx"></script>
+<script src="assets/menu/backgrounds.js?v=my6prz3b"></script>
+<script src="assets/loading/ponies.js?v=my6prz3b"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1891,6 +1953,7 @@ body[data-screen=logger] #music{display:none}
       <button id="hPlay" class="big"><span class="t">Play</span><span class="d">Duel the computer or play online</span></button>
       <button id="hDecks"><span class="t">Decks</span><span class="d">Build and edit your decks</span></button>
       <button id="hPacks"><span class="t">Packs</span><span class="d">Open booster packs</span></button>
+      <button id="hShop"><span class="t">Shop</span><span class="d">Rarity's daily deals and trades</span></button>
       <button id="hCollection"><span class="t">Collection</span><span class="d">Your real cards and your pulls</span></button>
       <button id="hLog"><span class="t">Log pulls</span><span class="d">Add real cards you just pulled</span></button>
       <button id="hSettings"><span class="t">Settings</span><span class="d">Profile, sound, duels and backups</span></button>
@@ -2132,7 +2195,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my50a0lx"></script>
+<script type="module" src="js/main.js?v=my6prz3b"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

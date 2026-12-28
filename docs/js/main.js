@@ -1,36 +1,37 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my50a0lx';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my50a0lx';
-import { menuBackdrop } from './ui/glass.js?v=my50a0lx';
-import * as Journey from './journey.js?v=my50a0lx';
-import * as Challenge from './challenge.js?v=my50a0lx';
-import { Sparkles } from './ui/sparkles.js?v=my50a0lx';
-import { HomeScene } from './ui/scene.js?v=my50a0lx';
-import { Matchmaker } from './matchmaking.js?v=my50a0lx';
-import { Game } from './engine/engine.js?v=my50a0lx';
-import { RULESETS } from './engine/rules.js?v=my50a0lx';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my50a0lx';
-import { chooseActionExpert } from './engine/search.js?v=my50a0lx';
-import { randomSeed } from './engine/rng.js?v=my50a0lx';
-import { Board } from './ui/board.js?v=my50a0lx';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my50a0lx';
-import { fixCard } from './engine/overrides.js?v=my50a0lx';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my50a0lx';
-import * as Chat from './ui/chat.js?v=my50a0lx';
-import { Logger } from './ui/logger.js?v=my50a0lx';
-import { maybeAskSignIn } from './ui/signin.js?v=my50a0lx';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my50a0lx';
-import { pickStarter } from './ui/starterpick.js?v=my50a0lx';
-import { PackScreen } from './ui/packopen.js?v=my50a0lx';
-import { wait, anim } from './ui/fx.js?v=my50a0lx';
-import * as Decks from './decks.js?v=my50a0lx';
-import * as Net from './net.js?v=my50a0lx';
-import * as Store from './store.js?v=my50a0lx';
-import * as Account from './account.js?v=my50a0lx';
-import { CollectionScreen } from './ui/collection.js?v=my50a0lx';
-import { initMusic } from './ui/music.js?v=my50a0lx';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my50a0lx';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my50a0lx';
+import { CONFIG } from './config.js?v=my6prz3b';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my6prz3b';
+import { menuBackdrop } from './ui/glass.js?v=my6prz3b';
+import * as Journey from './journey.js?v=my6prz3b';
+import * as Challenge from './challenge.js?v=my6prz3b';
+import { Sparkles } from './ui/sparkles.js?v=my6prz3b';
+import { HomeScene } from './ui/scene.js?v=my6prz3b';
+import { Matchmaker } from './matchmaking.js?v=my6prz3b';
+import { Game } from './engine/engine.js?v=my6prz3b';
+import { RULESETS } from './engine/rules.js?v=my6prz3b';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my6prz3b';
+import { chooseActionExpert } from './engine/search.js?v=my6prz3b';
+import { randomSeed } from './engine/rng.js?v=my6prz3b';
+import { Board } from './ui/board.js?v=my6prz3b';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my6prz3b';
+import { fixCard } from './engine/overrides.js?v=my6prz3b';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my6prz3b';
+import * as Chat from './ui/chat.js?v=my6prz3b';
+import { Logger } from './ui/logger.js?v=my6prz3b';
+import { maybeAskSignIn } from './ui/signin.js?v=my6prz3b';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my6prz3b';
+import { pickStarter } from './ui/starterpick.js?v=my6prz3b';
+import { PackScreen } from './ui/packopen.js?v=my6prz3b';
+import { openShop } from './ui/shop.js?v=my6prz3b';
+import { wait, anim } from './ui/fx.js?v=my6prz3b';
+import * as Decks from './decks.js?v=my6prz3b';
+import * as Net from './net.js?v=my6prz3b';
+import * as Store from './store.js?v=my6prz3b';
+import * as Account from './account.js?v=my6prz3b';
+import { CollectionScreen } from './ui/collection.js?v=my6prz3b';
+import { initMusic } from './ui/music.js?v=my6prz3b';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my6prz3b';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my6prz3b';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,7 +45,7 @@ function updateAcctLine(status = '') {
   const u = Account.current();
   el.textContent = u ? `Signed in as ${u.isAnonymous ? 'a guest account' : u.email || u.displayName}${status === 'syncing' ? ' · syncing…' : ' · collection synced'}` : 'Playing as a guest (saved in this browser). Sign in under My collection to sync across devices.';
 }
-let logger, db, decks, app, board, game, packs, dataHash = '', pending = null, picks = new Set();
+let logger, db, shopPools, decks, app, board, game, packs, dataHash = '', pending = null, picks = new Set();
 
 /* ---------- loading ---------- */
 // Loading screen: a progress bar split into stages, and a tip that changes every few seconds
@@ -92,7 +93,7 @@ async function boot() {
   dataHash = await Net.dataFingerprint(loadJSON.last);
   decks = await loadJSON(CONFIG.decksUrl, 'decks');
   loadProgress('packs', 0, 'Filling the booster packs…');
-  const pools = await loadJSON(CONFIG.packsUrl, 'packs');
+  const pools = shopPools = await loadJSON(CONFIG.packsUrl, 'packs');
   loadProgress('graphics', 0, 'Setting up the table…');
   db = new Map(cards.map(c => [c.id, fixCard(c)]));
   app = new PIXI.Application();
@@ -343,6 +344,8 @@ $('pFind').onclick = () => showLobby('find');
 $('pFriend').onclick = () => showLobby('friend');
 $('hDecks').onclick = () => showDeckList();
 $('hPacks').onclick = () => { leaveHome(); packs.showPicker(); };
+$('hShop').onclick = () => { leaveHome(); openShop({ db, pools: shopPools, toast, img: c => (CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL()), face: c => faceCanvas(c).toDataURL(),
+  details: d => showCardDetails(d), onChange: renderJourney, onClose: () => showHome() }); };
 $('hCollection').onclick = () => { leaveHome(); collection.open('real'); };
 $('hLog').onclick = () => { leaveHome(); openLogger(() => showHome()); };
 function openLogger(back) { for (const id of ['collection', 'packs', 'builder']) $(id).hidden = true; logger.onClose = back; logger.open(); }

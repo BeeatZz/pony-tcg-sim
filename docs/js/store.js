@@ -41,7 +41,10 @@ function mergeJourneys(a, b, maxMap, mergeCol) {
     const ea = p.journey.epoch || 0, eb = q.journey.epoch || 0;
     if (ea !== eb) return ea > eb ? p : q;
     const A = p.journey, B = q.journey, buys = maxMap(A.starterBuys, B.starterBuys); delete buys['*'];   // an old save can't bring back the all-starters grant
-    return { journey: { on: !!(A.on || B.on), welcomed: !!(A.welcomed || B.welcomed), split: !!(A.split || B.split), starterBuys: buys, epoch: ea,
+    // the shop: the newer day wins; on the same day, deals bought on either device stay bought
+    const sa = A.shop, sb = B.shop, shop = !sa ? sb : !sb ? sa : sa.day !== sb.day ? (sa.day > sb.day ? sa : sb)
+      : { day: sa.day, bought: [...new Set([...(sa.bought || []), ...(sb.bought || [])])], credit: Math.max(sa.credit || 0, sb.credit || 0), request: (sa.request && sa.request.done) ? sa.request : sb.request || sa.request };
+    return { journey: { on: !!(A.on || B.on), welcomed: !!(A.welcomed || B.welcomed), split: !!(A.split || B.split), starterBuys: buys, epoch: ea, ...(shop ? { shop } : {}),
       earned: Math.max(A.earned || 0, B.earned || 0), spent: Math.max(A.spent || 0, B.spent || 0) }, jcollection: mergeCol(p.jcollection || {}, q.jcollection || {}) };
   };
   const fa = full(a), fb = full(b), slots = [0, 1, 2].map(i => one(fa[i], fb[i])), active = (a.jslots || {}).active || 0;
