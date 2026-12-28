@@ -80,6 +80,15 @@ export const sfx = {
   charge: (tier = 2) => { tone(196, { dur: 1.0, vol: 0.1, type: 'sawtooth', slide: tier >= 3 ? 4 : 3, attack: 0.3 }); tone(392, { dur: 1.0, vol: 0.06, type: 'sine', slide: 3, attack: 0.3 }); noise({ dur: 1.0, vol: 0.05, freq: 3000, q: 0.4, type: 'highpass' }); },
   upgrade: () => { [1046.5, 1318.5, 1568, 2093, 2637].forEach((f, i) => tone(f, { t: i * 0.05, dur: 0.5, vol: 0.06, type: 'triangle' })); noise({ dur: 0.5, vol: 0.1, freq: 7000, q: 0.5, type: 'highpass' }); },
   hit: (tier = 2) => { tone(98, { dur: 0.7, vol: 0.35, slide: 0.5 }); noise({ dur: 0.5, vol: 0.2, freq: 5200, q: 0.4, type: 'highpass' }); CHIME.forEach((f, i) => tone(f, { t: 0.05 + i * 0.06, dur: 0.9, vol: 0.08, type: 'sine' })); twinkle(0.3, tier >= 3 ? 10 : 6, 0.05); },
+  // shop: a single coin clink, a cash register ka-ching, and a shower of coins
+  shopCoin: () => { const f = 2600 + Math.random() * 500; tone(f, { dur: 0.16, type: 'triangle', vol: 0.07 }); tone(f * 1.5, { t: 0.01, dur: 0.22, vol: 0.05 }); noise({ dur: 0.02, vol: 0.06, freq: 7000, q: 2 }); },
+  kaching: () => {
+    noise({ dur: 0.05, vol: 0.18, freq: 1200, q: 0.8 }); noise({ t: 0.06, dur: 0.12, vol: 0.12, freq: 3000, q: 0.7 });   // the drawer
+    tone(160, { t: 0.02, dur: 0.12, vol: 0.18, slide: 0.6 });
+    [2637, 3136].forEach((f, i) => { tone(f, { t: 0.14 + i * 0.09, dur: 0.9, vol: 0.09, type: 'triangle' }); tone(f * 2.01, { t: 0.14 + i * 0.09, dur: 0.5, vol: 0.03 }); });   // the bell
+    for (let i = 0; i < 5; i++) { const f = 2400 + Math.random() * 900; tone(f, { t: 0.32 + i * 0.05 + Math.random() * 0.02, dur: 0.14, vol: 0.04, type: 'triangle' }); }
+  },
+  coinShower: (n = 10) => { for (let i = 0; i < n; i++) { const f = 2300 + Math.random() * 1200, t = i * 0.07 + Math.random() * 0.04; tone(f, { t, dur: 0.15, vol: 0.05, type: 'triangle' }); tone(f * 1.5, { t: t + 0.01, dur: 0.18, vol: 0.03 }); } twinkle(n * 0.07, 5, 0.04); },
   win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, { t: i * 0.12, dur: 0.9, vol: 0.13, type: 'triangle' })),
   lose: () => [392, 349, 311, 262].forEach((f, i) => tone(f, { t: i * 0.16, dur: 0.8, vol: 0.12, type: 'sine' })),
 };
