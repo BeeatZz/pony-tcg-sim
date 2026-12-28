@@ -565,65 +565,89 @@ body:has(#home:not([hidden])) #bugBtn{padding:8px}
 .jslot .cbtn{align-self:flex-start;padding:6px 12px;font-size:13px}
 @media (max-width:600px){.jslots{grid-template-columns:1fr}}
 
-/* Carousel Boutique (shop) */
-#shop{position:fixed;inset:0;z-index:12;overflow:auto;color:#3d2552;font-family:Nunito,system-ui,sans-serif;background:radial-gradient(circle at 12% 0,#efd9f5 0,transparent 42%),radial-gradient(circle at 100% 30%,#dcecfa 0,transparent 38%),#fbf3fb;-webkit-overflow-scrolling:touch}
-#shop .shwrap{max-width:1060px;margin:0 auto;padding:14px 18px 90px}
-#shop .shhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:2;padding:8px 0;background:linear-gradient(#fbf3fbf2 70%,#fbf3fb00)}
-#shop h1{margin:0;font:700 clamp(24px,4vw,34px)/1.1 'Fredoka',Nunito,sans-serif;color:#7a3f9e;letter-spacing:.01em}
-#shop .back{border:0;background:#fff;color:#7a3f9e;font:700 15px Nunito,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 1px 0 #d9bfe6;cursor:pointer}
-#shop .shtix{margin-left:auto;background:#7a3f9e;color:#fff;border-radius:999px;padding:7px 14px;font-size:14px}
+/* Flim & Flam's trading stand (shop) */
+#shop{--wood:#a8683a;--wood2:#8a5230;--woodd:#5e3518;--red:#cf3f37;--cream:#fff4e0;--ink:#3a2414;
+  position:fixed;inset:0;z-index:12;overflow:auto;color:var(--ink);font-family:Nunito,system-ui,sans-serif;-webkit-overflow-scrolling:touch;
+  background:linear-gradient(#a9dcff 0,#d7efff 260px,#f4ead2 420px,#efe0c0 100%)}
+#shop .shtop{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:repeating-linear-gradient(90deg,#fff1 0 2px,#0000 2px 41px),linear-gradient(#9c6034,#6e3f1d);border-bottom:3px solid var(--woodd)}
+#shop .back{border:0;background:var(--cream);color:var(--woodd);font:800 15px Nunito,sans-serif;padding:7px 14px;border-radius:999px;cursor:pointer;box-shadow:0 2px 0 #0003}
+#shop .shtix{margin-left:auto;margin-right:44px;background:var(--woodd);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px}
 #shop .shtix b{font-size:16px}
-#shop .shkeep{display:flex;gap:16px;align-items:flex-end;margin:6px 0 10px}
-#shop .keeper{flex:0 0 auto;width:clamp(92px,14vw,140px);aspect-ratio:63/88;border-radius:10px;overflow:hidden;transform:rotate(-4deg);box-shadow:0 6px 18px #7a3f9e44;border:3px solid #fff}
-#shop .keeper img{width:100%;height:100%;object-fit:cover;display:block}
-#shop .bubble{position:relative;background:#fff;border-radius:18px;padding:12px 16px;max-width:560px;box-shadow:0 2px 0 #e4cdee;margin-bottom:14px}
-#shop .bubble:before{content:"";position:absolute;left:-10px;bottom:16px;border:10px solid transparent;border-right-color:#fff;border-left:0}
-#shop .bubble b{color:#a24fbf;font-family:'Fredoka',Nunito,sans-serif}
-#shop .bubble p{margin:2px 0 0;font-size:16px;line-height:1.45}
-#shop .sunday{margin:0 0 12px;text-align:center;padding:10px;border-radius:12px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff7eb6,#ffb347,#ffe066,#7ee0a1,#6fc3ff,#b58cff);text-shadow:0 1px 2px #0005}
-#shop .shsec{background:#fffffff0;border-radius:16px;padding:14px 16px 16px;margin:0 0 16px;box-shadow:0 1px 0 #e9d7f1}
-#shop h2{margin:0 0 10px;font:700 20px 'Fredoka',Nunito,sans-serif;color:#5b2f7a;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
-#shop h2 small{font:600 13px Nunito,sans-serif;color:#8a7499}
-#shop .deals{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px}
-#shop .deal{display:flex;flex-direction:column;gap:5px;font-size:14px}
+#shop .awning{position:relative;z-index:1;height:64px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,var(--red) 0 50px,var(--cream) 50px 100px);
+  -webkit-mask:linear-gradient(#000 0 0) top/100% 40px no-repeat,radial-gradient(circle at 25px 40px,#000 24.5px,transparent 25.5px) 0 0/50px 100% repeat-x;
+          mask:linear-gradient(#000 0 0) top/100% 40px no-repeat,radial-gradient(circle at 25px 40px,#000 24.5px,transparent 25.5px) 0 0/50px 100% repeat-x;
+  filter:drop-shadow(0 4px 0 #0002)}
+#shop .shwrap{max-width:1040px;margin:8px auto 0;padding:0 18px 90px}
+#shop .wood,#shop .namesign,#shop .hsign h2,#shop .counter{background:repeating-linear-gradient(0deg,#0000 0 11px,#00000018 11px 13px),repeating-linear-gradient(90deg,#fff1 0 2px,#0000 2px 37px),linear-gradient(var(--wood),var(--wood2))}
+#shop .namesign{width:fit-content;max-width:100%;margin:0 auto 8px;padding:10px 28px;border:4px solid var(--woodd);border-radius:10px;transform:rotate(-1deg);box-shadow:0 6px 0 #0002;position:relative;z-index:1}
+#shop h1{margin:0;text-align:center;font:700 clamp(24px,4.4vw,40px)/1.1 Grandstander,'Baloo 2',sans-serif;color:var(--cream);text-shadow:0 3px 0 var(--woodd)}
+#shop .stall{--kw:min(440px,80vw);display:flex;flex-direction:column;align-items:center;margin:0 0 18px}
+#shop .keepers{width:var(--kw);height:auto;display:block;margin-bottom:calc(var(--kw) * -.11);position:relative;z-index:1;pointer-events:none}
+#shop .counter{position:relative;z-index:2;width:min(760px,100%);padding:20px 18px 18px;border:4px solid var(--woodd);border-radius:6px 6px 10px 10px;box-shadow:inset 0 14px 0 #ffffff1a,0 8px 0 #0002}
+#shop .counter:before{content:"";position:absolute;left:-14px;right:-14px;top:-16px;height:16px;border-radius:6px;background:linear-gradient(#c88a52,#9c6034);border:3px solid var(--woodd)}
+#shop .bubble{background:#2f3b32;color:#f2efe6;border:6px solid #b98350;border-radius:6px;padding:12px 16px;box-shadow:inset 0 0 0 2px #0004}
+#shop .bubble b{font:700 15px Grandstander,sans-serif;color:#ffe9a8}
+#shop .bubble p{margin:4px 0 0;font:600 17px/1.45 Grandstander,Nunito,sans-serif}
+#shop .sunday{margin:0 0 16px;text-align:center;padding:10px;border-radius:12px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff7eb6,#ffb347,#ffe066,#7ee0a1,#6fc3ff,#b58cff);text-shadow:0 1px 2px #0005}
+#shop .shsec{position:relative;background:#fff8ea;border-radius:12px 12px 4px 4px;border-bottom:12px solid var(--wood2);padding:40px 16px 18px;margin:38px 0 20px;box-shadow:0 6px 0 #0002}
+#shop .hsign{position:absolute;left:50%;top:-24px;transform:translateX(-50%) rotate(-1.5deg)}
+#shop .shsec:nth-of-type(2n) .hsign{transform:translateX(-50%) rotate(1.5deg)}
+#shop .hsign .rope{position:absolute;top:-26px;width:3px;height:28px;background:#6d4a2c;border-radius:2px}
+#shop .hsign .rope.l{left:22%;transform:rotate(-8deg)}#shop .hsign .rope.r{right:22%;transform:rotate(8deg)}
+#shop .hsign h2{margin:0;white-space:nowrap;padding:6px 24px;border:3px solid var(--woodd);border-radius:7px;font:700 21px Grandstander,'Baloo 2',sans-serif;color:var(--cream);text-shadow:0 2px 0 var(--woodd);box-shadow:0 4px 0 #0002}
+#shop .ssub{margin:0 0 14px;text-align:center;font:600 13px Nunito,sans-serif;color:#8a6a4a}
+#shop .deals{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 14px}
+#shop .deal{position:relative;display:flex;flex-direction:column;gap:5px;font-size:14px}
 #shop .deal .buy{margin-top:auto}
 #shop .deal.sun .dimg{outline:3px solid #ffc94d;outline-offset:2px}
-#shop .dimg{position:relative;padding:0;border:0;background:none;cursor:zoom-in;border-radius:8px;overflow:hidden;aspect-ratio:63/88}
+#shop .dimg{position:relative;padding:0;border:0;background:none;cursor:zoom-in;border-radius:8px;overflow:hidden;aspect-ratio:63/88;box-shadow:0 3px 8px #5e351833}
 #shop .dimg img{width:100%;height:100%;object-fit:cover;display:block}
 #shop .deal.sold .dimg img{filter:grayscale(.8) opacity(.55)}
-#shop .soldtag{position:absolute;inset:auto 0 40%;background:#7a3f9ed9;color:#fff;font:800 16px Nunito;font-style:normal;padding:4px 0;transform:rotate(-8deg)}
+#shop .soldtag{position:absolute;inset:auto 0 40%;background:var(--red);color:#fff;font:700 18px Grandstander;font-style:normal;padding:4px 0;transform:rotate(-8deg)}
+#shop .ptag{position:absolute;top:-8px;right:-6px;z-index:1;display:flex;flex-direction:column;align-items:center;min-width:44px;padding:8px 6px 5px 12px;background:#f5dc92;color:var(--woodd);font:700 20px/1 Grandstander,sans-serif;
+  clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);transform:rotate(9deg);transform-origin:100% 0;filter:drop-shadow(0 2px 0 #0003);animation:tagsway 4s ease-in-out infinite}
+#shop .ptag:before{content:"";position:absolute;left:6px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#fff8ea}
+#shop .ptag small{font:800 9px Nunito,sans-serif}
+#shop .deal:nth-child(2n) .ptag{animation-delay:-2s}
+#shop .deal.sold .ptag{display:none}
+@keyframes tagsway{50%{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){#shop .ptag{animation:none}}
 #shop .dmeta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-#shop .dmeta small{color:#8a7499}#shop .dmeta .new{color:#2e8b57;font-weight:700}
+#shop .dmeta small{color:#8a6a4a}#shop .dmeta .new{color:#2e7d4f;font-weight:700}
 #shop .rtag{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;color:#fff;background:var(--rc);white-space:nowrap}
 #shop .buy,#shop .go,#shop .alt{border:0;border-radius:10px;padding:9px 12px;font:800 14px Nunito,sans-serif;cursor:pointer}
-#shop .buy,#shop .go{background:#a24fbf;color:#fff}
-#shop .buy:disabled,#shop .go:disabled{background:#d8c8e0;color:#8a7499;cursor:default}
-#shop .alt{background:#f1e6f6;color:#5b2f7a}
-#shop button:focus-visible,#shop input:focus-visible{outline:3px solid #6fc3ff;outline-offset:2px}
-#shop .reqrow{display:flex;gap:16px;align-items:flex-start}
-#shop .reqrow .dimg{flex:0 0 120px}
+#shop .buy,#shop .go{background:var(--red);color:#fff;box-shadow:0 3px 0 #8e2620}
+#shop .buy:active,#shop .go:active{transform:translateY(2px);box-shadow:0 1px 0 #8e2620}
+#shop .buy:disabled,#shop .go:disabled{background:#e3d6c2;color:#8a6a4a;box-shadow:none;cursor:default;transform:none}
+#shop .alt{background:#f0e1c8;color:var(--woodd)}
+#shop button:focus-visible,#shop input:focus-visible{outline:3px solid #3b8fd9;outline-offset:2px}
+#shop .reqrow{display:flex;gap:18px;align-items:flex-start}
+#shop .poster{flex:0 0 136px;background:#f1d9a6;padding:8px 8px 10px;border-radius:3px;transform:rotate(-2deg);box-shadow:0 4px 10px #5e351833;text-align:center}
+#shop .poster span{display:block;font:700 22px Grandstander,serif;color:#7a2d1c;margin-bottom:4px}
 #shop .say{font-size:16px;line-height:1.5;margin:0 0 6px}
-#shop .muted{color:#8a7499;margin:4px 0 10px}
-#shop .done{color:#2e8b57;font-weight:700}
-#shop .crpick{margin-top:14px;border-top:1px dashed #d9bfe6;padding-top:12px}
-#shop .crpick input{width:100%;max-width:340px;padding:9px 12px;border-radius:10px;border:1px solid #d9bfe6;background:#fff;color:#3d2552;box-sizing:border-box;font:600 15px Nunito;margin-bottom:10px}
-#shop .crgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:52vh;overflow:auto;padding:2px;margin-bottom:10px}
-#shop .crgrid button{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:600 12px Nunito;color:#3d2552;text-align:left}
+#shop .muted{color:#8a6a4a;margin:4px 0 10px}
+#shop .done{color:#2e7d4f;font-weight:700}
+#shop .crpick{margin-top:14px;border-top:2px dashed #e0c9a4;padding-top:12px}
+#shop .crpick input{width:100%;max-width:340px;padding:9px 12px;border-radius:10px;border:1px solid #d8bf98;background:#fff;color:var(--ink);box-sizing:border-box;font:600 15px Nunito;margin-bottom:10px}
+#shop .crgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:52vh;overflow:auto;padding:3px;margin-bottom:10px}
+#shop .crgrid button{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:600 12px Nunito;color:var(--ink);text-align:left}
 #shop .crgrid img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:7px}
-#shop .crgrid button:hover img{box-shadow:0 0 0 3px #a24fbf}
-#shop .rates{font-size:13px;color:#6d5a7c;margin:0 0 10px}
+#shop .crgrid button:hover img{box-shadow:0 0 0 3px var(--red)}
+#shop .rates{font-size:13px;color:#6e5236;margin:0 0 10px;text-align:center}
 #shop .sprows{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}
-#shop .sprow{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;align-items:center;padding:6px 8px;border-radius:10px;background:#faf4fc}
-#shop .spn small{color:#8a7499}
-#shop .spc{font-size:13px;color:#6d5a7c}
+#shop .sprow{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;align-items:center;padding:6px 8px;border-radius:10px;background:#f7ead2}
+#shop .spn small{color:#8a6a4a}
+#shop .spc{font-size:13px;color:#6e5236}
 #shop .step{display:flex;align-items:center;gap:4px}
-#shop .step button{width:34px;height:34px;border-radius:50%;border:0;background:#f1e6f6;color:#5b2f7a;font:800 18px Nunito;cursor:pointer}
+#shop .step button{width:34px;height:34px;border-radius:50%;border:0;background:#ead6b4;color:var(--woodd);font:800 18px Nunito;cursor:pointer}
 #shop .step output{min-width:24px;text-align:center;font-weight:800}
 #shop .trrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
 #shop .trsum{margin-left:auto;font-size:15px}
-#shop .shoff{display:flex;gap:20px;align-items:center;max-width:640px;margin:40px auto}
-#shop .shoff p{line-height:1.5}
-@media (max-width:600px){#shop .shwrap{padding:8px 12px 90px}#shop .shhead{padding-right:46px}#shop .shtix{margin-left:0}#shop .deals{grid-template-columns:repeat(2,1fr)}#shop .sprow{grid-template-columns:1fr auto}#shop .spc{grid-column:1}#shop .step{grid-row:1/3;grid-column:2}#shop .reqrow .dimg{flex-basis:92px}#shop .trsum{margin-left:0;width:100%}}
+#shop .offnote{text-align:center;line-height:1.6}
+#shop .stall.closed .keepers{filter:saturate(.8)}
+@media (max-width:600px){#shop .shwrap{padding:0 12px 90px}#shop .deals{grid-template-columns:repeat(2,1fr)}#shop .sprow{grid-template-columns:1fr auto}#shop .spc{grid-column:1}#shop .step{grid-row:1/3;grid-column:2}
+  #shop .reqrow{flex-direction:column;align-items:center}#shop .poster{flex-basis:auto;width:130px}#shop .trsum{margin-left:0;width:100%}#shop .hsign h2{font-size:18px;padding:5px 16px}#shop .bubble p{font-size:15px}#shop .awning{height:52px}}
 body:has(#shop:not([hidden])) #bugBtn{bottom:auto;top:64px;left:auto;right:10px;padding:7px}
 body:has(#shop:not([hidden])) #bugBtn span{display:none}
 </style>
@@ -1904,8 +1928,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my6prz3b"></script>
-<script src="assets/loading/ponies.js?v=my6prz3b"></script>
+<script src="assets/menu/backgrounds.js?v=my6rasge"></script>
+<script src="assets/loading/ponies.js?v=my6rasge"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -1953,7 +1977,7 @@ body[data-screen=logger] #music{display:none}
       <button id="hPlay" class="big"><span class="t">Play</span><span class="d">Duel the computer or play online</span></button>
       <button id="hDecks"><span class="t">Decks</span><span class="d">Build and edit your decks</span></button>
       <button id="hPacks"><span class="t">Packs</span><span class="d">Open booster packs</span></button>
-      <button id="hShop"><span class="t">Shop</span><span class="d">Rarity's daily deals and trades</span></button>
+      <button id="hShop"><span class="t">Shop</span><span class="d">Flim &amp; Flam's daily deals and trades</span></button>
       <button id="hCollection"><span class="t">Collection</span><span class="d">Your real cards and your pulls</span></button>
       <button id="hLog"><span class="t">Log pulls</span><span class="d">Add real cards you just pulled</span></button>
       <button id="hSettings"><span class="t">Settings</span><span class="d">Profile, sound, duels and backups</span></button>
@@ -2195,7 +2219,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my6prz3b"></script>
+<script type="module" src="js/main.js?v=my6rasge"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

@@ -1,13 +1,13 @@
-// Rarity's shop (Journey only). Runs on Journey pack tickets and the Journey collection of the slot in use.
+// Flim & Flam's shop (Journey only). Runs on Journey pack tickets and the Journey collection of the slot in use.
 //   Daily deals: 3 cards from Common/Uncommon/Sapphire (1 ticket each), 2 Gold Rares (4 each), 1 Colorful Rare (6).
 //     Colorful Sunday: 3 more Colorful Rares. Never stories, scenes, tokens or promos. Each deal can be bought once.
 //     (Golds and Colorfuls turn up about once in 10 packs, so 4 and 6 tickets is a good deal without replacing packs.)
 //   Trade-in: copies beyond 4 (more than a deck can use) are worth points; 10 points make a pack ticket and the rest
 //     stays as shop credit. C/U 1, Sapphire/Silver 3, Gold/Ruby 10, Colorful 20, any Shining 30.
-//   Colorful trade: once a day Rarity asks for one Colorful Rare; hand it over and pick any Colorful Rare in return.
-import * as Store from './store.js?v=my6prz3b';
-import * as Journey from './journey.js?v=my6prz3b';
-import { loadCollection, saveCollection } from './packs.js?v=my6prz3b';
+//   Colorful trade: once a day Flim & Flam ask for one Colorful Rare; hand it over and pick any Colorful Rare in return.
+import * as Store from './store.js?v=my6rasge';
+import * as Journey from './journey.js?v=my6rasge';
+import { loadCollection, saveCollection } from './packs.js?v=my6rasge';
 
 export const PRICE = { C: 1, U: 1, SPR: 1, GR: 4, CR: 6 };
 export const POINTS = { C: 1, U: 1, SPR: 3, SR: 3, GR: 10, RR: 10, CR: 20, shining: 30 };
