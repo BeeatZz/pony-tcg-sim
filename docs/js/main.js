@@ -1,37 +1,38 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my6ryu79';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my6ryu79';
-import { menuBackdrop } from './ui/glass.js?v=my6ryu79';
-import * as Journey from './journey.js?v=my6ryu79';
-import * as Challenge from './challenge.js?v=my6ryu79';
-import { Sparkles } from './ui/sparkles.js?v=my6ryu79';
-import { HomeScene } from './ui/scene.js?v=my6ryu79';
-import { Matchmaker } from './matchmaking.js?v=my6ryu79';
-import { Game } from './engine/engine.js?v=my6ryu79';
-import { RULESETS } from './engine/rules.js?v=my6ryu79';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my6ryu79';
-import { chooseActionExpert } from './engine/search.js?v=my6ryu79';
-import { randomSeed } from './engine/rng.js?v=my6ryu79';
-import { Board } from './ui/board.js?v=my6ryu79';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my6ryu79';
-import { fixCard } from './engine/overrides.js?v=my6ryu79';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my6ryu79';
-import * as Chat from './ui/chat.js?v=my6ryu79';
-import { Logger } from './ui/logger.js?v=my6ryu79';
-import { maybeAskSignIn } from './ui/signin.js?v=my6ryu79';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my6ryu79';
-import { pickStarter } from './ui/starterpick.js?v=my6ryu79';
-import { PackScreen } from './ui/packopen.js?v=my6ryu79';
-import { openShop } from './ui/shop.js?v=my6ryu79';
-import { wait, anim } from './ui/fx.js?v=my6ryu79';
-import * as Decks from './decks.js?v=my6ryu79';
-import * as Net from './net.js?v=my6ryu79';
-import * as Store from './store.js?v=my6ryu79';
-import * as Account from './account.js?v=my6ryu79';
-import { CollectionScreen } from './ui/collection.js?v=my6ryu79';
-import { initMusic } from './ui/music.js?v=my6ryu79';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my6ryu79';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my6ryu79';
+import { CONFIG } from './config.js?v=my7dprjq';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my7dprjq';
+import { menuBackdrop } from './ui/glass.js?v=my7dprjq';
+import * as Journey from './journey.js?v=my7dprjq';
+import * as Challenge from './challenge.js?v=my7dprjq';
+import { Sparkles } from './ui/sparkles.js?v=my7dprjq';
+import { HomeScene } from './ui/scene.js?v=my7dprjq';
+import * as Stats from './stats.js?v=my7dprjq';
+import { Matchmaker } from './matchmaking.js?v=my7dprjq';
+import { Game } from './engine/engine.js?v=my7dprjq';
+import { RULESETS } from './engine/rules.js?v=my7dprjq';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my7dprjq';
+import { chooseActionExpert } from './engine/search.js?v=my7dprjq';
+import { randomSeed } from './engine/rng.js?v=my7dprjq';
+import { Board } from './ui/board.js?v=my7dprjq';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my7dprjq';
+import { fixCard } from './engine/overrides.js?v=my7dprjq';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my7dprjq';
+import * as Chat from './ui/chat.js?v=my7dprjq';
+import { Logger } from './ui/logger.js?v=my7dprjq';
+import { maybeAskSignIn } from './ui/signin.js?v=my7dprjq';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my7dprjq';
+import { pickStarter } from './ui/starterpick.js?v=my7dprjq';
+import { PackScreen } from './ui/packopen.js?v=my7dprjq';
+import { openShop } from './ui/shop.js?v=my7dprjq';
+import { wait, anim } from './ui/fx.js?v=my7dprjq';
+import * as Decks from './decks.js?v=my7dprjq';
+import * as Net from './net.js?v=my7dprjq';
+import * as Store from './store.js?v=my7dprjq';
+import * as Account from './account.js?v=my7dprjq';
+import { CollectionScreen } from './ui/collection.js?v=my7dprjq';
+import { initMusic } from './ui/music.js?v=my7dprjq';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my7dprjq';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my7dprjq';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -133,7 +134,8 @@ async function boot() {
     levels: LEVELS, randomName: () => randomPonyName(),
     onProfile: () => { $('onName').value = Store.read('name', ''); const lv = Store.read('level', 'normal'); if ($('level')) $('level').value = lv; },
     onMat: () => { renderMatBtn($('dMat')); renderMatBtn($('oMat')); if (game && board) board.setMats(matSpec(), rivalMat()); syncCosm && syncCosm(); } });
-  Account.onChange((u, status) => { updateAcctLine(status); if (status === 'synced' && $('home').classList.contains('duel')) showMenu(); if (!$('home').hidden) showHome(); });
+  Account.onChange((u, status) => { if (status === 'synced' && u && !u.isAnonymous) Stats.track('signedIn'); updateAcctLine(status); if (status === 'synced' && $('home').classList.contains('duel')) showMenu(); if (!$('home').hidden) showHome(); });
+  Stats.visit(); if (Journey.isOn()) Stats.track('journey');
   Account.init();
   logger = new Logger({ db, pools, setNames: Object.fromEntries([...SETS.map(p => [p.set, p.name]), ['PR', 'Promo cards']]), toast, details: (d, src, acts, note) => showCardDetails(d, src, acts, note) });
   initDeckBuilder({ db, starters: decks, toast, details: (c, acts, note, nav) => showCardDetails(c, cardSrc(c), acts, note, { nav }), onPlay: d => { $('builder').hidden = true; fillMenu(d.id); startGame(); }, onClose: () => { $('builder').hidden = true; showHome(); } });
@@ -190,7 +192,7 @@ function renderDaily() {
   const tick = () => { const ms = Challenge.msToTomorrow(), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60; $('dailyTime').textContent = `New challenge in ${h}h ${m}m`; if (ms < 1000) renderDaily(); };
   clearInterval(dailyTimer); tick(); dailyTimer = setInterval(tick, 30000);
   $('dailyGo').onclick = () => {
-    leaveHome();
+    Stats.track('daily'); leaveHome();
     if (done || !ch.deckBased) { showMenu(); if (!done && ch.kind === 'expert') { $('level').value = 'expert'; renderDuel(); } return; }
     const d = Challenge.starterDeck(ch, Decks.blankDeck()); d.name = `Daily: ${ch.title}`;
     openBuilder(d); toast(`Build a 50-card deck that fits: ${Challenge.describe(ch, db)}`);
@@ -342,11 +344,11 @@ document.addEventListener('keydown', e => {
 $('pCpu').onclick = () => showMenu();
 $('pFind').onclick = () => showLobby('find');
 $('pFriend').onclick = () => showLobby('friend');
-$('hDecks').onclick = () => showDeckList();
-$('hPacks').onclick = () => { leaveHome(); packs.showPicker(); };
-$('hShop').onclick = () => { leaveHome(); openShop({ db, pools: shopPools, toast, img: c => (CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL()), face: c => faceCanvas(c).toDataURL(),
+$('hDecks').onclick = () => { Stats.track('decks'); showDeckList(); };
+$('hPacks').onclick = () => { Stats.track('packs'); leaveHome(); packs.showPicker(); };
+$('hShop').onclick = () => { Stats.track('shop'); leaveHome(); openShop({ db, pools: shopPools, toast, img: c => (CONFIG.useCardImages && c.img ? c.img : faceCanvas(c).toDataURL()), face: c => faceCanvas(c).toDataURL(),
   details: d => showCardDetails(d), onChange: renderJourney, onClose: () => showHome() }); };
-$('hCollection').onclick = () => { leaveHome(); collection.open('real'); };
+$('hCollection').onclick = () => { Stats.track('collection'); leaveHome(); collection.open('real'); };
 $('hLog').onclick = () => { leaveHome(); openLogger(() => showHome()); };
 function openLogger(back) { for (const id of ['collection', 'packs', 'builder']) $(id).hidden = true; logger.onClose = back; logger.open(); }
 $('hSettings').onclick = () => { leaveHome(); collection.open('account'); };
@@ -531,6 +533,7 @@ function startGame() {
 }
 
 function begin({ decks: dk, names, rules, seed, first, replay = null }) {
+  if (!replay) Stats.track(net ? 'duelOnline' : 'duelAI');
   overShown = false;
   $('builder').hidden = true; $('online').hidden = true; leaveHome();
   game = new Game({ db, decks: dk, names, rules, seed, first });

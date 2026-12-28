@@ -1,8 +1,8 @@
 // Optional account so a collection follows the player between devices.
 // Guest play needs nothing: everything stays in this browser. Signing in (Google, email, or a guest
 // account) copies the save to Firebase, where database rules let each player reach only their own data.
-import { CONFIG } from './config.js?v=my6ryu79';
-import * as Store from './store.js?v=my6ryu79';
+import { CONFIG } from './config.js?v=my7dprjq';
+import * as Store from './store.js?v=my7dprjq';
 
 const listeners = [];
 let fb = null, user = null, saving = null, lastPushed = '', readyRes;
@@ -102,6 +102,7 @@ export async function sendBugReport(r) {
   });
 }
 
+const STAT_FIELDS = ['visitors', 'newVisitors', 'signedIn', 'journey', 'packs', 'shop', 'decks', 'collection', 'duelAI', 'duelOnline', 'daily'];   // same as stats.js FIELDS
 export const RULES = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -123,6 +124,20 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() <= 24
         && request.resource.data.rules is string && request.resource.data.rules.size() <= 8
         && request.resource.data.dataHash is string && request.resource.data.dataHash.size() <= 80;
+    }
+    // Anonymous play counts (js/stats.js): one document per day (YYYY-MM-DD) or month (YYYY-MM), holding counters only.
+    // Anyone may add exactly 1 to one known counter per write; nobody can read them from the game, only you in the console.
+    match /stats/{period} {
+      allow read: if request.auth != null && request.auth.token.email == 'thiago.castenetto@gmail.com' && request.auth.token.email_verified == true;
+      allow delete: if false;
+      allow create: if period.matches('^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$')
+        && request.resource.data.keys().size() == 1 && request.resource.data.keys().hasOnly(${JSON.stringify(STAT_FIELDS)})
+        && request.resource.data[request.resource.data.keys()[0]] == 1;
+      // one counter changed, and every counter either stayed the same or went up by exactly 1
+      function step(f) { return request.resource.data.get(f, 0) == resource.data.get(f, 0) || request.resource.data.get(f, 0) == resource.data.get(f, 0) + 1; }
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
+        && request.resource.data.keys().hasOnly(${JSON.stringify(STAT_FIELDS)})
+        && ${STAT_FIELDS.map(f => `step('${f}')`).join(' && ')};
     }
     // Bug reports: anyone can send one; only you read them, in the Firebase console
     match /bugReports/{id} {
