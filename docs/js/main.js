@@ -1,38 +1,39 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my8crogn';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my8crogn';
-import { menuBackdrop } from './ui/glass.js?v=my8crogn';
-import * as Journey from './journey.js?v=my8crogn';
-import * as Challenge from './challenge.js?v=my8crogn';
-import { Sparkles } from './ui/sparkles.js?v=my8crogn';
-import { HomeScene } from './ui/scene.js?v=my8crogn';
-import * as Stats from './stats.js?v=my8crogn';
-import { Matchmaker } from './matchmaking.js?v=my8crogn';
-import { Game } from './engine/engine.js?v=my8crogn';
-import { RULESETS } from './engine/rules.js?v=my8crogn';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my8crogn';
-import { chooseActionSearch } from './engine/search.js?v=my8crogn';
-import { randomSeed } from './engine/rng.js?v=my8crogn';
-import { Board } from './ui/board.js?v=my8crogn';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my8crogn';
-import { fixCard } from './engine/overrides.js?v=my8crogn';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my8crogn';
-import * as Chat from './ui/chat.js?v=my8crogn';
-import { Logger } from './ui/logger.js?v=my8crogn';
-import { maybeAskSignIn } from './ui/signin.js?v=my8crogn';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my8crogn';
-import { pickStarter } from './ui/starterpick.js?v=my8crogn';
-import { PackScreen } from './ui/packopen.js?v=my8crogn';
-import { openShop } from './ui/shop.js?v=my8crogn';
-import { wait, anim } from './ui/fx.js?v=my8crogn';
-import * as Decks from './decks.js?v=my8crogn';
-import * as Net from './net.js?v=my8crogn';
-import * as Store from './store.js?v=my8crogn';
-import * as Account from './account.js?v=my8crogn';
-import { CollectionScreen } from './ui/collection.js?v=my8crogn';
-import { initMusic } from './ui/music.js?v=my8crogn';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my8crogn';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my8crogn';
+import { CONFIG } from './config.js?v=my8f2o48';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my8f2o48';
+import { menuBackdrop } from './ui/glass.js?v=my8f2o48';
+import * as Journey from './journey.js?v=my8f2o48';
+import * as Challenge from './challenge.js?v=my8f2o48';
+import { Sparkles } from './ui/sparkles.js?v=my8f2o48';
+import { HomeScene } from './ui/scene.js?v=my8f2o48';
+import * as Stats from './stats.js?v=my8f2o48';
+import { Matchmaker } from './matchmaking.js?v=my8f2o48';
+import { Game } from './engine/engine.js?v=my8f2o48';
+import { RULESETS } from './engine/rules.js?v=my8f2o48';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my8f2o48';
+import { chooseActionSearch } from './engine/search.js?v=my8f2o48';
+import { randomSeed } from './engine/rng.js?v=my8f2o48';
+import { Board } from './ui/board.js?v=my8f2o48';
+import { createLog, renderSide, renderFull } from './ui/gamelog.js?v=my8f2o48';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my8f2o48';
+import { fixCard } from './engine/overrides.js?v=my8f2o48';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my8f2o48';
+import * as Chat from './ui/chat.js?v=my8f2o48';
+import { Logger } from './ui/logger.js?v=my8f2o48';
+import { maybeAskSignIn } from './ui/signin.js?v=my8f2o48';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my8f2o48';
+import { pickStarter } from './ui/starterpick.js?v=my8f2o48';
+import { PackScreen } from './ui/packopen.js?v=my8f2o48';
+import { openShop } from './ui/shop.js?v=my8f2o48';
+import { wait, anim } from './ui/fx.js?v=my8f2o48';
+import * as Decks from './decks.js?v=my8f2o48';
+import * as Net from './net.js?v=my8f2o48';
+import * as Store from './store.js?v=my8f2o48';
+import * as Account from './account.js?v=my8f2o48';
+import { CollectionScreen } from './ui/collection.js?v=my8f2o48';
+import { initMusic } from './ui/music.js?v=my8f2o48';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my8f2o48';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my8f2o48';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -537,12 +538,13 @@ function begin({ decks: dk, names, rules, seed, first, replay = null }) {
   overShown = false;
   $('builder').hidden = true; $('online').hidden = true; leaveHome();
   game = new Game({ db, decks: dk, names, rules, seed, first });
+  glog = createLog({ me: ME, esc, imgOf: iid => cardImg(iid), backImg: backUrl });
   game.on(e => {
-    if (e.type === 'log') addLog(e.text, e);
+    glog.onEvent(game, e); logDirty();
     if (e.type === 'unscripted') toast(`${game.name(e.iid)}: this effect isn't scripted yet and was skipped.`);
     if (e.type === 'gameover') window.__lastResult = e;
   });
-  $('log').innerHTML = ''; logLines = []; $('menu').hidden = true; document.body.dataset.screen = 'game';
+  $('log').innerHTML = ''; $('menu').hidden = true; document.body.dataset.screen = 'game';
   $('rulesTag').textContent = RULESETS[rules].name + (names[1] === 'Computer' ? ` · ${(LEVELS.find(l => l.id === level) || {}).name || ''} computer` : '');
   aiMat = { id: randomMatId(matPref()) }; const mine = matSpec(), theirs = rivalMat();
   board.setMats(mine, theirs); board.attach(game, ME);
@@ -1191,7 +1193,7 @@ function drawMenuBg() {
 }
 function plate(P, mine) {
   const gems = [0, 1, 2, 3].map(k => `<i class="${P.stage >= k ? 'on' : ''}"></i>`).join('');
-  return `<b>${esc(P.name)}</b><span class="gems" title="Story stage">${gems}</span><span><span class="lab">Hand </span>${P.hand.length}</span><span><span class="lab">Deck </span>${P.main.length}</span>`;
+  return `<b>${esc(P.name)}</b><span class="gems" title="Story stage">${gems}</span><span><span class="lab">Hand </span>${P.hand.length}</span><span><span class="lab">Deck </span>${P.main.length}</span><span title="Face-down Plans left. Each one blocks a story stage until it is cleared."><span class="lab">Plans </span>${P.plans.filter(Boolean).length}</span>`;
 }
 function refreshTop() {
   if (!game) return;
@@ -1205,21 +1207,18 @@ function refreshTop() {
   $('score').textContent = `Story ${me.stage + 1}–${op.stage + 1}`;
   if (net) $('rulesTag').textContent = `Online vs ${op.name}`;
 }
-// The side log stays as text; every line also keeps its cards (as seen at that moment) for the full log window
-let logLines = [];
-function addLog(t, e = {}) {
-  const li = document.createElement('li'); li.textContent = t; $('log').prepend(li);
-  const cards = (e.iids || []).filter(x => game && game.s.cards[x]).map(x => ({ iid: x, id: game.C(x).id, name: game.name(x), img: cardImg(x) }));
-  logLines.push({ text: t, turn: e.turn ?? (game ? game.s.turn : 0), cards });
-  if (logLines.length > 600) logLines.shift();
-  if (!$('logfull').hidden) renderLogFull();
+// The log (ui/gamelog.js) is built from the game's own events as they happen, from your side of the table.
+let glog = null, logT = 0, backData = null;
+const backUrl = () => backData || (backData = backCanvas().toDataURL());
+function addLog(t) { if (glog) glog.entries.push({ turn: game ? game.s.turn : 0, who: null, kind: 'note', text: esc(t), cards: [], sub: [] }); logDirty(); }
+function logDirty() {
+  if (logT) return;
+  logT = requestAnimationFrame(() => { logT = 0; if (!glog) return; renderSide($('log'), glog.entries, esc); if (!$('logfull').hidden) renderLogFull(); });
 }
-// A full-size log: turns as headings, newest first, each line with the cards it names. Click a card for its details.
 function renderLogFull() {
-  const el = $('logfull'), body = el.querySelector('.lfbody'); if (!body) return;
-  const byTurn = new Map(); for (const l of logLines) { if (!byTurn.has(l.turn)) byTurn.set(l.turn, []); byTurn.get(l.turn).push(l); }
-  body.innerHTML = [...byTurn].reverse().map(([t, ls]) => `<section><h3>${t ? `Turn ${t}` : 'Setup'}</h3>${ls.slice().reverse().map(l => `<div class="lfl${/ meets /.test(l.text) ? ' clash' : / retires/.test(l.text) ? ' out' : / promotes /.test(l.text) ? ' up' : ''}"><p>${esc(l.text)}</p>${l.cards.length ? `<div class="lfc">${l.cards.map(c => `<button data-cid="${esc(c.id)}" data-iid="${esc(c.iid)}" title="${esc(c.name)}"><img alt="${esc(c.name)}" src="${esc(c.img)}"></button>`).join('')}</div>` : ''}</div>`).join('')}</section>`).join('');
-  for (const im of body.querySelectorAll('img')) im.onerror = () => { im.onerror = null; const b = im.closest('[data-cid]'); im.src = faceCanvas(db.get(b.dataset.cid)).toDataURL(); };
+  const body = $('logfull').querySelector('.lfbody'); if (!body || !glog) return;
+  const keep = body.scrollTop; renderFull(body, glog.entries, esc, ME); body.scrollTop = keep;
+  for (const im of body.querySelectorAll('img')) im.onerror = () => { im.onerror = null; const b = im.closest('[data-cid]'); const d = b && db.get(b.dataset.cid); if (d) im.src = faceCanvas(d).toDataURL(); };
 }
 function openLogFull() {
   const el = $('logfull');
@@ -1228,7 +1227,7 @@ function openLogFull() {
   el.onclick = ev => {
     const b = ev.target.closest('button');
     if (ev.target === el || (b && b.dataset.lf === 'close')) { el.hidden = true; return; }
-    if (b && b.dataset.cid) { if (game && game.s.cards[b.dataset.iid]) showInfo(b.dataset.iid); else showCardDetails(db.get(b.dataset.cid), b.querySelector('img').src); }
+    if (b && b.dataset.cid && !b.dataset.hidden) showCardDetails(db.get(b.dataset.cid), b.querySelector('img').src);
   };
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('logfull').hidden && $('info').hidden) $('logfull').hidden = true; });

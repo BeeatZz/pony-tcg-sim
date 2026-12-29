@@ -1,12 +1,12 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my8crogn';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my8crogn';
-import { CONFIG } from '../config.js?v=my8crogn';
-import { loadMat } from './mats.js?v=my8crogn';
-import { EffectFX } from './effectfx.js?v=my8crogn';
-import { sfx } from './sfx.js?v=my8crogn';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my8f2o48';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my8f2o48';
+import { CONFIG } from '../config.js?v=my8f2o48';
+import { loadMat } from './mats.js?v=my8f2o48';
+import { EffectFX } from './effectfx.js?v=my8f2o48';
+import { sfx } from './sfx.js?v=my8f2o48';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -65,6 +65,8 @@ export class Board {
 
   attach(game, me) {
     this.spotlit = null; this.iidArt = new Map();
+    this.revealSeq = new Map();
+    game.on(e => { if (e.type === 'revealTop' && !e.peek) e.iids.forEach((x, i) => this.revealSeq.set(x, i)); });
     this.g = game; this.me = me; this.tray = null; if (this.trayC) this.trayC.visible = false;
     for (const s of this.sprites.values()) s.destroy({ children: true });
     this.sprites.clear(); this.highlight.clear(); this.selected.clear();
@@ -465,7 +467,7 @@ export class Board {
       if (!this.portrait) { t.y = L.sceneY[sd]; }
     } else if (zone === 'plan') {
       const kk = P.plans.indexOf(iid), p = this.storyPos(sd, kk);
-      t.x = p.x; t.y = p.y + (sd === 'me' ? 1 : -1) * ch * L.small * 0.16; t.s = k * L.small * 0.92; t.up = false; t.z = 20 + kk; t.r = Math.PI / 2;   // tucked under the story card, peeking out toward the edge
+      t.x = p.x; t.y = p.y + (sd === 'me' ? 1 : -1) * ch * L.small * 0.36; t.s = k * L.small * 0.92; t.up = false; t.z = 30 + kk; t.r = Math.PI / 2;   // lying over the outer edge of its story stage, labelled (see place)
     } else if (iid === P.mc && L.leader) {
       t.x = L.leader.x; t.y = L.slotY[sd]; t.s = k * L.leader.s; t.z = 45; t.r = P.mcTapped ? Math.PI / 2 : 0;
       this.markStage(sd, P.stage, iid);
@@ -485,7 +487,9 @@ export class Board {
       if (this.choosing && zone === 'resolving') { const d = this.dockPos(); t.x = d.x; t.y = d.y; t.s = d.s; t.z = 900; }   // out of the way while you pick targets
       else {
         // several cards revealed at once (e.g. Twilight Sparkle's Present) sit side by side instead of on top of each other
-        const row = Object.values(g.s.cards).filter(x => x.zone === zone).map(x => x.iid), n = row.length, i = Math.max(0, row.indexOf(iid));
+        // in the order they were revealed, top card on the left: the same order the choice window lists them in
+        const seq = this.revealSeq || new Map();
+        const row = Object.values(g.s.cards).filter(x => x.zone === zone).map(x => x.iid).sort((a, b) => (seq.get(a) ?? 99) - (seq.get(b) ?? 99)), n = row.length, i = Math.max(0, row.indexOf(iid));
         const bs = this.bigScale() * (n > 1 ? Math.min(1, 0.92 * this.W / (n * CW * this.bigScale() * 1.08)) : 1), step = CW * bs * 1.08;
         t.x = this.W / 2 + (i - (n - 1) / 2) * step; t.y = this.UH * 0.46; t.s = bs; t.z = 900 + i;
       }
@@ -538,6 +542,13 @@ export class Board {
       else this.setTag(s, canBoost ? 'Ready · Boost' : 'Ready', 0x2aa37b);
     } else this.setTag(s, '');
     s.tag.rotation = zone === 'scenes' && c.tapped && this.tray === this.side(c.owner) ? -Math.PI / 2 : 0;   // keep the tag upright on a turned card
+    s.tag.scale.set(1); s.tag.y = CH / 2 - 44;
+    if (zone === 'plan') {
+      // Plans: say which one stands in the way of the next promote (the rival's Plan at that stage blocks it)
+      const owner = c.owner, k2 = this.g.P(owner).plans.indexOf(iid), blocks = k2 === this.g.P(1 - owner).stage + 1;
+      this.setTag(s, blocks ? (owner === this.me ? 'Blocks rival' : 'Blocks you') : 'Plan', blocks ? (owner === this.me ? 0x3f8fd6 : 0xe0457b) : 0x6b5a8e);
+      s.tag.y = 0; s.tag.scale.set(2.3); s.tag.rotation = -t.r;   // big enough to read on the small card, upright for you
+    }
     // cost bubble on cards in your hand, and Inspiration on characters in your hand
     const inHand = zone === 'hand' && c.owner === this.me, d0 = this.g.D(iid);
     s.cost.visible = inHand && d0.cost != null; if (s.cost.visible) s.costT.text = String(this.g.cost ? this.g.cost(iid) : d0.cost);
@@ -787,7 +798,10 @@ export class Board {
             sfx.event(pw); await this.place(e.iid, 320);
             if (pw > 0.45) this.rays(this.W / 2, this.UH * 0.46, 1000, 0.6 + pw * 0.5);
             this.ring(this.W / 2, this.UH * 0.46, 0xffe08a, 1.6 + pw * 1.6, pw > 0.3 ? 3 : 1);
-            burst(this.fx, this.T.spark, this.W / 2, this.UH * 0.46, Math.round(6 + pw * 22), { colors: RAINBOW, v: 3 + pw * 2, g: 0, unit: this.cw / 110 }); await wait(500); break;
+            burst(this.fx, this.T.spark, this.W / 2, this.UH * 0.46, Math.round(6 + pw * 22), { colors: RAINBOW, v: 3 + pw * 2, g: 0, unit: this.cw / 110 });
+            // the rival's Event resolves at once: keep it up long enough to read
+            if (e.player !== this.me) { const cap = this.caption(`${g.P(e.player).name} plays ${g.name(e.iid)}`); await wait(1400); this.uncaption(cap); } else await wait(500);
+            break;
           }
           const sp = this.sprites.get(e.iid); if (!sp) break;
           await this.place(e.iid, 280);
@@ -858,7 +872,18 @@ export class Board {
           }
           break;
         }
-        case 'revealTop': if (e.peek) await this.peekFx(e); await this.syncAll(260); await wait(500); break;
+        case 'revealTop': {
+          const rival = e.player !== this.me, n = e.iids.length;
+          const who = rival ? `${this.g.P(e.player).name} reveals` : 'You reveal';
+          const src = e.src && this.g.s.cards[e.src] ? ` · ${this.g.name(e.src)}` : '';
+          if (e.peek) { await this.showcaseFx(e.iids, who + src, rival ? 2000 + 450 * (n - 1) : 1100); break; }
+          // revealed to choose from: they line up in the middle; give the other player time to read them
+          await this.syncAll(260);
+          const cap = this.caption(`${who} ${n > 1 ? `the top ${n} cards` : 'the top card'}${src}`);
+          await wait(rival ? 1500 + 350 * (n - 1) : 450);
+          this.uncaption(cap);
+          break;
+        }
         case 'trigger': if (e.trigger === 'preplan') { await this.preplanFx(e.iid); break; }
           if (e.trigger === 'triumph' || e.trigger === 'enlightenment') { sfx.triumph(); if (s) { this.rays(s.x, s.y, 900, 0.7); this.floatText(s.x, s.y - this.ch * 0.35, e.trigger === 'triumph' ? 'Triumph!' : 'Enlightenment!', 0xfff3d6, 0.9); } }
           await wait(60); break;
@@ -872,6 +897,39 @@ export class Board {
     // the last callout fades a little after things settle, unless a choice for it is open
     const bub = this.bubble; if (bub) setTimeout(() => { if (this.bubble === bub && !this.choosing) this.clearBubble(); }, 1500);
     this.animating = false; anim.speed = 1;
+  }
+
+  // A caption pill above the middle of the table ("Rival reveals the top 3 cards · Card name")
+  caption(str) {
+    const c = new PIXI.Container(), t = this.text(str, Math.max(15, this.cw * 0.13), 0xffffff, '800', 0x2a1250);
+    t.anchor.set(0.5);
+    const w = t.width + this.cw * 0.4, h = t.height + this.cw * 0.14;
+    const bg = new PIXI.Graphics().roundRect(-w / 2, -h / 2, w, h, h / 2).fill({ color: 0x2a1250, alpha: 0.88 }).stroke({ width: 2, color: 0xffd84d, alpha: 0.9 });
+    c.addChild(bg, t); c.x = this.W / 2; c.y = Math.max(h, this.UH * 0.46 - CH * this.bigScale() / 2 - h * 0.9); c.zIndex = 990; c.alpha = 0;
+    this.root.addChild(c); tween(c, { alpha: 1 }, 180);
+    return c;
+  }
+  uncaption(c) { if (c && !c.destroyed) tween(c, { alpha: 0 }, 220).then(() => c.destroy({ children: true })); }
+
+  // A card (or a few) shown big and face-up in the middle of the table, then put back where it belongs.
+  // Used when an effect reveals cards that stay where they are (the top of a deck, cards in a hand).
+  async showcaseFx(iids, str, hold) {
+    const list = iids.filter(x => this.g.s.cards[x]); if (!list.length) return;
+    sfx.reveal?.();
+    const n = list.length, bs = this.bigScale() * (n > 1 ? Math.min(1, 0.92 * this.W / (n * CW * this.bigScale() * 1.08)) : 1), step = CW * bs * 1.08;
+    const dim = new PIXI.Graphics().rect(0, 0, this.W, this.H).fill({ color: 0x1e1230, alpha: 0.4 }); dim.zIndex = 940; dim.alpha = 0; this.root.addChild(dim); tween(dim, { alpha: 1 }, 220);
+    const cap = this.caption(str);
+    await Promise.all(list.map((iid, i) => {
+      let sp = this.sprites.get(iid);
+      if (!sp) { sp = this.sprite(iid); const t = this.target(iid); sp.x = t.x; sp.y = t.y; sp.scale.set(t.s || 0.3); this.setFace(sp, false); }   // a hidden card: starts from its deck or hand
+      killTweens(sp); sp.visible = true; sp.zIndex = 950 + i; sp.rotation = 0;
+      const x = this.W / 2 + (i - (n - 1) / 2) * step, y = this.UH * 0.46;
+      return Promise.all([tween(sp, { x, y, rotation: 0 }, 320, 'outCubic'), tween(sp.scale, { x: bs, y: bs }, 320, 'outBack')]).then(() => this.flip(sp, true, 240));
+    }));
+    await wait(hold);
+    this.uncaption(cap);
+    tween(dim, { alpha: 0 }, 240).then(() => dim.destroy());
+    await Promise.all(list.map(iid => this.place(iid, 320)));
   }
 
   laneFlash(lane) {

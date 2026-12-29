@@ -17,9 +17,9 @@
 // Contact gets its own staging: the lane is spotlit, the two cards meet in the middle with their
 // Inspiration in big plates, boosts pour in and tick the plates up, then the winner is crowned and the
 // loser shatters (a tie cracks both).
-import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=my8crogn';
-import { sfx } from './sfx.js?v=my8crogn';
-import { W as CW, H as CH } from './cardart.js?v=my8crogn';
+import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=my8f2o48';
+import { sfx } from './sfx.js?v=my8f2o48';
+import { W as CW, H as CH } from './cardart.js?v=my8f2o48';
 
 const RAINBOW = [0xff6b9d, 0xffa94d, 0xffe066, 0x69db7c, 0x4dabf7, 0xb197fc];
 export const KIND = {
@@ -185,6 +185,8 @@ export const EffectFX = {
     const p = this.posOf(e.iid);
     if (p && !anim.reduced) { burst(this.fx, this.T.spark, p.x, p.y, 10, { colors: [C.hand, 0xffffff], v: 2.5, g: -0.04, unit: this.cw / 120, life: 700 }); this.label('To hand', p.x, p.y - this.ch * 0.45, 0x2a9d62); }
     sfx.draw();
+    // a public card the rival takes (from a reveal, a retirement area, the table): let it be seen before it goes
+    if (p && this.g.C(e.iid).owner !== this.me && ['revealed', 'retired', 'adventure', 'plan', 'resolving'].includes(e.from)) await wait(e.from === 'revealed' ? 900 : 700);
     const s = this.sprites.get(e.iid); let k = 0;
     await this.place(e.iid, 420);
     if (s && !s.destroyed && !anim.reduced) burst(this.fx, this.T.dot, s.x, s.y, 8, { colors: [C.hand], v: 2, g: -0.03, unit: this.cw / 110, life: 500, add: true });

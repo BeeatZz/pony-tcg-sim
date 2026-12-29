@@ -467,14 +467,40 @@ body:has(#home:not([hidden])) #bugBtn{padding:8px}
 #logfull .lfhead button{border:0;border-radius:999px;padding:8px 18px;font:900 14px Nunito,sans-serif;background:#ff6fae;color:#fff;cursor:pointer}
 #logfull .lfbody{overflow:auto;padding:6px 20px 20px}
 #logfull section h3{position:sticky;top:0;margin:12px 0 6px;padding:6px 0;background:#fffaf2;font:900 15px Nunito,sans-serif;color:#7653bd;z-index:1}
-#logfull .lfl{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;margin:4px 0;background:#f6f1fb}
-#logfull .lfl p{flex:1;margin:0;font:700 14px/1.4 Nunito,sans-serif;color:#3b2a55}
-#logfull .lfl.clash{background:#fff0e0}#logfull .lfl.out{background:#fde8ec}#logfull .lfl.up{background:#fff6d1}
-#logfull .lfc{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-#logfull .lfc button{border:0;padding:0;background:none;cursor:pointer;border-radius:8px;transition:transform .12s}
-#logfull .lfc button:hover{transform:translateY(-3px) scale(1.04)}
-#logfull .lfc img{width:74px;aspect-ratio:63/88;object-fit:cover;border-radius:7px;display:block;box-shadow:0 3px 10px rgba(59,42,85,.22)}
-@media (max-width:600px){#logfull .lfl{flex-direction:column;align-items:stretch}#logfull .lfc{justify-content:flex-start}#logfull .lfc img{width:64px}}
+/* full log: one group per action (whose action: blue = you, pink = rival), results indented under it */
+#logfull .lfg{margin:8px 0;padding:4px 0 4px 10px;border-left:4px solid #d9cdea;border-radius:4px}
+#logfull .lfg:has(> .lfl.mine:first-child){border-left-color:#4fa8e6}
+#logfull .lfg:has(> .lfl.theirs:first-child){border-left-color:#f07aa5}
+#logfull .lfl{display:flex;align-items:flex-start;gap:12px;padding:7px 10px;border-radius:12px;margin:3px 0;background:#f6f1fb}
+#logfull .lfl.sub{margin-left:26px;padding:5px 10px;background:#fbf8fe;gap:10px}
+#logfull .lft{flex:1;min-width:0}
+#logfull .lft p{margin:0;font:700 14.5px/1.4 Nunito,sans-serif;color:#3b2a55}
+#logfull .lfl.sub .lft p{font-size:13.5px;font-weight:600}
+#logfull .lft p b{font-weight:900;color:#2c1a47}
+#logfull .lft small{color:#8a7aa3;font-weight:700}
+#logfull .lft .lk{display:inline-block;padding:1px 8px;margin-right:4px;border-radius:999px;background:#7653bd;color:#fff;font:900 11.5px Nunito,sans-serif;vertical-align:1px}
+#logfull .lft .note{margin-top:5px;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #ece2f6;font:600 13px/1.45 Nunito,sans-serif;color:#5b4a75;white-space:pre-line}
+#logfull .k-contact{background:#fff1e2}#logfull .k-out{background:#fde9ee}#logfull .k-promote{background:#fff4c9}
+#logfull .k-reveal{background:#efe6ff}#logfull .k-hand{background:#e6f7ee}#logfull .k-boost{background:#fff7e0}#logfull .k-over{background:#ffe3f1}
+#logfull .k-draw,#logfull .k-scene{background:#f3f0f7}
+#logfull .lfc{display:flex;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+#logfull .lfc button{position:relative;border:0;padding:0;background:none;cursor:zoom-in;border-radius:8px;transition:transform .12s}
+#logfull .lfc button[data-hidden]{cursor:default}
+#logfull .lfc button:not([data-hidden]):hover{transform:translateY(-3px) scale(1.04)}
+#logfull .lfc img{width:54px;aspect-ratio:63/88;object-fit:cover;border-radius:7px;display:block;box-shadow:0 3px 10px rgba(59,42,85,.22)}
+#logfull .lfl.sub .lfc img{width:38px;border-radius:5px}
+#logfull .k-draw .lfc img,#logfull .k-scene .lfc img{width:38px}
+#logfull .lfc i{position:absolute;right:-5px;bottom:-5px;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#2c1a47;color:#fff;font:900 13px/24px Nunito,sans-serif;font-style:normal;text-align:center;border:2px solid #fff}
+@media (max-width:600px){#logfull .lfbody{padding:6px 10px 16px}#logfull .lfc img{width:44px}#logfull .lfl.sub{margin-left:12px}#logfull .lfl.sub .lfc img{width:38px}#logfull .lft p{font-size:13.5px}}
+/* side log: newest first, a small picture on each line */
+#log li{display:flex;align-items:center;gap:8px}
+#log li img{width:22px;aspect-ratio:63/88;object-fit:cover;border-radius:3px;flex:0 0 auto;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#log li span{flex:1;min-width:0}
+#log li b{font-weight:800}
+#log li small{opacity:.7}
+#log li .lk{font-weight:900;color:#7653bd;margin-right:3px}
+#log li .more{display:inline-block;padding:0 6px;border-radius:999px;background:#7653bd22;color:#7653bd;font-weight:900;opacity:1}
+#log li.lg-turn{font-weight:900;color:#7653bd}
 #logwrap{cursor:pointer}
 #packres .prbox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px 0 0;font:700 13px Nunito,sans-serif;color:#5a4a76}
 #packres .prbox span{padding:3px 10px;border-radius:999px;background:#fff;border:2px solid var(--rc);font-weight:800;color:#3b2a55}
@@ -2006,8 +2032,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my8crogn"></script>
-<script src="assets/loading/ponies.js?v=my8crogn"></script>
+<script src="assets/menu/backgrounds.js?v=my8f2o48"></script>
+<script src="assets/loading/ponies.js?v=my8f2o48"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -2297,7 +2323,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my8crogn"></script>
+<script type="module" src="js/main.js?v=my8f2o48"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {
