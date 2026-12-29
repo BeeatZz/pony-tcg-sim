@@ -11,6 +11,9 @@ export const anim = { speed: 1, tweens: [], parts: [], shakeA: 0, reduced: animP
 export const PACES = [['Slow', 0.5], ['Relaxed', 0.75], ['Normal', 1], ['Fast', 1.4]];
 anim.pace = (() => { try { const v = parseFloat(localStorage.getItem('ponytcg.animPace')); return PACES.some(p => p[1] === v) ? v : 1; } catch (e) { return 1; } })();
 export function setPace(v) { anim.pace = v; try { localStorage.setItem('ponytcg.animPace', String(v)); } catch (e) { /* private mode */ } }
+// Effect pop-ups: the speech bubble with an effect's text when a card's ability goes off (the log has it all too)
+anim.tips = (() => { try { return localStorage.getItem('ponytcg.effectTips') !== 'off'; } catch (e) { return true; } })();
+export function setTips(on) { anim.tips = !!on; try { localStorage.setItem('ponytcg.effectTips', on ? 'on' : 'off'); } catch (e) { /* private mode */ } }
 export function setAnimations(on) { anim.reduced = !on; try { localStorage.setItem('ponytcg.anim', on ? 'on' : 'off'); } catch (e) { /* private mode */ } }
 
 export function tween(o, to, dur = 300, ease = 'outCubic', delay = 0, upd = null) {

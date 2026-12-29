@@ -1,39 +1,39 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my8tlhui';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my8tlhui';
-import { menuBackdrop } from './ui/glass.js?v=my8tlhui';
-import * as Journey from './journey.js?v=my8tlhui';
-import * as Challenge from './challenge.js?v=my8tlhui';
-import { Sparkles } from './ui/sparkles.js?v=my8tlhui';
-import { HomeScene } from './ui/scene.js?v=my8tlhui';
-import * as Stats from './stats.js?v=my8tlhui';
-import { Matchmaker } from './matchmaking.js?v=my8tlhui';
-import { Game } from './engine/engine.js?v=my8tlhui';
-import { RULESETS } from './engine/rules.js?v=my8tlhui';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my8tlhui';
-import { chooseActionSearch } from './engine/search.js?v=my8tlhui';
-import { randomSeed } from './engine/rng.js?v=my8tlhui';
-import { Board } from './ui/board.js?v=my8tlhui';
-import { createLog, renderSide, renderFull } from './ui/gamelog.js?v=my8tlhui';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my8tlhui';
-import { fixCard } from './engine/overrides.js?v=my8tlhui';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my8tlhui';
-import * as Chat from './ui/chat.js?v=my8tlhui';
-import { Logger } from './ui/logger.js?v=my8tlhui';
-import { maybeAskSignIn } from './ui/signin.js?v=my8tlhui';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my8tlhui';
-import { pickStarter } from './ui/starterpick.js?v=my8tlhui';
-import { PackScreen } from './ui/packopen.js?v=my8tlhui';
-import { openShop } from './ui/shop.js?v=my8tlhui';
-import { wait, anim } from './ui/fx.js?v=my8tlhui';
-import * as Decks from './decks.js?v=my8tlhui';
-import * as Net from './net.js?v=my8tlhui';
-import * as Store from './store.js?v=my8tlhui';
-import * as Account from './account.js?v=my8tlhui';
-import { CollectionScreen } from './ui/collection.js?v=my8tlhui';
-import { initMusic } from './ui/music.js?v=my8tlhui';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my8tlhui';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my8tlhui';
+import { CONFIG } from './config.js?v=my8ypk6s';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my8ypk6s';
+import { menuBackdrop } from './ui/glass.js?v=my8ypk6s';
+import * as Journey from './journey.js?v=my8ypk6s';
+import * as Challenge from './challenge.js?v=my8ypk6s';
+import { Sparkles } from './ui/sparkles.js?v=my8ypk6s';
+import { HomeScene } from './ui/scene.js?v=my8ypk6s';
+import * as Stats from './stats.js?v=my8ypk6s';
+import { Matchmaker } from './matchmaking.js?v=my8ypk6s';
+import { Game } from './engine/engine.js?v=my8ypk6s';
+import { RULESETS } from './engine/rules.js?v=my8ypk6s';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my8ypk6s';
+import { chooseActionSearch } from './engine/search.js?v=my8ypk6s';
+import { randomSeed } from './engine/rng.js?v=my8ypk6s';
+import { Board } from './ui/board.js?v=my8ypk6s';
+import { createLog, renderSide, renderFull } from './ui/gamelog.js?v=my8ypk6s';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my8ypk6s';
+import { fixCard } from './engine/overrides.js?v=my8ypk6s';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my8ypk6s';
+import * as Chat from './ui/chat.js?v=my8ypk6s';
+import { Logger } from './ui/logger.js?v=my8ypk6s';
+import { maybeAskSignIn } from './ui/signin.js?v=my8ypk6s';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my8ypk6s';
+import { pickStarter } from './ui/starterpick.js?v=my8ypk6s';
+import { PackScreen } from './ui/packopen.js?v=my8ypk6s';
+import { openShop } from './ui/shop.js?v=my8ypk6s';
+import { wait, anim, setTips } from './ui/fx.js?v=my8ypk6s';
+import * as Decks from './decks.js?v=my8ypk6s';
+import * as Net from './net.js?v=my8ypk6s';
+import * as Store from './store.js?v=my8ypk6s';
+import * as Account from './account.js?v=my8ypk6s';
+import { CollectionScreen } from './ui/collection.js?v=my8ypk6s';
+import { initMusic } from './ui/music.js?v=my8ypk6s';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my8ypk6s';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my8ypk6s';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1289,7 +1289,7 @@ const mPhase = () => {
 };
 new MutationObserver(mPhase).observe($('top'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
 function openGameMenu() {
-  const items = [['chatBtn', 'Chat with your rival'], ['logBtn', 'Show the game log'], ['oppMatBtn', null], ['speedBtn', null], ['soundBtn', null], ['concedeBtn', 'Concede'], ['menuBtn', 'Leave the game']]
+  const items = [['chatBtn', 'Chat with your rival'], ['logBtn', 'Show the game log'], ['oppMatBtn', null], ['speedBtn', null], ['tipsBtn', null], ['soundBtn', null], ['concedeBtn', 'Concede'], ['menuBtn', 'Leave the game']]
     .filter(([id]) => !$(id).hidden && (id !== 'chatBtn' || document.body.classList.contains('chat-on'))).map(([id, label]) => `<button class="${id === 'menuBtn' ? 'warn' : ''}" data-proxy="${id}">${esc(label || $(id).textContent)}</button>`).join('');
   $('gmenu').innerHTML = `<div class="gmsheet" role="dialog" aria-modal="true" aria-labelledby="gmTitle"><h2 id="gmTitle">Game menu</h2><p class="gmsub">${esc($('rulesTag').textContent)}</p>${game ? `<button data-stv="1">Story &amp; Plans</button><button data-bug="1">Report a bug</button><button data-scv="${ME}">Your scenes</button><button data-scv="${AI}">Rival's scenes</button><button data-pilev="${ME}">Your retirement area (${game.P(ME).retired.length})</button><button data-pilev="${AI}">Rival's retirement area (${game.P(AI).retired.length})</button>` : ''}${items}<button class="go" data-proxy="close">Back to the game</button></div>`;
   $('gmenu').hidden = false; $('gmenu').querySelector('.go').focus();
@@ -1341,6 +1341,8 @@ const blip = el => { if (!el || el === hoverEl) return; hoverEl = el; const sib 
 document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = menuItem(e.target); if (el) blip(el); else hoverEl = null; });
 document.addEventListener('focusin', e => { const el = menuItem(e.target); if (el && el.matches(':focus-visible')) blip(el); });
 $('speedBtn').onclick = e => { anim.reduced = !anim.reduced; e.target.textContent = anim.reduced ? 'Animations off' : 'Animations on'; };
+$('tipsBtn').textContent = anim.tips ? 'Pop-ups on' : 'Pop-ups off';
+$('tipsBtn').onclick = e => { setTips(!anim.tips); e.target.textContent = anim.tips ? 'Pop-ups on' : 'Pop-ups off'; if (!anim.tips) board.clearBubble?.(); };
 $('credit').innerHTML = CONFIG.creditHtml || esc(CONFIG.credit);
 
 /* ---------- online play ---------- */

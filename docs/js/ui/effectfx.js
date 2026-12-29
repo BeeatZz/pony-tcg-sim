@@ -17,9 +17,9 @@
 // Contact gets its own staging: the lane is spotlit, the two cards meet in the middle with their
 // Inspiration in big plates, boosts pour in and tick the plates up, then the winner is crowned and the
 // loser shatters (a tie cracks both).
-import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=my8tlhui';
-import { sfx } from './sfx.js?v=my8tlhui';
-import { W as CW, H as CH } from './cardart.js?v=my8tlhui';
+import { tween, wait, killTweens, burst, shake, anim } from './fx.js?v=my8ypk6s';
+import { sfx } from './sfx.js?v=my8ypk6s';
+import { W as CW, H as CH } from './cardart.js?v=my8ypk6s';
 
 const RAINBOW = [0xff6b9d, 0xffa94d, 0xffe066, 0x69db7c, 0x4dabf7, 0xb197fc];
 export const KIND = {
@@ -73,6 +73,7 @@ export const EffectFX = {
     const s = p.s; s.glow.tint = col; killTweens(s.glow); s.glow.alpha = 0; tween(s.glow, { alpha: 1 }, 160);
     const base = s.scale.x; tween(s.scale, { x: base * 1.08, y: base * 1.08 }, 160, 'outQuad').then(() => tween(s.scale, { x: base, y: base }, 200));
     if (!anim.reduced) { const r = new PIXI.Sprite(this.T.ring); r.anchor.set(0.5); r.tint = col; r.x = p.x; r.y = p.y; r.scale.set(this.cw / 512); this.fx.addChild(r); tween(r.scale, { x: this.cw / 80, y: this.cw / 80 }, 520, 'outCubic'); tween(r, { alpha: 0 }, 520, 'inQuad').then(() => r.destroy()); }
+    if (!anim.tips) { await wait(e.kind === 'boost' ? 200 : 320); return; }   // pop-ups switched off: just the glow
     // speech bubble: keyword tag, card name, the effect's words
     const maxW = Math.min(this.W * (this.portrait ? 0.9 : 0.3), this.cw * 3), pad = this.cw * 0.09;
     const tag = this.text(name, this.cw * 0.12, 0xffffff, '800', 0x000000); tag.style.stroke = { width: 0 };
@@ -108,6 +109,7 @@ export const EffectFX = {
     who.x = pad * 2 + tagW; who.y = pad + (tagH - who.height) / 2;
     body.x = pad; body.y = pad + tagH + pad * 0.6;
     bub.addChild(bg, tagG, tag, who, body); bub.x = bx; bub.y = by; bub.alpha = 0; bub.zIndex = 995;
+    bub.eventMode = 'static'; bub.cursor = 'pointer'; bub.on('pointerdown', ev => { ev.stopPropagation(); this.clearBubble(); });   // tap it away
     this.fx.addChild(bub); this.bubble = bub; this.bubbleSrc = e.src; this.bubbleAt = performance.now();
     tween(bub, { alpha: 1 }, 160); bub.y = by + tipD * 10; bub.x = bx + tipX * 10; tween(bub, { y: by, x: bx }, 220, 'outBack');
     sfx.hover?.();

@@ -2,17 +2,17 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my8tlhui';
-import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my8tlhui';
-import { faceCanvas, bodyText } from './cardart.js?v=my8tlhui';
-import * as Store from '../store.js?v=my8tlhui';
-import * as Journey from '../journey.js?v=my8tlhui';
-import * as Account from '../account.js?v=my8tlhui';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my8tlhui';
-import { anim, setAnimations, PACES, setPace } from './fx.js?v=my8tlhui';
-import { musicCtl } from './music.js?v=my8tlhui';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my8tlhui';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my8tlhui';
+import { CONFIG } from '../config.js?v=my8ypk6s';
+import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my8ypk6s';
+import { faceCanvas, bodyText } from './cardart.js?v=my8ypk6s';
+import * as Store from '../store.js?v=my8ypk6s';
+import * as Journey from '../journey.js?v=my8ypk6s';
+import * as Account from '../account.js?v=my8ypk6s';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my8ypk6s';
+import { anim, setAnimations, PACES, setPace, setTips } from './fx.js?v=my8ypk6s';
+import { musicCtl } from './music.js?v=my8ypk6s';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my8ypk6s';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my8ypk6s';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -274,6 +274,7 @@ export class CollectionScreen {
         <div class="srange"><label for="sSfx">Sound effects</label><input type="range" id="sSfx" min="0" max="100" value="${isMuted() ? 0 : Math.round(getVolume() * 100)}"><output id="sSfxV">${isMuted() ? 0 : Math.round(getVolume() * 100)}%</output></div></section>
       <section class="card2"><h3>Duels</h3>
         ${sw('sAnim', !anim.reduced, 'Animations', 'Card moves, effects and celebrations. Turn off for a calmer, faster game.')}
+        ${sw('sTips', anim.tips, 'Effect pop-ups', 'The bubble with an effect\'s text when a card\'s ability goes off. Click anywhere to close one. Everything is also in the game log.')}
         <div class="space" id="sPaceRow" ${anim.reduced ? 'hidden' : ''}><p class="f" id="sPaceL">Animation speed</p><div class="seg" role="radiogroup" aria-labelledby="sPaceL">${PACES.map(([n, v]) => `<button role="radio" aria-checked="${(anim.pace || 1) === v}" data-a="pace" data-v="${v}">${n}</button>`).join('')}</div><p class="muted small">Slow gives you more time to follow effects and contacts. Tap the board during a duel to rush the current one.</p></div>
         ${sw('sRival', oppCosmetics(), "Show your rival's playmat, sleeves and custom art", 'Turn off to see the standard playmat and normal card art on their side.')}
         <label class="f" for="sLevel">Computer level</label><select id="sLevel">${this.levels.map(l => `<option value="${esc(l.id)}" ${l.id === lv ? 'selected' : ''}>${esc(l.name)}: ${esc(l.blurb)}</option>`).join('')}</select>
@@ -333,6 +334,7 @@ export class CollectionScreen {
     const range = (id, out, fn) => { const r = $(id); r.oninput = () => { $(out).textContent = r.value + '%'; r.style.setProperty('--v', r.value + '%'); fn(r.value / 100); }; r.style.setProperty('--v', r.value + '%'); };
     range('sMusic', 'sMusicV', v => musicCtl.ready && musicCtl.setVol(v));
     range('sSfx', 'sSfxV', v => { setMuted(v === 0); setVolume(v); clearTimeout(this.sfxT); this.sfxT = setTimeout(() => { if (v > 0) sfx.pop(); }, 150); });
+    $('sTips').onchange = e => { setTips(e.target.checked); const b = $('tipsBtn'); if (b) b.textContent = anim.tips ? 'Pop-ups on' : 'Pop-ups off'; };
     $('sAnim').onchange = e => { setAnimations(e.target.checked); $('sPaceRow').hidden = !e.target.checked; const b = $('speedBtn'); if (b) b.textContent = anim.reduced ? 'Animations off' : 'Animations on'; };
     $('sDev').onchange = e => { try { if (e.target.checked) localStorage.setItem('ponytcg.dev', '1'); else localStorage.removeItem('ponytcg.dev'); } catch (err) { /* private mode */ } this.toast('Reload the page to apply this.'); };
     $('sRival').onchange = e => { setOppCosmetics(e.target.checked); this.onMat && this.onMat(); };

@@ -1206,7 +1206,7 @@ body:not([data-screen=game]) .plate{display:none}
 #fps{margin-left:auto}
 body:not([data-screen=game]) #top .ingame{display:none}
 body[data-screen=loading] #top{display:none}
-@media (orientation:portrait){#rulesTag,#speedBtn,#fps{display:none}#top{gap:6px;padding:6px}}
+@media (orientation:portrait){#rulesTag,#speedBtn,#tipsBtn,#fps{display:none}#top{gap:6px;padding:6px}}
 #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:6;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:14px;padding:8px 10px 8px 16px;max-width:min(96vw,760px);box-shadow:0 8px 30px #0008}
 #bar b{font-size:16px}
 #bar .muted{font-size:13px}
@@ -2032,8 +2032,8 @@ body[data-screen=logger] #music{display:none}
   <p class="tip" id="loadtip"></p>
   <div class="err"><b>The game couldn't start</b><span id="loaderr"></span><br><button onclick="location.reload()">Try again</button></div>
 </div>
-<script src="assets/menu/backgrounds.js?v=my8tlhui"></script>
-<script src="assets/loading/ponies.js?v=my8tlhui"></script>
+<script src="assets/menu/backgrounds.js?v=my8ypk6s"></script>
+<script src="assets/loading/ponies.js?v=my8ypk6s"></script>
 <script>
 // pick today's walker as early as possible, before the game's own code arrives
 (function () {
@@ -2217,6 +2217,7 @@ body[data-screen=logger] #music{display:none}
   <button id="chatBtn" class="ingame" aria-label="Chat" aria-controls="chat" aria-expanded="false">Chat</button>
   <button id="logBtn" class="ingame">Log</button>
   <button id="speedBtn" class="ingame">Animations on</button>
+  <button id="tipsBtn" class="ingame" title="Effect pop-ups: the bubble with an effect's text">Pop-ups on</button>
   <button id="soundBtn">Sound</button>
   <button id="bugTop" class="ingame" title="Report a bug">Report bug</button>
 </header>
@@ -2323,7 +2324,7 @@ body[data-screen=logger] #music{display:none}
 <div id="packbar" hidden></div>
 <div id="packres" hidden role="dialog" aria-modal="true" aria-label="Pack results"></div>
 <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
-<script type="module" src="js/main.js?v=my8tlhui"></script>
+<script type="module" src="js/main.js?v=my8ypk6s"></script>
 <script>
 // line each title letter's rainbow slice up with its place in the word, so the colours run across it as one
 (function () {

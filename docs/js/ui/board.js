@@ -1,12 +1,12 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my8tlhui';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my8tlhui';
-import { CONFIG } from '../config.js?v=my8tlhui';
-import { loadMat } from './mats.js?v=my8tlhui';
-import { EffectFX } from './effectfx.js?v=my8tlhui';
-import { sfx } from './sfx.js?v=my8tlhui';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my8ypk6s';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my8ypk6s';
+import { CONFIG } from '../config.js?v=my8ypk6s';
+import { loadMat } from './mats.js?v=my8ypk6s';
+import { EffectFX } from './effectfx.js?v=my8ypk6s';
+import { sfx } from './sfx.js?v=my8ypk6s';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -54,7 +54,9 @@ export class Board {
     this.stage.on('pointertap', e => { if (e.target === this.stage) this.h.onBackground?.(); });
     this.stage.on('globalpointermove', e => { this.dragMove(e); this.trayCheck(e.global); });
     this.stage.on('pointerup', e => this.dragEnd(e)); this.stage.on('pointerupoutside', e => this.dragEnd(e));
-    this.stage.on('pointerdown', () => { if (this.animating) anim.speed = 5; });
+    this.stage.on('pointerdown', () => { this.clearBubble?.(); if (this.animating) anim.speed = 5; });   // a click anywhere closes an effect pop-up
+    // ... and so does a click on anything else on the page (the choice bar, menus)
+    document.addEventListener('pointerdown', ev => { if (this.bubble && ev.target !== app.canvas) this.clearBubble(); }, true);
   }
 
   // Each player's playmat: { id } or { id: 'custom', data } (a picture's data URL)
