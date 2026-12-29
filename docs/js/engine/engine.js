@@ -3,10 +3,10 @@
 // Every input is an action, so replaying the same seed and actions gives the same game:
 // that's what online play will send between the two players.
 
-import { makeRng, shuffle } from './rng.js?v=my8f2o48';
-import { RULESETS, CONSTANTS } from './rules.js?v=my8f2o48';
-import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my8f2o48';
-import { fixCard } from './overrides.js?v=my8f2o48';
+import { makeRng, shuffle } from './rng.js?v=my8t918k';
+import { RULESETS, CONSTANTS } from './rules.js?v=my8t918k';
+import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my8t918k';
+import { fixCard } from './overrides.js?v=my8t918k';
 
 export class GameOver extends Error {
   constructor(winner, reason) { super(reason); this.winner = winner; this.reason = reason; }
@@ -855,7 +855,7 @@ export class Game {
     p.stage++;
     this.emit('promote', { player: i, stage: p.stage });
     this.say(`${p.name} promotes their story to stage ${STAGE[p.stage]}.`);
-    if (p.stage >= 3) throw new GameOver(i, `${p.name} completed their story`);
+    if (p.stage >= 3) throw new GameOver(i, p.name === 'You' ? 'You completed your story' : `${p.name} completed their story`);
     yield* this.run(this.storyProg(p.story[p.stage]), { p: i, src: p.story[p.stage], text: this.D(p.story[p.stage]).story, kind: 'story' });
   }
 
@@ -960,7 +960,20 @@ export class Game {
         for (const o of pick) this.placePlan(o.iid, p);
         break;
       }
-      case 'lookPlans': { const Q = this.P(st.side === 'rival' ? this.rival(p) : p), ps = Q.plans.filter(Boolean); if (ps.length) yield* this.ask(p, 'look', 'Looking at Plans', [{ key: 'ok', label: 'Done' }], { show: ps, src: ctx.src }); break; }
+      case 'lookPlans': {
+        const Q = this.P(st.side === 'rival' ? this.rival(p) : p), ps = Q.plans.filter(Boolean); if (!ps.length) break;
+        if (!st.reorder || ps.length < 2) { yield* this.ask(p, 'look', 'Looking at Plans', [{ key: 'ok', label: 'Done' }], { show: ps, src: ctx.src }); break; }
+        // "return them in any order": switch two at a time until done
+        for (let guard = 0; guard < 8; guard++) {
+          const now = Q.plans.filter(Boolean);
+          const o = yield* this.ask(p, 'choice', 'Your Plans, stage I first. Rearrange them?', [{ key: 'done', label: 'Keep this order' }, { key: 'switch', label: 'Switch two Plans' }], { show: now, src: ctx.src, private: true });
+          if (o.key !== 'switch') break;
+          const ks = Q.plans.map((x, k) => (x ? k : -1)).filter(k => k >= 0);
+          const pick = yield* this.ask(p, 'target', 'Choose 2 Plans to switch', ks.map(k => ({ key: 'plan' + k, iid: Q.plans[k], k, label: `Stage ${STAGE[k]}: ${this.name(Q.plans[k])}` })), { multi: true, min: 2, max: 2, src: ctx.src, private: true });
+          if (pick.length === 2) { const [a1, b1] = pick.map(x => x.k); [Q.plans[a1], Q.plans[b1]] = [Q.plans[b1], Q.plans[a1]]; this.emit('planSwap', { player: p }); }
+        }
+        break;
+      }
       case 'randomDiscard': { const Q = this.P(this.rival(p)); for (let k = 0; k < st.n && Q.hand.length; k++) { const x = Q.hand[this.rng.int(Q.hand.length)]; this.move(x, 'retired', { cause: 'randomDiscard' }); this.say(`${Q.name} discards ${this.name(x)} at random.`); } break; }
       case 'moveSelf': yield* this.apply(ctx.src, { act: 'moveSlot' }, ctx); break;
       case 'targetMove': if (ctx.target && this.zoneOf(ctx.target) === 'adventure' && P.slots.includes(null)) { const o = yield* this.ask(p, 'choice', `Move ${this.name(ctx.target)} to an empty lane?`, [{ key: 'yes', label: 'Move it' }, { key: 'no', label: 'Stay' }]); if (o.key === 'yes') yield* this.apply(ctx.target, { act: 'moveSlot' }, ctx); } break;
@@ -1031,6 +1044,7 @@ export class Game {
         const ok = top.filter(x => this.match(x, st.filter, ctx));
         const n = Math.min(st.pick, ok.length);
         const pick = ok.length ? yield* this.ask(p, 'target', `Choose ${n} Scene`, ok.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: n, max: n, src: ctx.src, revealed: top, auto: false }) : [];
+        if (!ok.length && top.length) yield* this.ask(p, 'look', 'None of these can be chosen', [{ key: 'ok', label: 'OK' }], { show: top, src: ctx.src });
         const chosen = new Set(pick.map(o => o.iid));
         for (const x of top) {
           if (chosen.has(x)) { this.C(x).zone = 'none'; this.move(x, 'scenes', { faceUp: true, cause: 'addScene' }); if (st.tapped) { this.C(x).tapped = true; this.emit('tap', { iid: x }); } }
@@ -1054,7 +1068,7 @@ export class Game {
         const pile = st.scene ? P.sceneDeck : P.main;
         const x = pile[pile.length - 1]; if (!x) break;
         if (!st.private) { this.emit('revealTop', { player: p, iids: [x], peek: true }); this.say(`${P.name} reveals ${this.name(x)}.`); }
-        const o = yield* this.ask(p, 'choice', `Put ${this.name(x)} on top or bottom of your deck?`, [{ key: 'top', label: 'Keep on top' }, { key: 'bottom', label: 'Put on the bottom' }], { src: ctx.src, show: x });
+        const o = yield* this.ask(p, 'choice', `Put ${this.name(x)} on top or bottom of your ${st.scene ? 'scene deck' : 'deck'}?`, [{ key: 'top', label: 'Keep on top' }, { key: 'bottom', label: 'Put on the bottom' }], { src: ctx.src, show: x });
         if (o.key === 'bottom') { pile.pop(); pile.unshift(x); this.emit('move', { iid: x, from: 'deck', to: 'deck', owner: p }); }
         break;
       }
@@ -1092,8 +1106,20 @@ export class Game {
           const verb = st.dest === 'adventure' ? 'to put into play' : st.dest === 'plan' ? 'to make a Plan' : 'to add to your hand';
           pick = ok.length ? yield* this.ask(p, 'target', `Choose ${st.upTo === false ? '' : 'up to '}${st.pick} ${verb}`, ok.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: st.upTo === false ? Math.min(st.pick, ok.length) : 0, max: Math.min(st.pick, ok.length), src: ctx.src, revealed: top, auto: false }) : [];
         }
+        // nothing could be chosen: still let the player see what was revealed before the cards go
+        if (!pick.length && !top.some(x => (st.picks || [{ filter: st.filter }]).some(pk => this.match(x, pk.filter, ctx))))
+          yield* this.ask(p, 'look', top.length > 1 ? 'None of these can be chosen' : "This card can't be chosen", [{ key: 'ok', label: 'OK' }], { show: top, src: ctx.src });
         const chosen = new Set(pick.map(o => o.iid));
-        if (st.rest === 'top') { for (const x of top.filter(y => !chosen.has(y)).reverse()) { this.C(x).zone = 'main'; P.main.push(x); this.emit('move', { iid: x, from: 'revealed', to: 'main', owner: p }); } }
+        if (st.rest === 'top') {
+          // back on top in any order: the player picks the new top card, then the next, and so on
+          let left = top.filter(y => !chosen.has(y)); const order = [];
+          while (left.length > 1) {
+            const o = yield* this.ask(p, 'target', order.length ? 'Choose the next card down' : 'Choose the card to put on top of your deck', left.map(x => ({ key: x, iid: x, label: this.name(x) })), { multi: true, min: 1, max: 1, src: ctx.src, revealed: left, private: true });
+            order.push(o[0].iid); left = left.filter(x => x !== o[0].iid);
+          }
+          order.push(...left);
+          for (const x of order.slice().reverse()) { this.C(x).zone = 'main'; P.main.push(x); this.emit('move', { iid: x, from: 'revealed', to: 'main', owner: p }); }
+        }
         for (const x of top) {
           if (st.rest === 'top' && !chosen.has(x)) continue;
           if (chosen.has(x) && st.dest === 'plan') { this.C(x).zone = 'none'; if (!this.placePlan(x, p)) { this.C(x).zone = 'main'; P.main.unshift(x); } }

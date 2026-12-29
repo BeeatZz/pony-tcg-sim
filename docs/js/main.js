@@ -1,39 +1,39 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my8f2o48';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my8f2o48';
-import { menuBackdrop } from './ui/glass.js?v=my8f2o48';
-import * as Journey from './journey.js?v=my8f2o48';
-import * as Challenge from './challenge.js?v=my8f2o48';
-import { Sparkles } from './ui/sparkles.js?v=my8f2o48';
-import { HomeScene } from './ui/scene.js?v=my8f2o48';
-import * as Stats from './stats.js?v=my8f2o48';
-import { Matchmaker } from './matchmaking.js?v=my8f2o48';
-import { Game } from './engine/engine.js?v=my8f2o48';
-import { RULESETS } from './engine/rules.js?v=my8f2o48';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my8f2o48';
-import { chooseActionSearch } from './engine/search.js?v=my8f2o48';
-import { randomSeed } from './engine/rng.js?v=my8f2o48';
-import { Board } from './ui/board.js?v=my8f2o48';
-import { createLog, renderSide, renderFull } from './ui/gamelog.js?v=my8f2o48';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my8f2o48';
-import { fixCard } from './engine/overrides.js?v=my8f2o48';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my8f2o48';
-import * as Chat from './ui/chat.js?v=my8f2o48';
-import { Logger } from './ui/logger.js?v=my8f2o48';
-import { maybeAskSignIn } from './ui/signin.js?v=my8f2o48';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my8f2o48';
-import { pickStarter } from './ui/starterpick.js?v=my8f2o48';
-import { PackScreen } from './ui/packopen.js?v=my8f2o48';
-import { openShop } from './ui/shop.js?v=my8f2o48';
-import { wait, anim } from './ui/fx.js?v=my8f2o48';
-import * as Decks from './decks.js?v=my8f2o48';
-import * as Net from './net.js?v=my8f2o48';
-import * as Store from './store.js?v=my8f2o48';
-import * as Account from './account.js?v=my8f2o48';
-import { CollectionScreen } from './ui/collection.js?v=my8f2o48';
-import { initMusic } from './ui/music.js?v=my8f2o48';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my8f2o48';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my8f2o48';
+import { CONFIG } from './config.js?v=my8t918k';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my8t918k';
+import { menuBackdrop } from './ui/glass.js?v=my8t918k';
+import * as Journey from './journey.js?v=my8t918k';
+import * as Challenge from './challenge.js?v=my8t918k';
+import { Sparkles } from './ui/sparkles.js?v=my8t918k';
+import { HomeScene } from './ui/scene.js?v=my8t918k';
+import * as Stats from './stats.js?v=my8t918k';
+import { Matchmaker } from './matchmaking.js?v=my8t918k';
+import { Game } from './engine/engine.js?v=my8t918k';
+import { RULESETS } from './engine/rules.js?v=my8t918k';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my8t918k';
+import { chooseActionSearch } from './engine/search.js?v=my8t918k';
+import { randomSeed } from './engine/rng.js?v=my8t918k';
+import { Board } from './ui/board.js?v=my8t918k';
+import { createLog, renderSide, renderFull } from './ui/gamelog.js?v=my8t918k';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my8t918k';
+import { fixCard } from './engine/overrides.js?v=my8t918k';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my8t918k';
+import * as Chat from './ui/chat.js?v=my8t918k';
+import { Logger } from './ui/logger.js?v=my8t918k';
+import { maybeAskSignIn } from './ui/signin.js?v=my8t918k';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my8t918k';
+import { pickStarter } from './ui/starterpick.js?v=my8t918k';
+import { PackScreen } from './ui/packopen.js?v=my8t918k';
+import { openShop } from './ui/shop.js?v=my8t918k';
+import { wait, anim } from './ui/fx.js?v=my8t918k';
+import * as Decks from './decks.js?v=my8t918k';
+import * as Net from './net.js?v=my8t918k';
+import * as Store from './store.js?v=my8t918k';
+import * as Account from './account.js?v=my8t918k';
+import { CollectionScreen } from './ui/collection.js?v=my8t918k';
+import { initMusic } from './ui/music.js?v=my8t918k';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my8t918k';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my8t918k';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -560,7 +560,12 @@ function begin({ decks: dk, names, rules, seed, first, replay = null }) {
   window.__dbg = { game, board, cardImg, ask: askHuman, get pending() { return pending; }, get net() { return net; } };
   game.start();   // the cards exist from here on
   for (const i of [0, 1]) { const a = artOf(i); if (!Object.keys(a).length) continue; for (const c of Object.values(game.s.cards)) if (c.owner === i && a[c.id]) { const pic = artFor(db, c.id, a[c.id]); if (pic) { iidArt.set(c.iid, pic.img); board.setIidArt(c.iid, pic.img); } } }
-  if (replay) { for (const { player, action } of replay) game.submit(player, action); game.events.splice(0); board.syncAll(0); }
+  if (replay) {
+    // A game saved by an earlier version may not replay to the end (a rules fix can add or change a step):
+    // keep everything up to the last move that still fits and carry on from there.
+    let done = 0; try { for (const { player, action } of replay) { game.submit(player, action); done++; } } catch (e) { if (done < replay.length) setTimeout(() => toast('This game was saved before an update. It picks up from the last move that still fits.'), 600); }
+    game.events.splice(0); board.syncAll(0);
+  }
   $('concedeBtn').hidden = !net;
   run();
 }

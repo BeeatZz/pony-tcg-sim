@@ -1,12 +1,12 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my8f2o48';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my8f2o48';
-import { CONFIG } from '../config.js?v=my8f2o48';
-import { loadMat } from './mats.js?v=my8f2o48';
-import { EffectFX } from './effectfx.js?v=my8f2o48';
-import { sfx } from './sfx.js?v=my8f2o48';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my8t918k';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my8t918k';
+import { CONFIG } from '../config.js?v=my8t918k';
+import { loadMat } from './mats.js?v=my8t918k';
+import { EffectFX } from './effectfx.js?v=my8t918k';
+import { sfx } from './sfx.js?v=my8t918k';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -544,9 +544,8 @@ export class Board {
     s.tag.rotation = zone === 'scenes' && c.tapped && this.tray === this.side(c.owner) ? -Math.PI / 2 : 0;   // keep the tag upright on a turned card
     s.tag.scale.set(1); s.tag.y = CH / 2 - 44;
     if (zone === 'plan') {
-      // Plans: say which one stands in the way of the next promote (the rival's Plan at that stage blocks it)
-      const owner = c.owner, k2 = this.g.P(owner).plans.indexOf(iid), blocks = k2 === this.g.P(1 - owner).stage + 1;
-      this.setTag(s, blocks ? (owner === this.me ? 'Blocks rival' : 'Blocks you') : 'Plan', blocks ? (owner === this.me ? 0x3f8fd6 : 0xe0457b) : 0x6b5a8e);
+      // Plans: a readable label on the small face-down card
+      this.setTag(s, 'Plan', 0x6b5a8e);
       s.tag.y = 0; s.tag.scale.set(2.3); s.tag.rotation = -t.r;   // big enough to read on the small card, upright for you
     }
     // cost bubble on cards in your hand, and Inspiration on characters in your hand
