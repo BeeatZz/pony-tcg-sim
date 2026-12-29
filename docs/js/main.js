@@ -1,38 +1,38 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my7dprjq';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my7dprjq';
-import { menuBackdrop } from './ui/glass.js?v=my7dprjq';
-import * as Journey from './journey.js?v=my7dprjq';
-import * as Challenge from './challenge.js?v=my7dprjq';
-import { Sparkles } from './ui/sparkles.js?v=my7dprjq';
-import { HomeScene } from './ui/scene.js?v=my7dprjq';
-import * as Stats from './stats.js?v=my7dprjq';
-import { Matchmaker } from './matchmaking.js?v=my7dprjq';
-import { Game } from './engine/engine.js?v=my7dprjq';
-import { RULESETS } from './engine/rules.js?v=my7dprjq';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my7dprjq';
-import { chooseActionExpert } from './engine/search.js?v=my7dprjq';
-import { randomSeed } from './engine/rng.js?v=my7dprjq';
-import { Board } from './ui/board.js?v=my7dprjq';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my7dprjq';
-import { fixCard } from './engine/overrides.js?v=my7dprjq';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my7dprjq';
-import * as Chat from './ui/chat.js?v=my7dprjq';
-import { Logger } from './ui/logger.js?v=my7dprjq';
-import { maybeAskSignIn } from './ui/signin.js?v=my7dprjq';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my7dprjq';
-import { pickStarter } from './ui/starterpick.js?v=my7dprjq';
-import { PackScreen } from './ui/packopen.js?v=my7dprjq';
-import { openShop } from './ui/shop.js?v=my7dprjq';
-import { wait, anim } from './ui/fx.js?v=my7dprjq';
-import * as Decks from './decks.js?v=my7dprjq';
-import * as Net from './net.js?v=my7dprjq';
-import * as Store from './store.js?v=my7dprjq';
-import * as Account from './account.js?v=my7dprjq';
-import { CollectionScreen } from './ui/collection.js?v=my7dprjq';
-import { initMusic } from './ui/music.js?v=my7dprjq';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my7dprjq';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my7dprjq';
+import { CONFIG } from './config.js?v=my8akuxm';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my8akuxm';
+import { menuBackdrop } from './ui/glass.js?v=my8akuxm';
+import * as Journey from './journey.js?v=my8akuxm';
+import * as Challenge from './challenge.js?v=my8akuxm';
+import { Sparkles } from './ui/sparkles.js?v=my8akuxm';
+import { HomeScene } from './ui/scene.js?v=my8akuxm';
+import * as Stats from './stats.js?v=my8akuxm';
+import { Matchmaker } from './matchmaking.js?v=my8akuxm';
+import { Game } from './engine/engine.js?v=my8akuxm';
+import { RULESETS } from './engine/rules.js?v=my8akuxm';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my8akuxm';
+import { chooseActionSearch } from './engine/search.js?v=my8akuxm';
+import { randomSeed } from './engine/rng.js?v=my8akuxm';
+import { Board } from './ui/board.js?v=my8akuxm';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my8akuxm';
+import { fixCard } from './engine/overrides.js?v=my8akuxm';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my8akuxm';
+import * as Chat from './ui/chat.js?v=my8akuxm';
+import { Logger } from './ui/logger.js?v=my8akuxm';
+import { maybeAskSignIn } from './ui/signin.js?v=my8akuxm';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my8akuxm';
+import { pickStarter } from './ui/starterpick.js?v=my8akuxm';
+import { PackScreen } from './ui/packopen.js?v=my8akuxm';
+import { openShop } from './ui/shop.js?v=my8akuxm';
+import { wait, anim } from './ui/fx.js?v=my8akuxm';
+import * as Decks from './decks.js?v=my8akuxm';
+import * as Net from './net.js?v=my8akuxm';
+import * as Store from './store.js?v=my8akuxm';
+import * as Account from './account.js?v=my8akuxm';
+import { CollectionScreen } from './ui/collection.js?v=my8akuxm';
+import { initMusic } from './ui/music.js?v=my8akuxm';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my8akuxm';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my8akuxm';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -581,9 +581,11 @@ async function run() {
         if (m.h && m.h !== Net.stateHash(g)) desync('The two copies of the game no longer match.');
         continue;
       }
-      setBar(`<span class="muted wait">Opponent is thinking…</span>`); await wait(level === 'expert' ? 60 : 280); if (g !== game) return;
-      if (level === 'expert') { const act = await chooseActionExpert(g, pr); if (g !== game) return; g.submit(AI, act); continue; }
-      g.submit(AI, chooseAction(g, pr)); continue;
+      setBar(`<span class="muted wait">Opponent is thinking…</span>`); await wait(level === 'expert' || level === 'hard' ? 60 : 280); if (g !== game) return;
+      // Hard and Expert look ahead (search.js); Easy and Normal use rules of thumb. The level must be passed on:
+      // without it every level played as Normal.
+      if (level === 'expert' || level === 'hard') { const act = await chooseActionSearch(g, pr, level); if (g !== game) return; g.submit(AI, act); continue; }
+      g.submit(AI, chooseAction(g, pr, level)); continue;
     }
     const act = autoplay ? (await wait(250), chooseAction(g, pr)) : await askHuman(pr);
     if (g !== game) return;

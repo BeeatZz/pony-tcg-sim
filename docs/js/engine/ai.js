@@ -1,29 +1,30 @@
-import { compileEffect } from './compile.js?v=my7dprjq';
-import { CONSTANTS } from './rules.js?v=my7dprjq';
+import { compileEffect } from './compile.js?v=my8akuxm';
+import { CONSTANTS } from './rules.js?v=my8akuxm';
 // The computer opponent, at four levels.
 //   easy    makes casual choices and mistakes: plays what it likes, often ends its turn early
-//   normal  plain rules of thumb, one step ahead
-//   hard    reads the lanes: wins contacts, blocks open lanes, keeps harmony for boosts, aims removal well
-//   expert  plays out each option on hidden copies of the game (with the cards it can't see shuffled,
-//           so it never peeks) and keeps the move that turns out best on average. See search.js.
+//   normal  rules of thumb: plans each turn lane by lane (open lanes, kills, blocks), boosts to win contacts.
+//           Its weights were tuned over thousands of simulated games.
+//   hard    the same rules of thumb, plus a short look ahead before each choice (search.js, small budget)
+//   expert  plays out many futures before each choice, with the cards it can't see shuffled so it never peeks,
+//           and keeps the move that wins most often (search.js, full budget)
 export const LEVELS = [
   { id: 'easy', name: 'Easy', blurb: 'Relaxed, makes mistakes.' },
   { id: 'normal', name: 'Normal', blurb: 'Plays sensibly.' },
-  { id: 'hard', name: 'Hard', blurb: 'Fights for every lane.' },
-  { id: 'expert', name: 'Expert', blurb: 'Thinks a turn ahead. Takes a moment to move.' },
+  { id: 'hard', name: 'Hard', blurb: 'Looks ahead before each move.' },
+  { id: 'expert', name: 'Expert', blurb: 'Plays out many futures before each move. Takes a moment.' },
 ];
 
-// Synchronous choice. Expert falls back to Hard here; use chooseActionAsync (search.js) for the real thing.
+// Synchronous choice with the rules of thumb. Hard and Expert also look ahead: use chooseActionSearch (search.js).
 export function chooseAction(game, prompt, level = 'normal') {
   if (level === 'easy') return easy(game, prompt);
-  if (level === 'hard' || level === 'expert') return hard(game, prompt);
-  return normal(game, prompt);
+  if (level === 'casual') return normal(game, prompt);   // the earlier Normal, which Easy leans on
+  return hard(game, prompt);
 }
 
 const val = (g, iid) => (g.D(iid).cost || 0) + (g.D(iid).insp || 0) * 0.5;
 const endKey = prompt => (prompt.options.find(o => o.type === 'end' || o.key === 'done') || prompt.options[0]).key;
 
-/* ---------------- Normal ---------------- */
+/* ---------------- Casual (the earlier Normal; Easy uses it for its sensible moves) ---------------- */
 function normal(g, prompt) {
   const p = prompt.player;
   const opt = k => prompt.options.find(o => o.key === k);
@@ -132,7 +133,7 @@ function easy(g, prompt) {
   }
 }
 
-/* ---------------- Hard ---------------- */
+/* ---------------- Rules of thumb (Normal, and the player inside every look-ahead) ---------------- */
 function hard(g, prompt) {
   const p = prompt.player;
   switch (prompt.kind) {
@@ -142,7 +143,7 @@ function hard(g, prompt) {
       return { key: chars.length >= 3 && curve.size >= 2 ? 'keep' : chars.length >= 2 && [...curve].some(c => c <= 2) ? 'keep' : 'mulligan' };
     }
     case 'main': case 'leap': {
-      let best = null, bestScore = 0.25;
+      let best = null, bestScore = 0.4;
       for (const o of prompt.options) { const s = scoreMainHard(g, p, o, prompt.kind === 'leap'); if (s > bestScore) { best = o; bestScore = s; } }
       return { key: best ? best.key : endKey(prompt) };
     }
@@ -151,10 +152,19 @@ function hard(g, prompt) {
       const c = g.s.contact; if (!c) return { key: 'done' };
       const mine = prompt.contactChar, theirs = mine === c.a ? c.b : c.a;
       const gap = g.insp(theirs) - g.insp(mine);
-      if (gap < 0) return { key: 'done' };
+      if (gap < 0) {
+        // Ahead. The attacker boosts first, so if the defender still holds boosts to answer with, one more boost
+        // now (when I have boosts to spare) makes their answer cost more than it gains.
+        const attacker = g.s.active === p, theirUp = g.P(1 - p).scenes.filter(x => g.C(x).faceUp && g.D(x).boost).length;
+        const spare = prompt.options.filter(o => o.iid && boostGain(g, o.iid, mine) > 0);
+        if (W.pre && attacker && theirUp > 0 && -gap <= W.preMargin && spare.length >= W.preSpare) return { key: spare.sort((a, b) => boostGain(g, b.iid, mine) - boostGain(g, a.iid, mine))[0].key };
+        return { key: 'done' };
+      }
       const opts = prompt.options.filter(o => o.iid).map(o => ({ o, n: boostGain(g, o.iid, mine) })).filter(x => x.n > 0);
       const total = opts.reduce((a, x) => a + x.n, 0);
       if (total <= gap - 1 && gap > 0) return { key: 'done' };      // can't save it: keep the scenes
+      // as the defender, saving a character is worth a boost or two, not the whole stack
+      if (g.s.active !== p) { let need = 0, got = 0; for (const x of [...opts].sort((a, b) => b.n - a.n)) { if (got > gap) break; got += x.n; need++; } if (need > W.defMax) return { key: 'done' }; }
       opts.sort((a, b) => a.n - b.n);
       const enough = opts.find(x => x.n > gap) || opts[opts.length - 1];
       return { key: enough ? enough.o.key : 'done' };
@@ -207,48 +217,86 @@ function pickTargetsHard(g, prompt, p) {
   return sorted.slice(0, n).map(o => o.key);
 }
 
+// Main phase for Hard, in "steps": one open-lane action (a step towards winning) is worth 10.
+// Each option is scored by what it does to the lanes this turn and next, plus the best second play the harmony
+// left over still allows, so two plays that fill two lanes beat one big play that fills one.
 function scoreMainHard(g, p, o, leap) {
-  const r = 1 - p, them = g.P(r), me = g.P(p);
   if (o.type === 'end') return 0;
-  const d = o.iid ? g.D(o.iid) : null;
-  const harmonyLeft = g.harmony(p) - (o.iid && ['play', 'replace', 'event', 'adorn'].includes(o.type) ? g.cost(o.iid) : 0);
-  const myTurn = g.s.active === p && !leap;
-  if (o.type === 'play' || o.type === 'replace') {
-    const mine = g.insp(o.iid, true) || d.insp || 0;
-    const foe = them.slots[o.slot];
-    let lane;
-    if (foe) {
-      const f = g.insp(foe);
-      // on my turn the contact happens now; on theirs (Leap) it decides their attack
-      lane = mine > f ? 6 + f * 0.3 : mine === f ? 2.5 : (myTurn ? -2 : 1.5);
-    } else {
-      // open lane: I score here next contact, and it can't be ignored
-      lane = myTurn ? 4 : 2;
-      if (them.slots.filter(Boolean).length === 0) lane += 0.5;
-    }
-    let s = 1 + lane + mine * 0.5 + (d.cost || 0) * 0.15 + (abilityBonus(d));
-    if (o.type === 'replace') { const old = me.slots[o.slot]; const gain = mine - g.insp(old); if (gain < 2) return -1; s += gain * 0.5 - 2; }
-    if (harmonyLeft < 0) return -1;
-    return s;
+  const me = g.P(p), them = g.P(1 - p);
+  const h = g.harmony(p);
+  const cost = o.iid && ['play', 'replace', 'event', 'adorn'].includes(o.type) ? g.cost(o.iid) : 0;
+  if (cost > h) return -1;
+  const base = optionValue(g, p, o, leap);
+  if (base <= -50) return base;
+  // the best follow-up with what's left (characters into other free lanes)
+  const left = h - cost, used = new Set([o.iid]), usedLane = o.type === 'play' ? o.slot : -1;
+  let follow = 0;
+  for (const x of me.hand) {
+    if (used.has(x) || g.D(x).type !== 'character' || g.cost(x) > left) continue;
+    for (let L = 0; L < 3; L++) if (L !== usedLane && !me.slots[L]) follow = Math.max(follow, laneGain(g, p, x, L, leap));
+  }
+  return base + W.follow * Math.max(0, follow);
+}
+
+// What playing character x into lane L is worth
+function laneGain(g, p, x, L, leap) {
+  const me = g.P(p), them = g.P(1 - p), d = g.D(x);
+  const xi = (d.insp || 0) + g.C(x).mods.reduce((a, m) => a + m.n, 0);
+  const foe = them.slots[L], fi = foe ? g.insp(foe) : 0;
+  const contactNow = g.s.active === p && !leap && g.s.turn > CONSTANTS.noContactTurns;
+  const boosts = myBoostTotal(g, p);
+  let v;
+  if (contactNow) {
+    if (!foe) v = W.open + xi * W.insp;                             // an open lane: a step right now
+    else if (xi > fi) v = W.kill + fi * 0.5 + xi * W.insp;                  // wins the contact: theirs retires
+    else if (xi === fi) v = 2.5 + fi * 0.4 - xi * 0.2 + xi * W.insp * 0.3;              // both retire: at least it stops theirs
+    else if (xi + boosts > fi) v = 6 + fi * 0.5 - 2.5 * Math.ceil((fi - xi + 1) / 2);   // wins only with boosts
+    else v = FEED + xi * 0.3;
+  } else {
+    // No contact this turn (the first two turns, or a Leap on the rival's turn). The rival attacks next.
+    // Standing opposite a rival character blocks it: on its turn it has to fight instead of taking a free step,
+    // even if mine loses that fight.
+    if (!foe) v = W.open * 0.5 + xi * W.insp;
+    else if (xi > fi) v = W.block + W.kill * 0.6 + fi * 0.4 + xi * W.insp;
+    else if (xi === fi) v = W.block + 1 + fi * 0.3;
+    else v = W.block - 2 - xi * 0.2;
+  }
+  return v + abilityBonus(d) * 1.5 + (d.cost || 0) * W.cost;
+}
+
+// Weights, tuned by playing thousands of simulated games (tools/arena.mjs). Environment variables override them
+// when tuning from the command line; in the browser the defaults apply.
+const ENV = (typeof process !== 'undefined' && process.env) || {};
+const W = { feed: +(ENV.FEED ?? -3), open: +(ENV.OPEN ?? 10), kill: +(ENV.KILL ?? 6), insp: +(ENV.INSPW ?? 2.6), follow: +(ENV.FOLLOW ?? 0.38), ev: +(ENV.EV ?? 1), cost: +(ENV.COSTW ?? 0), block: +(ENV.BLOCK ?? 5), pre: +(ENV.PRE ?? 1), defMax: +(ENV.DEFMAX ?? 9), preMargin: +(ENV.PREM ?? 2), preSpare: +(ENV.PRES ?? 2) };
+const FEED = W.feed;
+const myBoostTotal = (g, p) => g.P(p).scenes.filter(x => g.C(x).faceUp && g.D(x).boost).length;
+
+function optionValue(g, p, o, leap) {
+  const me = g.P(p), them = g.P(1 - p), d = o.iid ? g.D(o.iid) : null;
+  if (o.type === 'play') return laneGain(g, p, o.iid, o.slot, leap);
+  if (o.type === 'replace') {
+    const old = me.slots[o.slot], gain = (d.insp || 0) - g.insp(old);
+    if (gain < 2) return -60;
+    return laneGain(g, p, o.iid, o.slot, leap) - 6 + gain * 0.8;   // loses the old card
   }
   if (o.type === 'event') {
-    const ev = g.eventProg(o.iid); if (!ev.prog) return 0.3;
-    // events that hurt the rival are best when the rival has characters; buffs when I do
+    const ev = g.eventProg(o.iid); if (!ev.prog) return 0.5;
     const text = (d.text || '').toLowerCase();
-    let s = 2;
-    if (/rival's adventure area/.test(text)) s += them.slots.filter(Boolean).length ? 1.5 : -1.5;
-    if (/in your adventure area/.test(text)) s += me.slots.filter(Boolean).length ? 0.8 : -1.5;
-    if (/draw/.test(text)) s += 0.5;
-    if (/until the end of turn/.test(text) && g.s.turn <= 2) s -= 1.5;          // no contact on the first two turns
+    let s = W.ev;
+    if (/rival's adventure area|rival's character/.test(text)) s += them.slots.filter(Boolean).length ? 3 : -4;
+    if (/in your adventure area|your character/.test(text)) s += me.slots.filter(Boolean).length ? 1.5 : -3;
+    if (/draw/.test(text)) s += 1.5;
+    if (/until the end of (the )?turn|this turn/.test(text) && (g.s.turn <= CONSTANTS.noContactTurns || g.s.active !== p)) s -= 3.5;   // nothing to fight this turn
     return s;
   }
   if (o.type === 'adorn') {
-    const h = me.slots[o.slot]; if (g.C(h).item) return 0.2;
+    const hd = me.slots[o.slot]; if (g.C(hd).item) return 0.3;
     const foe = them.slots[o.slot];
-    return 1.6 + g.insp(h) * 0.15 + (foe && g.insp(foe) >= g.insp(h) ? 1 : 0);
+    const close = foe && g.insp(foe) >= g.insp(hd) && g.insp(foe) - g.insp(hd) <= 2;   // may swing this lane
+    return 3 + g.insp(hd) * 0.3 + (close ? 3 : 0);
   }
-  if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return 1.6 - costPenalty(g, o);
-  if (o.type === 'explore') return exploreValue(g, p, o.iid);
+  if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return 3.2 - 2 * costPenalty(g, o);
+  if (o.type === 'explore') return exploreValue(g, p, o.iid) * 4;
   return 0;
 }
 
