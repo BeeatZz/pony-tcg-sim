@@ -1,10 +1,10 @@
 // Flim & Flam's trading stand: the shop screen (Journey only). Rules live in ../shop.js.
 // The stall (awning, brothers, counter, decorations) is drawn once; only the shelves and the chalkboard change,
 // so the brothers keep bobbing. Coins and sparkles fly on their own layer (#shopfx) above everything.
-import * as Shop from '../shop.js?v=my8t918k';
-import * as Journey from '../journey.js?v=my8t918k';
-import { RARITY_NAME, RARITY_COLOR, loadCollection } from '../packs.js?v=my8t918k';
-import { sfx } from './sfx.js?v=my8t918k';
+import * as Shop from '../shop.js?v=my8tlhui';
+import * as Journey from '../journey.js?v=my8tlhui';
+import { RARITY_NAME, RARITY_COLOR, loadCollection } from '../packs.js?v=my8tlhui';
+import { sfx } from './sfx.js?v=my8tlhui';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pickOne = a => a[Math.floor(Math.random() * a.length)];

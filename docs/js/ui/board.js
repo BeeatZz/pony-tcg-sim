@@ -1,12 +1,12 @@
 // The battlefield, drawn with PixiJS on the GPU. It reads the engine's state, works out where
 // every card belongs, and tweens cards there. Engine events add the flourishes (slams, clashes,
 // banners). Each side is drawn on its player's playmat (mats.js).
-import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my8t918k';
-import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my8t918k';
-import { CONFIG } from '../config.js?v=my8t918k';
-import { loadMat } from './mats.js?v=my8t918k';
-import { EffectFX } from './effectfx.js?v=my8t918k';
-import { sfx } from './sfx.js?v=my8t918k';
+import { tween, wait, killTweens, stepAnim, burst, shake, anim } from './fx.js?v=my8tlhui';
+import { faceCanvas, backCanvas, officialBack, onBacksLoaded, artCanvas, shadowCanvas, cardColor, loadArt, W as CW, H as CH } from './cardart.js?v=my8tlhui';
+import { CONFIG } from '../config.js?v=my8tlhui';
+import { loadMat } from './mats.js?v=my8tlhui';
+import { EffectFX } from './effectfx.js?v=my8tlhui';
+import { sfx } from './sfx.js?v=my8tlhui';
 const hexN = h => parseInt(h.replace('#', '').slice(0, 6), 16);
 
 const TAU = Math.PI * 2;
@@ -543,8 +543,8 @@ export class Board {
     } else this.setTag(s, '');
     s.tag.rotation = zone === 'scenes' && c.tapped && this.tray === this.side(c.owner) ? -Math.PI / 2 : 0;   // keep the tag upright on a turned card
     s.tag.scale.set(1); s.tag.y = CH / 2 - 44;
-    if (zone === 'plan') {
-      // Plans: a readable label on the small face-down card
+    if (zone === 'plan' && !c.faceUp) {
+      // Plans: a readable label on the small face-down card (not once it's turned over)
       this.setTag(s, 'Plan', 0x6b5a8e);
       s.tag.y = 0; s.tag.scale.set(2.3); s.tag.rotation = -t.r;   // big enough to read on the small card, upright for you
     }
@@ -855,6 +855,7 @@ export class Board {
           // a Plan turned over by Intervene: the card comes forward big, on a soft dim backdrop,
           // with rainbow outlines pulsing out from behind it and sparkles from its edges
           const sp = this.sprites.get(e.iid);
+          if (sp) { this.setTag(sp, ''); sp.tag.scale.set(1); sp.tag.rotation = 0; }   // the "Plan" label is for face-down Plans only
           sfx.reveal();
           if (sp) {
             const x = this.W / 2, y = this.UH * 0.46, wide = this.wide.has(this.g.D(e.iid).id);
