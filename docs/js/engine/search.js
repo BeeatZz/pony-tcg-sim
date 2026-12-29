@@ -12,18 +12,18 @@
 //    so the time goes to the moves that are actually close.
 //  - A playout continues with the rules-of-thumb player (ai.js) to a horizon (by default the end of the rival's
 //    next turn), and the position there is scored by evaluate().
-import { Game } from './engine.js?v=my8akuxm';
-import { chooseAction, exploreValue } from './ai.js?v=my8akuxm';
-import { makeRng } from './rng.js?v=my8akuxm';
+import { Game } from './engine.js?v=my8crogn';
+import { chooseAction, exploreValue } from './ai.js?v=my8crogn';
+import { makeRng } from './rng.js?v=my8crogn';
 
+const noop = () => {};
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 export function cloneGame(g) {
   const c = new Game({ db: g.db, decks: g._deckSpecs, names: g.s.players.map(p => p.name), rules: g.s.rules, seed: g.s.seed, first: g._first });
+  c.emit = noop; c.say = noop;   // copies have no screen to tell (nothing in the rules reads events or the log)
   c.start();
   for (const { player, action } of g.log) c.submit(player, action);
-  c.events.length = 0;
-  c.say = () => {};   // copies don't need a written log
   return c;
 }
 
@@ -83,10 +83,47 @@ export function evaluate(g, p) {
   return 200 * w - 100;
 }
 
-// Play on with the rules-of-thumb player until turn `untilTurn` starts (or the game ends)
-function rollout(c, untilTurn, cap = 800) {
+// A copy of the game: from a snapshot when the game waits on a main-phase choice (about ten times faster),
+// otherwise by replaying every action from the start
+function fastCopy(g, snap) {
+  if (snap || g.canSnapshot()) {
+    try { const c = Game.fromSnapshot(snap || g.snapshot(), { db: g.db, decks: g._deckSpecs, first: g._first, quiet: true }); return c; }
+    catch (e) { /* a state that can't be copied directly: replay instead */ }
+  }
+  return cloneGame(g);
+}
+
+// The imagined opponent thinks: before each of its main-phase moves it tries every option, finishes its turn with
+// the rules of thumb, and plays the one that leaves it best placed (by evaluate, from its side). This is how the
+// computer pictures a real player's replies, instead of assuming they follow its own rules of thumb.
+function thinkingMove(c) {
+  const pr = c.prompt, q = pr.player, guess = chooseAction(c, pr, 'hard');
+  const opts = pr.options.filter(o => o.type !== 'explore' || exploreValue(c, q, o.iid) > 0 || o.key === guess.key);
+  if (opts.length < 2) return guess;
+  let snap; try { snap = c.snapshot(); } catch (e) { return guess; }
+  let best = guess.key, bestV = -Infinity;
+  for (const o of opts.slice(0, 12)) {
+    const d = fastCopy(c, snap);
+    try {
+      d.submit(q, { key: o.key });
+      let n = 0; const t = d.s.turn;
+      while (d.prompt && d.s.winner == null && d.s.turn === t && n++ < 300) d.submit(d.prompt.player, chooseAction(d, d.prompt, 'hard'));
+      const v = evaluate(d, q) + (o.key === guess.key ? 1 : 0);
+      if (v > bestV) { bestV = v; best = o.key; }
+    } catch (e) { /* skip an option that breaks */ }
+  }
+  return { key: best };
+}
+
+// Play on until turn `untilTurn` starts (or the game ends). `think` names who looks before each main-phase move:
+// 'rival' (the opponent of player p), 'both', or nobody.
+function rollout(c, untilTurn, p, think = 'none', cap = 800) {
   let n = 0;
-  while (c.prompt && c.s.winner == null && c.s.turn < untilTurn && n++ < cap) c.submit(c.prompt.player, chooseAction(c, c.prompt, 'hard'));
+  while (c.prompt && c.s.winner == null && c.s.turn < untilTurn && n++ < cap) {
+    const pr = c.prompt;
+    const smart = pr.kind === 'main' && (think === 'both' || (think === 'rival' && pr.player !== p));
+    c.submit(pr.player, smart ? thinkingMove(c) : chooseAction(c, pr, 'hard'));
+  }
 }
 
 // Decisions worth searching, and how many options each may have
@@ -104,33 +141,34 @@ function candidates(g, pr) {
 }
 
 // One playout of option `key` on reshuffle number `j` (the same j gives the same reshuffle for every option)
-function sample(g, p, key, j, untilTurn) {
-  const c = cloneGame(g);
+function sample(g, p, key, j, untilTurn, think, snap) {
+  const c = fastCopy(g, snap);
   const r = makeRng((0x9E3779B1 ^ Math.imul(j + 1, 2654435761) ^ Math.imul(g.log.length + 7, 40503)) >>> 0);
   determinize(c, p, () => r.next());
   try {
     c.submit(p, { key });
-    rollout(c, untilTurn);
+    rollout(c, untilTurn, p, think);
     return evaluate(c, p);
   } catch (e) { return -90; }
 }
 
 // The search itself. opts: { budgetMs, maxSamples, horizon (turns ahead), first (samples per option in round 1) }
 function* search(g, pr, opts) {
-  const { budgetMs = 1500, maxSamples = 400, horizon = 2, first = 3 } = opts;
+  const { budgetMs = 1500, maxSamples = 400, horizon = 2, first = 3, think = 'none' } = opts;
   if (!searchable(pr)) return chooseAction(g, pr, 'hard');
   const p = pr.player, start = now();
   const { guess, list } = candidates(g, pr);
   if (list.length === 1) return { key: list[0].key };
   // main-phase moves look to the end of the rival's reply; quick choices inside a turn look just as far
   const untilTurn = g.s.turn + horizon;
-  let alive = list.map(o => ({ o, sum: 0, n: 0 }));
+  let snap = null; try { if (g.canSnapshot()) snap = g.snapshot(); } catch (e) { snap = null; }
+  let alive = list.map(o => ({ o, sum: 0, n: 0 })); const all = alive;
   let used = 0, per = first, j = 0;
   const out = () => now() - start > budgetMs || used >= maxSamples;
   while (alive.length > 1) {
     // a round: every remaining option gets `per` more playouts on the same reshuffles
     for (let k = 0; k < per; k++, j++) {
-      for (const a of alive) { a.sum += sample(g, p, a.o.key, j, untilTurn); a.n++; used++; }
+      for (const a of alive) { a.sum += sample(g, p, a.o.key, j, untilTurn, think, snap); a.n++; used++; }
       yield;   // let the screen breathe
       if (out()) break;
     }
@@ -142,6 +180,7 @@ function* search(g, pr, opts) {
   // the rules-of-thumb pick gets a small benefit of the doubt (it avoids switching on noise)
   const score = a => a.sum / Math.max(1, a.n) + (a.o.key === guess ? 0.8 : 0);
   alive.sort((a, b) => score(b) - score(a));
+  if (opts.report) opts.report(all.map(a => ({ key: a.o.key, mean: a.sum / Math.max(1, a.n), n: a.n })), guess);
   return { key: alive[0].o.key };
 }
 

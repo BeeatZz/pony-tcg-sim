@@ -3,10 +3,10 @@
 // Every input is an action, so replaying the same seed and actions gives the same game:
 // that's what online play will send between the two players.
 
-import { makeRng, shuffle } from './rng.js?v=my8akuxm';
-import { RULESETS, CONSTANTS } from './rules.js?v=my8akuxm';
-import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my8akuxm';
-import { fixCard } from './overrides.js?v=my8akuxm';
+import { makeRng, shuffle } from './rng.js?v=my8crogn';
+import { RULESETS, CONSTANTS } from './rules.js?v=my8crogn';
+import { compileEffect, compileStatic, compileItem, normalize, parseCond, parseFilter, parseCost, retarget } from './compile.js?v=my8crogn';
+import { fixCard } from './overrides.js?v=my8crogn';
 
 export class GameOver extends Error {
   constructor(winner, reason) { super(reason); this.winner = winner; this.reason = reason; }
@@ -25,6 +25,14 @@ const PRESENTS = {
   'rainbow dash': [{ op: 'targetMove' }],
   rarity: compileEffect("Choose 1 Character in Rival's Adventure Area, it gets -1 Inspiration until the end of turn."),
 };
+
+// Deep copy of plain data (objects, arrays, numbers, strings): the game state holds nothing else, and this is
+// several times faster than structuredClone for the look-ahead's many copies.
+function plainCopy(v) {
+  if (v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) { const n = v.length, a = new Array(n); for (let i = 0; i < n; i++) a[i] = plainCopy(v[i]); return a; }
+  const o = {}; for (const k in v) o[k] = plainCopy(v[k]); return o;
+}
 
 export class Game {
   constructor({ db, decks, names = ['Player 1', 'Player 2'], rules = 'v1.3', seed = 1, first = null }) {
@@ -76,10 +84,15 @@ export class Game {
   }
 
   zoneOf(iid) {
+    // A card is only ever in one place, so the small zones (asked about most) are checked first.
     const c = this.C(iid), p = this.P(c.owner);
-    for (const z of ['main', 'sceneDeck', 'hand', 'scenes', 'retired']) if (p[z].includes(iid)) return z;
     if (p.slots.includes(iid)) return 'adventure';
+    if (p.hand.includes(iid)) return 'hand';
     if (p.plans.includes(iid)) return 'plan';
+    if (p.scenes.includes(iid)) return 'scenes';
+    if (p.retired.includes(iid)) return 'retired';
+    if (p.main.includes(iid)) return 'main';
+    if (p.sceneDeck.includes(iid)) return 'sceneDeck';
     if (c.holder) return 'item';
     return c.zone;
   }
@@ -414,6 +427,22 @@ export class Game {
   /* ---------- running the game ---------- */
   start() { this.gen = this.flow(); this.advance(undefined); return this; }
 
+  // Fast copies for the computer's look-ahead. A snapshot can only be taken while the game waits on a main-phase
+  // choice (nothing is half-resolved then); the copy picks the turn up again from its main phase.
+  canSnapshot() { return !!this.prompt && this.prompt.kind === 'main' && !this.queue.length && this.s.winner == null; }
+  snapshot() {
+    if (!this.canSnapshot()) throw new Error('No snapshot here');
+    return { s: plainCopy(this.s), rng: this.rng.state, nextId: this.nextId, log: this.log.slice() };
+  }
+  static fromSnapshot(snap, { db, decks, first, quiet = false }) {
+    const g = new Game({ db, decks, rules: snap.s.rules, seed: snap.s.seed, first });
+    if (quiet) { g.emit = () => {}; g.say = () => {}; }   // a look-ahead copy: no screen, no written log
+    g.s = plainCopy(snap.s); g.rng.state = snap.rng; g.nextId = snap.nextId; g.log = snap.log.slice();
+    g.gen = (function* (G) { yield* G.turnRest(); while (true) yield* G.turn(); })(g);
+    g.advance(undefined);
+    return g;
+  }
+
   advance(input) {
     try {
       const r = this.gen.next(input);
@@ -507,7 +536,14 @@ export class Game {
     return x;
   }
 
-  *turn() {
+  *turn(from = 'start') {
+    const s = this.s, a = s.active, P = this.P(a);
+    if (from === 'start') yield* this.turnStart();
+    yield* this.turnRest();
+  }
+
+  // the start of a turn: untap, draw, add a scene, open Presents
+  *turnStart() {
     const s = this.s, a = s.active, P = this.P(a);
     s.phase = 'start';
     this.emit('turn', { player: a, turn: s.turn });
@@ -517,7 +553,11 @@ export class Game {
     if (s.turn !== 1) this.draw(a);
     if (P.sceneDeck.length) this.move(P.sceneDeck.pop(), 'scenes', { faceUp: true, cause: 'addScene' });
     yield* this.openPresents([a, this.rival(a)]);
+  }
 
+  // main phase, contact phase and end of turn
+  *turnRest() {
+    const s = this.s, a = s.active, P = this.P(a);
     s.phase = 'main'; this.emit('phase', { phase: 'main' });
     while (true) {
       const o = yield* this.ask(a, 'main', 'Main phase', this.mainOptions(a));

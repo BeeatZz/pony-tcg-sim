@@ -2,17 +2,17 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import { CONFIG } from '../config.js?v=my8akuxm';
-import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my8akuxm';
-import { faceCanvas, bodyText } from './cardart.js?v=my8akuxm';
-import * as Store from '../store.js?v=my8akuxm';
-import * as Journey from '../journey.js?v=my8akuxm';
-import * as Account from '../account.js?v=my8akuxm';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my8akuxm';
-import { anim, setAnimations, PACES, setPace } from './fx.js?v=my8akuxm';
-import { musicCtl } from './music.js?v=my8akuxm';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my8akuxm';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my8akuxm';
+import { CONFIG } from '../config.js?v=my8crogn';
+import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my8crogn';
+import { faceCanvas, bodyText } from './cardart.js?v=my8crogn';
+import * as Store from '../store.js?v=my8crogn';
+import * as Journey from '../journey.js?v=my8crogn';
+import * as Account from '../account.js?v=my8crogn';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my8crogn';
+import { anim, setAnimations, PACES, setPace } from './fx.js?v=my8crogn';
+import { musicCtl } from './music.js?v=my8crogn';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my8crogn';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my8crogn';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

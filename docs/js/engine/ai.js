@@ -1,5 +1,5 @@
-import { compileEffect } from './compile.js?v=my8akuxm';
-import { CONSTANTS } from './rules.js?v=my8akuxm';
+import { compileEffect } from './compile.js?v=my8crogn';
+import { CONSTANTS } from './rules.js?v=my8crogn';
 // The computer opponent, at four levels.
 //   easy    makes casual choices and mistakes: plays what it likes, often ends its turn early
 //   normal  rules of thumb: plans each turn lane by lane (open lanes, kills, blocks), boosts to win contacts.
@@ -143,7 +143,7 @@ function hard(g, prompt) {
       return { key: chars.length >= 3 && curve.size >= 2 ? 'keep' : chars.length >= 2 && [...curve].some(c => c <= 2) ? 'keep' : 'mulligan' };
     }
     case 'main': case 'leap': {
-      let best = null, bestScore = 0.4;
+      let best = null, bestScore = W.thresh;
       for (const o of prompt.options) { const s = scoreMainHard(g, p, o, prompt.kind === 'leap'); if (s > bestScore) { best = o; bestScore = s; } }
       return { key: best ? best.key : endKey(prompt) };
     }
@@ -244,31 +244,37 @@ function laneGain(g, p, x, L, leap) {
   const xi = (d.insp || 0) + g.C(x).mods.reduce((a, m) => a + m.n, 0);
   const foe = them.slots[L], fi = foe ? g.insp(foe) : 0;
   const contactNow = g.s.active === p && !leap && g.s.turn > CONSTANTS.noContactTurns;
-  const boosts = myBoostTotal(g, p);
+  // boosts this character could actually get from my face-up scenes, biggest first
+  const gains = g.P(p).scenes.filter(sc => g.C(sc).faceUp && g.D(sc).boost).map(sc => boostGain(g, sc, x)).filter(n => n > 0).sort((a, b) => b - a);
+  const flipsFor = need => { let got = 0, k = 0; for (const n of gains) { if (got >= need) break; got += n; k++; } return got >= need ? k : Infinity; };
   let v;
   if (contactNow) {
     if (!foe) v = W.open + xi * W.insp;                             // an open lane: a step right now
-    else if (xi > fi) v = W.kill + fi * 0.5 + xi * W.insp;                  // wins the contact: theirs retires
-    else if (xi === fi) v = 2.5 + fi * 0.4 - xi * 0.2 + xi * W.insp * 0.3;              // both retire: at least it stops theirs
-    else if (xi + boosts > fi) v = 6 + fi * 0.5 - 2.5 * Math.ceil((fi - xi + 1) / 2);   // wins only with boosts
-    else v = FEED + xi * 0.3;
+    else if (xi > fi) v = W.kill + fi * W.killF + xi * W.insp;                  // wins the contact: theirs retires
+    else if (xi === fi) v = W.tie + fi * W.tieF - xi * 0.2 + xi * W.insp * 0.3;              // both retire: at least it stops theirs
+    else if (flipsFor(fi - xi + 1) < Infinity) v = W.kill + fi * W.killF + xi * W.insp * W.boostInsp - W.boostCost * flipsFor(fi - xi + 1);   // wins with boosts, saving harmony
+    else v = W.feed + xi * 0.3;
   } else {
     // No contact this turn (the first two turns, or a Leap on the rival's turn). The rival attacks next.
     // Standing opposite a rival character blocks it: on its turn it has to fight instead of taking a free step,
     // even if mine loses that fight.
-    if (!foe) v = W.open * 0.5 + xi * W.insp;
+    if (!foe) v = W.open * W.openNC + xi * W.insp;
     else if (xi > fi) v = W.block + W.kill * 0.6 + fi * 0.4 + xi * W.insp;
     else if (xi === fi) v = W.block + 1 + fi * 0.3;
     else v = W.block - 2 - xi * 0.2;
   }
-  return v + abilityBonus(d) * 1.5 + (d.cost || 0) * W.cost;
+  return v + abilityBonus(d) * W.abil + (d.cost || 0) * W.cost;
 }
 
 // Weights, tuned by playing thousands of simulated games (tools/arena.mjs). Environment variables override them
 // when tuning from the command line; in the browser the defaults apply.
 const ENV = (typeof process !== 'undefined' && process.env) || {};
-const W = { feed: +(ENV.FEED ?? -3), open: +(ENV.OPEN ?? 10), kill: +(ENV.KILL ?? 6), insp: +(ENV.INSPW ?? 2.6), follow: +(ENV.FOLLOW ?? 0.38), ev: +(ENV.EV ?? 1), cost: +(ENV.COSTW ?? 0), block: +(ENV.BLOCK ?? 5), pre: +(ENV.PRE ?? 1), defMax: +(ENV.DEFMAX ?? 9), preMargin: +(ENV.PREM ?? 2), preSpare: +(ENV.PRES ?? 2) };
-const FEED = W.feed;
+const W = { feed: +(ENV.FEED ?? -1.8), open: +(ENV.OPEN ?? 6), kill: +(ENV.KILL ?? 8.4), insp: +(ENV.INSPW ?? 2.86), follow: +(ENV.FOLLOW ?? 0.38), ev: +(ENV.EV ?? 1), cost: +(ENV.COSTW ?? 0), block: +(ENV.BLOCK ?? 5), pre: +(ENV.PRE ?? 1), defMax: +(ENV.DEFMAX ?? 9), preMargin: +(ENV.PREM ?? 2), preSpare: +(ENV.PRES ?? 2),
+  killF: 0.425, tie: 2.5, tieF: 0.4, boostCost: 2.5, openNC: 0.5, abil: 1.5, evRival: 3, evMine: 1.5, evDraw: 1.5, evNow: 3.5,
+  adorn: 3, adornClose: 3, act: 3.2, actPen: 2, expl: 4, thresh: 0.4, replace: 6, boostInsp: 0 };
+// for tuning: change weights in place (tools)
+export function setWeights(o) { Object.assign(W, o); }
+export const weights = () => ({ ...W });
 const myBoostTotal = (g, p) => g.P(p).scenes.filter(x => g.C(x).faceUp && g.D(x).boost).length;
 
 function optionValue(g, p, o, leap) {
@@ -277,26 +283,26 @@ function optionValue(g, p, o, leap) {
   if (o.type === 'replace') {
     const old = me.slots[o.slot], gain = (d.insp || 0) - g.insp(old);
     if (gain < 2) return -60;
-    return laneGain(g, p, o.iid, o.slot, leap) - 6 + gain * 0.8;   // loses the old card
+    return laneGain(g, p, o.iid, o.slot, leap) - W.replace + gain * 0.8;   // loses the old card
   }
   if (o.type === 'event') {
     const ev = g.eventProg(o.iid); if (!ev.prog) return 0.5;
     const text = (d.text || '').toLowerCase();
     let s = W.ev;
-    if (/rival's adventure area|rival's character/.test(text)) s += them.slots.filter(Boolean).length ? 3 : -4;
-    if (/in your adventure area|your character/.test(text)) s += me.slots.filter(Boolean).length ? 1.5 : -3;
-    if (/draw/.test(text)) s += 1.5;
-    if (/until the end of (the )?turn|this turn/.test(text) && (g.s.turn <= CONSTANTS.noContactTurns || g.s.active !== p)) s -= 3.5;   // nothing to fight this turn
+    if (/rival's adventure area|rival's character/.test(text)) s += them.slots.filter(Boolean).length ? W.evRival : -4;
+    if (/in your adventure area|your character/.test(text)) s += me.slots.filter(Boolean).length ? W.evMine : -3;
+    if (/draw/.test(text)) s += W.evDraw;
+    if (/until the end of (the )?turn|this turn/.test(text) && (g.s.turn <= CONSTANTS.noContactTurns || g.s.active !== p)) s -= W.evNow;   // nothing to fight this turn
     return s;
   }
   if (o.type === 'adorn') {
     const hd = me.slots[o.slot]; if (g.C(hd).item) return 0.3;
     const foe = them.slots[o.slot];
     const close = foe && g.insp(foe) >= g.insp(hd) && g.insp(foe) - g.insp(hd) <= 2;   // may swing this lane
-    return 3 + g.insp(hd) * 0.3 + (close ? 3 : 0);
+    return W.adorn + g.insp(hd) * 0.3 + (close ? W.adornClose : 0);
   }
-  if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return 3.2 - 2 * costPenalty(g, o);
-  if (o.type === 'explore') return exploreValue(g, p, o.iid) * 4;
+  if (o.type === 'act' || o.type === 'itemact' || o.type === 'temp') return W.act - W.actPen * costPenalty(g, o);
+  if (o.type === 'explore') return exploreValue(g, p, o.iid) * W.expl;
   return 0;
 }
 

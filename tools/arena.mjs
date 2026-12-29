@@ -31,7 +31,7 @@ const act = (lv, g, pr) => (PLAYERS[lv] ? PLAYERS[lv](g, pr) : chooseAction(g, p
 const res = { [A]: 0, [B]: 0, draw: 0, errors: 0, turns: 0, ms: { [A]: 0, [B]: 0 }, moves: { [A]: 0, [B]: 0 }, how: {} };
 const t0 = Date.now();
 for (let i = 0; i < N; i++) {
-  const pair = Math.floor(i / 2), swap = i % 2;
+  const pair = Math.floor(i / 2) + +(process.env.OFF || 0), swap = i % 2;
   const d0 = decks[pair % decks.length], d1 = decks[(pair * 5 + 1 + Math.floor(pair / decks.length)) % decks.length];
   const seat = swap ? [B, A] : [A, B];
   const g = new Game({ db, decks: [d0, d1].map((d, k) => (swap ? [d1, d0][k] : d)), names: seat, rules, seed: 5000 + pair, first: pair % 2 });
