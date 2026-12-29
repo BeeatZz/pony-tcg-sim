@@ -12,9 +12,9 @@
 //    so the time goes to the moves that are actually close.
 //  - A playout continues with the rules-of-thumb player (ai.js) to a horizon (by default the end of the rival's
 //    next turn), and the position there is scored by evaluate().
-import { Game } from './engine.js?v=my8ypk6s';
-import { chooseAction, exploreValue } from './ai.js?v=my8ypk6s';
-import { makeRng } from './rng.js?v=my8ypk6s';
+import { Game } from './engine.js?v=my989ckm';
+import { chooseAction, exploreValue } from './ai.js?v=my989ckm';
+import { makeRng } from './rng.js?v=my989ckm';
 
 const noop = () => {};
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());

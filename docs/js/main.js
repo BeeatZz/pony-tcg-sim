@@ -1,39 +1,39 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my8ypk6s';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my8ypk6s';
-import { menuBackdrop } from './ui/glass.js?v=my8ypk6s';
-import * as Journey from './journey.js?v=my8ypk6s';
-import * as Challenge from './challenge.js?v=my8ypk6s';
-import { Sparkles } from './ui/sparkles.js?v=my8ypk6s';
-import { HomeScene } from './ui/scene.js?v=my8ypk6s';
-import * as Stats from './stats.js?v=my8ypk6s';
-import { Matchmaker } from './matchmaking.js?v=my8ypk6s';
-import { Game } from './engine/engine.js?v=my8ypk6s';
-import { RULESETS } from './engine/rules.js?v=my8ypk6s';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my8ypk6s';
-import { chooseActionSearch } from './engine/search.js?v=my8ypk6s';
-import { randomSeed } from './engine/rng.js?v=my8ypk6s';
-import { Board } from './ui/board.js?v=my8ypk6s';
-import { createLog, renderSide, renderFull } from './ui/gamelog.js?v=my8ypk6s';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my8ypk6s';
-import { fixCard } from './engine/overrides.js?v=my8ypk6s';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my8ypk6s';
-import * as Chat from './ui/chat.js?v=my8ypk6s';
-import { Logger } from './ui/logger.js?v=my8ypk6s';
-import { maybeAskSignIn } from './ui/signin.js?v=my8ypk6s';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my8ypk6s';
-import { pickStarter } from './ui/starterpick.js?v=my8ypk6s';
-import { PackScreen } from './ui/packopen.js?v=my8ypk6s';
-import { openShop } from './ui/shop.js?v=my8ypk6s';
-import { wait, anim, setTips } from './ui/fx.js?v=my8ypk6s';
-import * as Decks from './decks.js?v=my8ypk6s';
-import * as Net from './net.js?v=my8ypk6s';
-import * as Store from './store.js?v=my8ypk6s';
-import * as Account from './account.js?v=my8ypk6s';
-import { CollectionScreen } from './ui/collection.js?v=my8ypk6s';
-import { initMusic } from './ui/music.js?v=my8ypk6s';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my8ypk6s';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my8ypk6s';
+import { CONFIG } from './config.js?v=my989ckm';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my989ckm';
+import { menuBackdrop } from './ui/glass.js?v=my989ckm';
+import * as Journey from './journey.js?v=my989ckm';
+import * as Challenge from './challenge.js?v=my989ckm';
+import { Sparkles } from './ui/sparkles.js?v=my989ckm';
+import { HomeScene } from './ui/scene.js?v=my989ckm';
+import * as Stats from './stats.js?v=my989ckm';
+import { Matchmaker } from './matchmaking.js?v=my989ckm';
+import { Game } from './engine/engine.js?v=my989ckm';
+import { RULESETS } from './engine/rules.js?v=my989ckm';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my989ckm';
+import { chooseActionSearch } from './engine/search.js?v=my989ckm';
+import { randomSeed } from './engine/rng.js?v=my989ckm';
+import { Board } from './ui/board.js?v=my989ckm';
+import { createLog, renderSide, renderFull } from './ui/gamelog.js?v=my989ckm';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my989ckm';
+import { fixCard } from './engine/overrides.js?v=my989ckm';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my989ckm';
+import * as Chat from './ui/chat.js?v=my989ckm';
+import { Logger } from './ui/logger.js?v=my989ckm';
+import { maybeAskSignIn } from './ui/signin.js?v=my989ckm';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my989ckm';
+import { pickStarter } from './ui/starterpick.js?v=my989ckm';
+import { PackScreen } from './ui/packopen.js?v=my989ckm';
+import { openShop } from './ui/shop.js?v=my989ckm';
+import { wait, anim, setTips } from './ui/fx.js?v=my989ckm';
+import * as Decks from './decks.js?v=my989ckm';
+import * as Net from './net.js?v=my989ckm';
+import * as Store from './store.js?v=my989ckm';
+import * as Account from './account.js?v=my989ckm';
+import { CollectionScreen } from './ui/collection.js?v=my989ckm';
+import { initMusic } from './ui/music.js?v=my989ckm';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my989ckm';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my989ckm';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -747,14 +747,29 @@ function onCard(iid) {
     // cards in your hand are played by dragging; a click only shows them
     if (game.zoneOf(iid) === 'hand') { showInfo(iid); return; }
     const opts = pr.options.filter(o => o.iid === iid && o.type !== 'end');
-    if (!opts.length) { showInfo(iid); return; }
+    if (!opts.length) { const why = whyNoAbility(iid); if (why) toast(why); showInfo(iid); return; }
     openPop(iid, opts);
     return;
   }
-  if (pr.kind === 'boost') { if (pr.options.some(x => x.iid === iid)) toggleBoost(iid); else if (!board.staged.has(iid)) showInfo(iid); return; }
+  if (pr.kind === 'boost') { if (pr.options.some(x => x.iid === iid)) toggleBoost(iid); else if (!board.staged.has(iid)) { const why = whyNoAbility(iid, true); if (why) toast(why); showInfo(iid); } return; }
   // one click picks or unpicks; Confirm in the bar sends them (a single pick goes straight away)
   if ((pr.kind === 'target' || pr.kind === 'discard') && pr.options.some(o => o.iid === iid)) { togglePick(iid); return; }
   showInfo(iid);
+}
+// Tapping one of your characters whose ability can't be used right now: say why, instead of just showing the card
+function whyNoAbility(iid, inContact = false) {
+  if (!game || game.C(iid).owner !== ME || game.zoneOf(iid) !== 'adventure') return null;
+  const abs = game.abilities(iid).filter(a => a.trigger === 'activated' && a.prog);
+  if (!abs.length) return null;
+  const nm = game.name(iid);
+  if (inContact) return `${nm}'s ability can only be used in your main phase, not during contacts.`;
+  for (const ab of abs) {
+    if (ab.pay && ab.pay.tap && game.C(iid).tapped) return `${nm} is tapped, so its ability can't be used again until it untaps at the start of your next turn.`;
+    if (!game.canPayCost(iid, ab.pay)) return `You can't pay the cost of ${nm}'s ability right now${ab.cost ? ` (${ab.cost})` : ''}.`;
+    const req = ab.prog[0] && ab.prog[0].op === 'require' && !game.cond(ab.prog[0].cond, { p: ME, src: iid });
+    if (req) { const m = (ab.text || '').match(/Only use (?:when|if)[^.]*\./i); return `${nm}'s ability can't be used right now. ${m ? m[0] : 'Its condition is not met.'}`; }
+  }
+  return null;
 }
 function togglePick(iid) {
   const pr = pending; if (!pr) return;

@@ -5,9 +5,9 @@
 //   Trade-in: copies beyond 4 (more than a deck can use) are worth points; 10 points make a pack ticket and the rest
 //     stays as shop credit. C/U 1, Sapphire/Silver 3, Gold/Ruby 10, Colorful 20, any Shining 30.
 //   Colorful trade: once a day Flim & Flam ask for one Colorful Rare; hand it over and pick any Colorful Rare in return.
-import * as Store from './store.js?v=my8ypk6s';
-import * as Journey from './journey.js?v=my8ypk6s';
-import { loadCollection, saveCollection } from './packs.js?v=my8ypk6s';
+import * as Store from './store.js?v=my989ckm';
+import * as Journey from './journey.js?v=my989ckm';
+import { loadCollection, saveCollection } from './packs.js?v=my989ckm';
 
 export const PRICE = { C: 1, U: 1, SPR: 1, GR: 4, CR: 6 };
 export const POINTS = { C: 1, U: 1, SPR: 3, SR: 3, GR: 10, RR: 10, CR: 20, shining: 30 };
