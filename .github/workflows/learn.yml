@@ -1,0 +1,29 @@
+# Retrains the computer's position weights from players' games once a day (tools/learn.mjs) and publishes
+# docs/data/aiweights.json. Can also be run by hand from the Actions tab.
+name: Learn from players' games
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *'   # every day at 04:23 UTC
+permissions:
+  contents: write
+concurrency: { group: learn, cancel-in-progress: false }
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Retrain from the recorded games
+        run: node tools/learn.mjs
+      - name: Commit
+        run: |
+          git config user.name "BeeatZz"
+          git config user.email "BeeatZz@users.noreply.github.com"
+          git add docs/data/aiweights.json
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Computer learned from players' games ($(date -u +%F))"
+          git pull --rebase -q
+          git push

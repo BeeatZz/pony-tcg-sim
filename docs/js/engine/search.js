@@ -12,9 +12,9 @@
 //    so the time goes to the moves that are actually close.
 //  - A playout continues with the rules-of-thumb player (ai.js) to a horizon (by default the end of the rival's
 //    next turn), and the position there is scored by evaluate().
-import { Game } from './engine.js?v=my989ckm';
-import { chooseAction, exploreValue } from './ai.js?v=my989ckm';
-import { makeRng } from './rng.js?v=my989ckm';
+import { Game } from './engine.js?v=my9nuc44';
+import { chooseAction, exploreValue } from './ai.js?v=my9nuc44';
+import { makeRng } from './rng.js?v=my9nuc44';
 
 const noop = () => {};
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -53,7 +53,10 @@ export const distance = (g, i) => g.P(1 - i).plans.filter(Boolean).length + (3 -
 // The weights were fitted (logistic regression) on about 70,000 positions from simulated games, labelled with
 // who actually won; from the position alone they name the winner about 77% of the time.
 export const FEATURE_NAMES = ['dMe', 'dThem', 'invMe', 'invThem', 'laneMine', 'laneTheirs', 'win', 'lose', 'tie', 'inspMe', 'inspThem', 'handMe', 'handThem', 'scenesMe', 'scenesThem', 'boostMe', 'boostThem', 'deckLowMe', 'deckLowThem', 'plansMine'];
-const EVAL_W = [-0.0139, 0.048, 10.2914, -7.5009, 0.2747, 0.2565, 0.675, -0.125, 0.5642, 0.2034, -0.3531, 0.0853, -0.0446, 0.7594, -0.4703, 0.2029, -0.2742, 0.0, 0.0, 0.0718], EVAL_B = -1.5711;
+// The starting weights. Learned ones (data/aiweights.json, retrained daily from players' games) replace them.
+export const BASE_EVAL = { w: [-0.0139, 0.048, 10.2914, -7.5009, 0.2747, 0.2565, 0.675, -0.125, 0.5642, 0.2034, -0.3531, 0.0853, -0.0446, 0.7594, -0.4703, 0.2029, -0.2742, 0.0, 0.0, 0.0718], b: -1.5711 };
+let EVAL_W = BASE_EVAL.w.slice(), EVAL_B = BASE_EVAL.b;
+export function setEvalWeights(o) { if (o && Array.isArray(o.w) && o.w.length === BASE_EVAL.w.length && o.w.every(Number.isFinite) && Number.isFinite(o.b)) { EVAL_W = o.w.slice(); EVAL_B = o.b; return true; } return false; }
 export function features(g, p) {
   const r = 1 - p, me = g.P(p), them = g.P(r);
   const dMe = distance(g, p), dThem = distance(g, r);
