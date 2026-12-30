@@ -1,8 +1,8 @@
 // Optional account so a collection follows the player between devices.
 // Guest play needs nothing: everything stays in this browser. Signing in (Google, email, or a guest
 // account) copies the save to Firebase, where database rules let each player reach only their own data.
-import { CONFIG } from './config.js?v=my9qgat4';
-import * as Store from './store.js?v=my9qgat4';
+import { CONFIG } from './config.js?v=my9r7yfl';
+import * as Store from './store.js?v=my9r7yfl';
 
 const listeners = [];
 let fb = null, user = null, saving = null, lastPushed = '', readyRes;
@@ -144,7 +144,9 @@ service cloud.firestore {
     match /learn/{id} {
       allow read: if true;
       allow update, delete: if false;
-      allow create: if request.resource.data.keys().hasOnly(['v', 'rules', 'mode', 'level', 'human', 'n', 'f', 't', 'd0', 'd1', 'ms'])
+      allow create: if request.resource.data.keys().hasOnly(['v', 'rules', 'mode', 'level', 'human', 'n', 'f', 't', 'd0', 'd1', 'ms', 'c0', 'c1'])
+        && (!('c0' in request.resource.data) || (request.resource.data.c0 is string && request.resource.data.c0.size() <= 2000))
+        && (!('c1' in request.resource.data) || (request.resource.data.c1 is string && request.resource.data.c1.size() <= 2000))
         && (!('d0' in request.resource.data) || (request.resource.data.d0 is string && request.resource.data.d0.size() <= 24))
         && (!('d1' in request.resource.data) || (request.resource.data.d1 is string && request.resource.data.d1.size() <= 24))
         && (!('ms' in request.resource.data) || (request.resource.data.ms is string && request.resource.data.ms.size() == request.resource.data.n && request.resource.data.ms.matches('^[01]*$')))
@@ -158,7 +160,9 @@ service cloud.firestore {
     match /choices/{id} {
       allow read: if true;
       allow update, delete: if false;
-      allow create: if request.resource.data.keys().hasOnly(['v', 'rules', 'mode', 'level', 'won', 'k', 'd', 't', 'deck', 'foe'])
+      allow create: if request.resource.data.keys().hasOnly(['v', 'rules', 'mode', 'level', 'won', 'k', 'd', 't', 'deck', 'foe', 'cards', 'foeCards'])
+        && (!('cards' in request.resource.data) || (request.resource.data.cards is string && request.resource.data.cards.size() <= 2000))
+        && (!('foeCards' in request.resource.data) || (request.resource.data.foeCards is string && request.resource.data.foeCards.size() <= 2000))
         && (!('deck' in request.resource.data) || (request.resource.data.deck is string && request.resource.data.deck.size() <= 24))
         && (!('foe' in request.resource.data) || (request.resource.data.foe is string && request.resource.data.foe.size() <= 24))
         && request.resource.data.k is int && request.resource.data.k >= 3 && request.resource.data.k <= 60

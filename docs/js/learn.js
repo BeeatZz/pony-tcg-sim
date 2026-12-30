@@ -6,10 +6,11 @@
 // Each player's own choices at main-phase and boost decisions are kept too (how the options looked and which one
 // they took), so the computer learns how people actually play (engine/playermodel.js).
 // Players can switch this off in Settings ("Help the computer learn").
-import { CONFIG } from './config.js?v=my9qgat4';
-import { features, setEvalWeights, deckOf } from './engine/search.js?v=my9qgat4';
-import { features as optionFeatures, modelled, setPlayerModel } from './engine/playermodel.js?v=my9qgat4';
-import { chooseAction } from './engine/ai.js?v=my9qgat4';
+import { CONFIG } from './config.js?v=my9r7yfl';
+import { features, setEvalWeights, deckOf } from './engine/search.js?v=my9r7yfl';
+import { features as optionFeatures, modelled, setPlayerModel } from './engine/playermodel.js?v=my9r7yfl';
+import { cardListOf } from './engine/deckstyle.js?v=my9r7yfl';
+import { chooseAction } from './engine/ai.js?v=my9r7yfl';
 
 const KEY = 'ponytcg.learn';
 const fb = CONFIG.firebase || {};
@@ -50,6 +51,7 @@ export function finish(game) {
   if (!rec || rec.game !== game || rec.sent || game.s.winner == null) return;
   rec.sent = true;
   rec.decks = [0, 1].map(i => String(deckOf(game, i) || '').slice(0, 24));   // each side's leader card (read now: the leaders are set up after the game starts)
+  rec.lists = [0, 1].map(i => { try { return cardListOf(game, i); } catch (e) { return ''; } });   // and what each deck holds: what it is built around matters more than its leader
   if (!isOn() || local || !fb.apiKey) return;
   sendChoices(game);
   if (!rec.send || rec.rows.length < 4) return;
@@ -61,7 +63,7 @@ export function finish(game) {
   const body = { writes: [{ update: { name, fields: {
     v: num(1), rules: { stringValue: String(game.s.rules) }, mode: { stringValue: rec.mode }, level: { stringValue: String(rec.level || '') },
     human: num(rec.human), n: num(rows.length), f: { arrayValue: { values: f.map(x => ({ doubleValue: x })) } },
-    d0: { stringValue: rec.decks[0] }, d1: { stringValue: rec.decks[1] }, ms: { stringValue: rows.map(r => r.mover).join('') },   // the two decks, and whose turn each row was
+    d0: { stringValue: rec.decks[0] }, d1: { stringValue: rec.decks[1] }, c0: { stringValue: rec.lists[0] }, c1: { stringValue: rec.lists[1] }, ms: { stringValue: rows.map(r => r.mover).join('') },   // the two decks, and whose turn each row was
   } }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] };
   fetch(`https://firestore.googleapis.com/v1/projects/${fb.projectId}/databases/(default)/documents:commit?key=${fb.apiKey}`,
     { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
@@ -77,7 +79,7 @@ function sendChoices(game) {
   const body = { writes: [{ update: { name, fields: {
     v: num(1), rules: { stringValue: String(game.s.rules) }, mode: { stringValue: rec.mode }, level: { stringValue: String(rec.level || '') },
     won: num(game.s.winner === rec.me ? 1 : 0), k: num(rec.choices.length),
-    deck: { stringValue: rec.decks[rec.me] }, foe: { stringValue: rec.decks[1 - rec.me] }, d: { arrayValue: { values: d.map(x => ({ doubleValue: x })) } },
+    deck: { stringValue: rec.decks[rec.me] }, foe: { stringValue: rec.decks[1 - rec.me] }, cards: { stringValue: rec.lists[rec.me] }, foeCards: { stringValue: rec.lists[1 - rec.me] }, d: { arrayValue: { values: d.map(x => ({ doubleValue: x })) } },
   } }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] };
   fetch(`https://firestore.googleapis.com/v1/projects/${fb.projectId}/databases/(default)/documents:commit?key=${fb.apiKey}`,
     { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
@@ -92,4 +94,4 @@ export async function loadPlayerModel(url = 'data/playermodel.json') {
   try { const r = await fetch(url + '?t=' + Math.floor(Date.now() / 3.6e6), { cache: 'no-cache' }); if (!r.ok) return null; const j = await r.json(); return j && j.ready && setPlayerModel(j) ? j : null; } catch (e) { return null; }
 }
 // for checks: how many of your choices this game has kept, and their total size
-export const recorded = () => (rec ? { choices: rec.choices.length, numbers: rec.dLen, decks: rec.game ? [0, 1].map(i => deckOf(rec.game, i)) : null } : null);
+export const recorded = () => (rec ? { choices: rec.choices.length, numbers: rec.dLen, decks: rec.game ? [0, 1].map(i => deckOf(rec.game, i)) : null, lists: rec.game ? [0, 1].map(i => cardListOf(rec.game, i)) : null } : null);

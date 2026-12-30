@@ -12,10 +12,11 @@
 //    so the time goes to the moves that are actually close.
 //  - A playout continues with the rules-of-thumb player (ai.js) to a horizon (by default the end of the rival's
 //    next turn), and the position there is scored by evaluate().
-import { Game } from './engine.js?v=my9qgat4';
-import { chooseAction, exploreValue } from './ai.js?v=my9qgat4';
-import { makeRng } from './rng.js?v=my9qgat4';
-import { modelReady, modelChoice, modelled } from './playermodel.js?v=my9qgat4';
+import { Game } from './engine.js?v=my9r7yfl';
+import { chooseAction, exploreValue } from './ai.js?v=my9r7yfl';
+import { makeRng } from './rng.js?v=my9r7yfl';
+import { styleOf } from './deckstyle.js?v=my9r7yfl';
+import { modelReady, modelChoice, modelled } from './playermodel.js?v=my9r7yfl';
 
 const noop = () => {};
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -58,7 +59,7 @@ export const FEATURE_NAMES = ['dMe', 'dThem', 'invMe', 'invThem', 'laneMine', 'l
 export const BASE_EVAL = { w: [-0.0139, 0.048, 10.2914, -7.5009, 0.2747, 0.2565, 0.675, -0.125, 0.5642, 0.2034, -0.3531, 0.0853, -0.0446, 0.7594, -0.4703, 0.2029, -0.2742, 0.0, 0.0, 0.0718], b: -1.5711 };
 let EVAL_W = BASE_EVAL.w.slice(), EVAL_B = BASE_EVAL.b;
 const okW = o => o && Array.isArray(o.w) && o.w.length === BASE_EVAL.w.length && o.w.every(Number.isFinite) && Number.isFinite(o.b);
-let EVAL_DECK = {};   // leader card id → { w, b }: adjustments learned for that deck, once it has enough games
+let EVAL_DECK = {};   // deck style (deckstyle.js: the pony the deck is built around) → { w, b }: adjustments learned for that deck, once it has enough games
 export function setEvalWeights(o) {
   if (!okW(o)) return false;
   EVAL_W = o.w.slice(); EVAL_B = o.b; EVAL_DECK = {};
@@ -84,7 +85,7 @@ export function features(g, p) {
 }
 // chance that the player about to move wins
 export function moverWinChance(g) {
-  const f = features(g, g.s.active), d = EVAL_DECK[deckOf(g, g.s.active)], W = d ? d.w : EVAL_W;
+  const f = features(g, g.s.active), d = EVAL_DECK[styleOf(g, g.s.active)], W = d ? d.w : EVAL_W;
   let z = d ? d.b : EVAL_B; for (let i = 0; i < f.length; i++) z += W[i] * f[i];
   return 1 / (1 + Math.exp(-z));
 }

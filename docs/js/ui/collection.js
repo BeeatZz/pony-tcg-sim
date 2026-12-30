@@ -2,18 +2,18 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import * as Learn from '../learn.js?v=my9qgat4';
-import { CONFIG } from '../config.js?v=my9qgat4';
-import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my9qgat4';
-import { faceCanvas, bodyText } from './cardart.js?v=my9qgat4';
-import * as Store from '../store.js?v=my9qgat4';
-import * as Journey from '../journey.js?v=my9qgat4';
-import * as Account from '../account.js?v=my9qgat4';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my9qgat4';
-import { anim, setAnimations, PACES, setPace, setTips } from './fx.js?v=my9qgat4';
-import { musicCtl } from './music.js?v=my9qgat4';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my9qgat4';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my9qgat4';
+import * as Learn from '../learn.js?v=my9r7yfl';
+import { CONFIG } from '../config.js?v=my9r7yfl';
+import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my9r7yfl';
+import { faceCanvas, bodyText } from './cardart.js?v=my9r7yfl';
+import * as Store from '../store.js?v=my9r7yfl';
+import * as Journey from '../journey.js?v=my9r7yfl';
+import * as Account from '../account.js?v=my9r7yfl';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my9r7yfl';
+import { anim, setAnimations, PACES, setPace, setTips } from './fx.js?v=my9r7yfl';
+import { musicCtl } from './music.js?v=my9r7yfl';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my9r7yfl';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my9r7yfl';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -275,7 +275,7 @@ export class CollectionScreen {
         <div class="srange"><label for="sSfx">Sound effects</label><input type="range" id="sSfx" min="0" max="100" value="${isMuted() ? 0 : Math.round(getVolume() * 100)}"><output id="sSfxV">${isMuted() ? 0 : Math.round(getVolume() * 100)}%</output></div></section>
       <section class="card2"><h3>Duels</h3>
         ${sw('sAnim', !anim.reduced, 'Animations', 'Card moves, effects and celebrations. Turn off for a calmer, faster game.')}
-        ${sw('sLearn', Learn.isOn(), 'Help the computer learn', 'After each game, send anonymous numbers about each turn\'s position (steps left to win, lanes held, cards in hand), how you chose at your plays and boosts, and who won. No names, accounts or card lists. The computer is retrained from them every day.')}
+        ${sw('sLearn', Learn.isOn(), 'Help the computer learn', 'After each game, send anonymous numbers about each turn\'s position (steps left to win, lanes held, cards in hand), how you chose at your plays and boosts, which cards each deck held, and who won. No names or accounts. The computer is retrained from them every day.')}
         ${sw('sTips', anim.tips, 'Effect pop-ups', 'The bubble with an effect\'s text when a card\'s ability goes off. Click anywhere to close one. Everything is also in the game log.')}
         <div class="space" id="sPaceRow" ${anim.reduced ? 'hidden' : ''}><p class="f" id="sPaceL">Animation speed</p><div class="seg" role="radiogroup" aria-labelledby="sPaceL">${PACES.map(([n, v]) => `<button role="radio" aria-checked="${(anim.pace || 1) === v}" data-a="pace" data-v="${v}">${n}</button>`).join('')}</div><p class="muted small">Slow gives you more time to follow effects and contacts. Tap the board during a duel to rush the current one.</p></div>
         ${sw('sRival', oppCosmetics(), "Show your rival's playmat, sleeves and custom art", 'Turn off to see the standard playmat and normal card art on their side.')}

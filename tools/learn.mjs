@@ -9,6 +9,8 @@
 import fs from 'fs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
+const { styleOfList } = await import(ROOT + 'docs/js/engine/deckstyle.js');
+const CARD_DB = new Map(JSON.parse(fs.readFileSync(ROOT + 'docs/data/cards.json', 'utf8')).map(c => [c.id, c]));   // to tell what each recorded deck is built around
 const OUT = ROOT + 'docs/data/aiweights.json';
 const NF = 20, ROW = NF + 1;
 const PRIOR = 300;   // how strongly the weights are held to the built-in ones (in "positions' worth" per weight)
@@ -30,7 +32,7 @@ async function download(collection = 'learn') {
     for (const d of j.documents || []) {
       const F = d.fields || {}, val = v => (v.doubleValue ?? (v.integerValue != null ? +v.integerValue : v.stringValue));
       const arr = k => (F[k] && F[k].arrayValue && F[k].arrayValue.values || []).map(val);
-      games.push({ id: d.name.split('/').pop(), mode: val(F.mode || {}), rules: val(F.rules || {}), f: arr('f'), d: arr('d'), won: F.won ? val(F.won) : null, d0: F.d0 ? val(F.d0) : '', d1: F.d1 ? val(F.d1) : '', ms: F.ms ? val(F.ms) : '', deck: F.deck ? val(F.deck) : '', foe: F.foe ? val(F.foe) : '' });
+      games.push({ id: d.name.split('/').pop(), mode: val(F.mode || {}), rules: val(F.rules || {}), f: arr('f'), d: arr('d'), won: F.won ? val(F.won) : null, d0: F.d0 ? val(F.d0) : '', d1: F.d1 ? val(F.d1) : '', c0: F.c0 ? val(F.c0) : '', c1: F.c1 ? val(F.c1) : '', cards: F.cards ? val(F.cards) : '', ms: F.ms ? val(F.ms) : '', deck: F.deck ? val(F.deck) : '', foe: F.foe ? val(F.foe) : '' });
     }
     token = j.nextPageToken || '';
   } while (token);
@@ -44,7 +46,7 @@ function rowsOf(g) {
   for (let i = 0; i < g.f.length; i += ROW) {
     const x = g.f.slice(i, i + NF), y = g.f[i + NF];
     const mover = typeof g.ms === 'string' && g.ms.length * ROW === g.f.length ? g.ms[i / ROW] : null;
-    const deck = mover === '0' ? g.d0 : mover === '1' ? g.d1 : '';   // the deck of the player to move, when the record says
+    const deck = mover === '0' ? styleOfList(CARD_DB, g.c0) : mover === '1' ? styleOfList(CARD_DB, g.c1) : '';   // what the deck of the player to move is built around, when the record says (deckstyle.js)
     if (x.every(Number.isFinite) && (y === 0 || y === 1)) out.push({ x, y, deck: deck || '' });
   }
   return out;
@@ -96,7 +98,7 @@ if (valid.length >= 20) {
   if (llNew < llCur - 0.001) { const full = fit(all, prior); out = { ...out, w: full.w, b: full.b, check: { inUse: +llCur.toFixed(4), retrained: +llNew.toFixed(4), heldOut: test.length } }; console.log('→ publishing the retrained weights'); }
   else console.log('→ keeping the weights in use (the retrained ones were not better on unseen games)');
 } else console.log('→ not enough games yet to retrain (need 20)');
-// per-deck adjustments: for each deck (named by its leader card) with enough games, weights pulled towards the shared ones,
+// per-deck adjustments: for each deck style (deckstyle.js: the pony a deck is built around, not its leader) with enough games, weights pulled towards the shared ones,
 // kept only if they predict that deck's games better than the shared weights on games they weren't fitted to
 out.decks = perDeckPositions(valid, { w: out.w, b: out.b }, current.decks || {});
 out.note = "Position weights for the computer (Hard and Expert). Retrained daily from players' games by tools/learn.mjs.";
@@ -129,7 +131,7 @@ function decisionsOf(g) {
   while (i + 3 <= d.length) {
     const kind = d[i], n = d[i + 1], ch = d[i + 2], k = K[kind]; if (!k || !(n >= 2 && n <= 8) || !(ch >= 0 && ch < n) || i + 3 + n * k > d.length) break;
     const opts = []; for (let j = 0; j < n; j++) opts.push(d.slice(i + 3 + j * k, i + 3 + (j + 1) * k));
-    if (opts.every(o => o.every(Number.isFinite))) out.push({ kind, opts, ch, w: g.won === 1 ? 1 : 0.5, deck: g.deck || '' });   // winners' choices count more
+    if (opts.every(o => o.every(Number.isFinite))) out.push({ kind, opts, ch, w: g.won === 1 ? 1 : 0.5, deck: styleOfList(CARD_DB, g.cards) });   // winners' choices count more
     i += 3 + n * k;
   }
   return out;
@@ -158,7 +160,7 @@ function choiceScore(decs, w) {   // average log-likelihood of the players' choi
   return { ll: ll / Math.max(1, decs.length), acc: hit / Math.max(1, decs.length) };
 }
 const pmCurrent = fs.existsSync(PM_OUT) ? JSON.parse(fs.readFileSync(PM_OUT, 'utf8')) : { ready: false, main: PM.PRIOR.main, boost: PM.PRIOR.boost };
-const cg = choiceGames.map(g => ({ ...g, decs: decisionsOf(g) })).filter(g => g.decs.length >= 3);
+const cg = choiceGames.map(g => ({ ...g, deck: styleOfList(CARD_DB, g.cards), decs: decisionsOf(g) })).filter(g => g.decs.length >= 3);
 const allDecs = cg.flatMap(g => g.decs), mainN = allDecs.filter(d => d.kind === 0).length;
 console.log(`choice records ${choiceGames.length}, usable ${cg.length}, decisions ${allDecs.length} (main ${mainN}, boost ${allDecs.length - mainN})`);
 let pm = { ...pmCurrent, games: cg.length, decisions: allDecs.length, updated: new Date().toISOString().slice(0, 10), mainFeatures: PM.MAIN_FEATURES, boostFeatures: PM.BOOST_FEATURES };
