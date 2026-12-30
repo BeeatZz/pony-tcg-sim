@@ -30,7 +30,7 @@ async function download(collection = 'learn') {
     for (const d of j.documents || []) {
       const F = d.fields || {}, val = v => (v.doubleValue ?? (v.integerValue != null ? +v.integerValue : v.stringValue));
       const arr = k => (F[k] && F[k].arrayValue && F[k].arrayValue.values || []).map(val);
-      games.push({ id: d.name.split('/').pop(), mode: val(F.mode || {}), rules: val(F.rules || {}), f: arr('f'), d: arr('d'), won: F.won ? val(F.won) : null });
+      games.push({ id: d.name.split('/').pop(), mode: val(F.mode || {}), rules: val(F.rules || {}), f: arr('f'), d: arr('d'), won: F.won ? val(F.won) : null, d0: F.d0 ? val(F.d0) : '', d1: F.d1 ? val(F.d1) : '', ms: F.ms ? val(F.ms) : '', deck: F.deck ? val(F.deck) : '', foe: F.foe ? val(F.foe) : '' });
     }
     token = j.nextPageToken || '';
   } while (token);
@@ -43,7 +43,9 @@ function rowsOf(g) {
   if (!Array.isArray(g.f) || g.f.length % ROW || g.f.length > 100 * ROW) return out;
   for (let i = 0; i < g.f.length; i += ROW) {
     const x = g.f.slice(i, i + NF), y = g.f[i + NF];
-    if (x.every(Number.isFinite) && (y === 0 || y === 1)) out.push({ x, y });
+    const mover = typeof g.ms === 'string' && g.ms.length * ROW === g.f.length ? g.ms[i / ROW] : null;
+    const deck = mover === '0' ? g.d0 : mover === '1' ? g.d1 : '';   // the deck of the player to move, when the record says
+    if (x.every(Number.isFinite) && (y === 0 || y === 1)) out.push({ x, y, deck: deck || '' });
   }
   return out;
 }
@@ -94,8 +96,27 @@ if (valid.length >= 20) {
   if (llNew < llCur - 0.001) { const full = fit(all, prior); out = { ...out, w: full.w, b: full.b, check: { inUse: +llCur.toFixed(4), retrained: +llNew.toFixed(4), heldOut: test.length } }; console.log('→ publishing the retrained weights'); }
   else console.log('→ keeping the weights in use (the retrained ones were not better on unseen games)');
 } else console.log('→ not enough games yet to retrain (need 20)');
+// per-deck adjustments: for each deck (named by its leader card) with enough games, weights pulled towards the shared ones,
+// kept only if they predict that deck's games better than the shared weights on games they weren't fitted to
+out.decks = perDeckPositions(valid, { w: out.w, b: out.b }, current.decks || {});
 out.note = "Position weights for the computer (Hard and Expert). Retrained daily from players' games by tools/learn.mjs.";
 fs.writeFileSync(OUT, JSON.stringify(out));
+
+function perDeckPositions(valid, shared, old) {
+  const decks = {}, names = new Set(valid.flatMap(g => g.rows.map(r => r.deck)).filter(Boolean));
+  for (const d of names) {
+    const gs = valid.filter(g => g.rows.some(r => r.deck === d)), rowsIn = gs2 => gs2.flatMap(g => g.rows.filter(r => r.deck === d));
+    const n = rowsIn(gs).length;
+    if (gs.length < 10 || n < 120) continue;
+    const test = rowsIn(gs.filter((_, i) => i % 5 === 0)), train = rowsIn(gs.filter((_, i) => i % 5 !== 0));
+    const base = logloss(test, shared), cand = fit(train, shared), llNew = logloss(test, cand), llOld = old[d] ? logloss(test, old[d]) : Infinity;
+    console.log(`  deck ${d}: ${gs.length} games, ${n} positions; held-out shared ${base.toFixed(4)}, deck-tuned ${llNew.toFixed(4)}${old[d] ? `, previous ${llOld.toFixed(4)}` : ''}`);
+    if (llNew < base - 0.002 && llNew <= llOld) { const full = fit(rowsIn(gs), shared); decks[d] = { w: full.w, b: full.b, games: gs.length }; }
+    else if (llOld < base - 0.002) decks[d] = old[d];
+  }
+  console.log(`→ deck-tuned position weights for ${Object.keys(decks).length} deck(s)`);
+  return decks;
+}
 
 /* ---------------- how players choose (docs/js/engine/playermodel.js) ---------------- */
 const PM_OUT = ROOT + 'docs/data/playermodel.json';
@@ -108,7 +129,7 @@ function decisionsOf(g) {
   while (i + 3 <= d.length) {
     const kind = d[i], n = d[i + 1], ch = d[i + 2], k = K[kind]; if (!k || !(n >= 2 && n <= 8) || !(ch >= 0 && ch < n) || i + 3 + n * k > d.length) break;
     const opts = []; for (let j = 0; j < n; j++) opts.push(d.slice(i + 3 + j * k, i + 3 + (j + 1) * k));
-    if (opts.every(o => o.every(Number.isFinite))) out.push({ kind, opts, ch, w: g.won === 1 ? 1 : 0.5 });   // winners' choices count more
+    if (opts.every(o => o.every(Number.isFinite))) out.push({ kind, opts, ch, w: g.won === 1 ? 1 : 0.5, deck: g.deck || '' });   // winners' choices count more
     i += 3 + n * k;
   }
   return out;
@@ -141,21 +162,35 @@ const cg = choiceGames.map(g => ({ ...g, decs: decisionsOf(g) })).filter(g => g.
 const allDecs = cg.flatMap(g => g.decs), mainN = allDecs.filter(d => d.kind === 0).length;
 console.log(`choice records ${choiceGames.length}, usable ${cg.length}, decisions ${allDecs.length} (main ${mainN}, boost ${allDecs.length - mainN})`);
 let pm = { ...pmCurrent, games: cg.length, decisions: allDecs.length, updated: new Date().toISOString().slice(0, 10), mainFeatures: PM.MAIN_FEATURES, boostFeatures: PM.BOOST_FEATURES };
+const part = (gs, kind) => gs.flatMap(g => g.decs).filter(d => d.kind === kind);
 if (cg.length >= 20 && mainN >= 300) {
   const testG = cg.filter((_, i) => i % 5 === 0), trainG = cg.filter((_, i) => i % 5 !== 0);
-  const part = (gs, kind) => gs.flatMap(g => g.decs).filter(d => d.kind === kind);
+  const inUse = pmCurrent.ready ? { main: pmCurrent.main, boost: pmCurrent.boost } : { main: PM.PRIOR.main, boost: PM.PRIOR.boost };
   const cand = { main: fitChoice(part(trainG, 0), PM.PRIOR.main), boost: part(trainG, 1).length >= 50 ? fitChoice(part(trainG, 1), PM.PRIOR.boost) : PM.PRIOR.boost };
   const sc = kind => { const key = kind ? 'boost' : 'main', t = part(testG, kind); return { prior: choiceScore(t, PM.PRIOR[key]), cand: choiceScore(t, cand[key]), n: t.length }; };
   const sm = sc(0), sb = sc(1);
   console.log(`held-out choices, main: rules of thumb ll ${sm.prior.ll.toFixed(3)} (picks ${(100 * sm.prior.acc).toFixed(0)}%), model ll ${sm.cand.ll.toFixed(3)} (picks ${(100 * sm.cand.acc).toFixed(0)}%) on ${sm.n}`);
   console.log(`held-out choices, boost: rules of thumb ll ${sb.prior.ll.toFixed(3)}, model ll ${sb.cand.ll.toFixed(3)} on ${sb.n}`);
-  if (sm.cand.ll > sm.prior.ll + 0.005) {
-    const full = { main: fitChoice(part(cg, 0), PM.PRIOR.main), boost: part(cg, 1).length >= 60 ? fitChoice(part(cg, 1), PM.PRIOR.boost) : PM.PRIOR.boost };
+  const sharedBetter = sm.cand.ll > sm.prior.ll + 0.005;
+  const shared = sharedBetter ? { main: fitChoice(part(cg, 0), PM.PRIOR.main), boost: part(cg, 1).length >= 60 ? fitChoice(part(cg, 1), PM.PRIOR.boost) : PM.PRIOR.boost } : inUse;
+  console.log(sharedBetter ? '  shared habits: retrained' : '  shared habits: kept (the new ones did not predict players better)');
+  // per-deck adjustments on top of the shared habits
+  const decks = {};
+  for (const d of new Set(cg.map(g => g.deck).filter(Boolean))) {
+    const gs = cg.filter(g => g.deck === d), mainD = part(gs, 0);
+    if (gs.length < 10 || mainD.length < 150) continue;
+    const tr = gs.filter((_, i) => i % 5 !== 0), te = gs.filter((_, i) => i % 5 === 0);
+    const c = fitChoice(part(tr, 0), shared.main), a = choiceScore(part(te, 0), shared.main), b = choiceScore(part(te, 0), c);
+    console.log(`  deck ${d}: ${gs.length} games, ${mainD.length} main choices; held-out shared ll ${a.ll.toFixed(3)}, deck-tuned ${b.ll.toFixed(3)}`);
+    if (b.ll > a.ll + 0.005) decks[d] = { main: fitChoice(mainD, shared.main), boost: part(gs, 1).length >= 60 ? fitChoice(part(gs, 1), shared.boost) : shared.boost, games: gs.length };
+  }
+  if (sharedBetter || Object.keys(decks).length) {
+    const full = { ...shared, decks };
     // safety check: an Expert that pictures human-like replies must not lose clearly to one that doesn't
     const ok = offline && args.includes('--no-arena') ? true : await arenaCheck(full);
-    if (ok) { pm = { ...pm, ready: true, main: full.main, boost: full.boost, check: { mainLL: [+sm.prior.ll.toFixed(4), +sm.cand.ll.toFixed(4)], mainPicks: [+sm.prior.acc.toFixed(3), +sm.cand.acc.toFixed(3)], heldOut: sm.n } }; console.log('→ publishing the player model'); }
+    if (ok) { pm = { ...pm, ready: true, ...full, check: { mainLL: [+sm.prior.ll.toFixed(4), +sm.cand.ll.toFixed(4)], mainPicks: [+sm.prior.acc.toFixed(3), +sm.cand.acc.toFixed(3)], heldOut: sm.n, deckTuned: Object.keys(decks).length } }; console.log(`→ publishing the player model (${Object.keys(decks).length} deck-tuned)`); }
     else console.log('→ not publishing: the Expert played worse with it');
-  } else console.log('→ keeping the current player model (the new one did not predict players better)');
+  } else console.log('→ keeping the current player model');
 } else console.log('→ not enough choices yet for the player model (need 20 games and 300 main-phase choices)');
 pm.note = "How players choose (engine/playermodel.js). Retrained daily from players' recorded choices by tools/learn.mjs.";
 fs.writeFileSync(PM_OUT, JSON.stringify(pm));

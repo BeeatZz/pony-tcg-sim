@@ -6,10 +6,10 @@
 // Each player's own choices at main-phase and boost decisions are kept too (how the options looked and which one
 // they took), so the computer learns how people actually play (engine/playermodel.js).
 // Players can switch this off in Settings ("Help the computer learn").
-import { CONFIG } from './config.js?v=my9p43kr';
-import { features, setEvalWeights } from './engine/search.js?v=my9p43kr';
-import { features as optionFeatures, modelled, setPlayerModel } from './engine/playermodel.js?v=my9p43kr';
-import { chooseAction } from './engine/ai.js?v=my9p43kr';
+import { CONFIG } from './config.js?v=my9qgat4';
+import { features, setEvalWeights, deckOf } from './engine/search.js?v=my9qgat4';
+import { features as optionFeatures, modelled, setPlayerModel } from './engine/playermodel.js?v=my9qgat4';
+import { chooseAction } from './engine/ai.js?v=my9qgat4';
 
 const KEY = 'ponytcg.learn';
 const fb = CONFIG.firebase || {};
@@ -20,7 +20,7 @@ export function setOn(on) { try { localStorage.setItem(KEY, on ? 'on' : 'off'); 
 let rec = null;
 // mode: 'ai' (you vs the computer) or 'online' (two players); human: your seat, or -1 when both sides are players
 // send: false on the second player's side of an online game, so each game is counted once
-export function start(game, { mode, level, human, send = true, me = 0 }) { rec = { game, mode, level, human, send, me, rows: [], choices: [], dLen: 0, lastTurn: -1, sent: false }; }
+export function start(game, { mode, level, human, send = true, me = 0 }) { rec = { game, mode, level, human, send, me, decks: ['', ''], rows: [], choices: [], dLen: 0, lastTurn: -1, sent: false }; }
 
 // call with each of your own choices before it is played: how the options looked and which one you took.
 // The chosen option and up to 7 others (picked at random) are kept, so a record stays small.
@@ -49,6 +49,7 @@ export function onPrompt(game) {
 export function finish(game) {
   if (!rec || rec.game !== game || rec.sent || game.s.winner == null) return;
   rec.sent = true;
+  rec.decks = [0, 1].map(i => String(deckOf(game, i) || '').slice(0, 24));   // each side's leader card (read now: the leaders are set up after the game starts)
   if (!isOn() || local || !fb.apiKey) return;
   sendChoices(game);
   if (!rec.send || rec.rows.length < 4) return;
@@ -60,6 +61,7 @@ export function finish(game) {
   const body = { writes: [{ update: { name, fields: {
     v: num(1), rules: { stringValue: String(game.s.rules) }, mode: { stringValue: rec.mode }, level: { stringValue: String(rec.level || '') },
     human: num(rec.human), n: num(rows.length), f: { arrayValue: { values: f.map(x => ({ doubleValue: x })) } },
+    d0: { stringValue: rec.decks[0] }, d1: { stringValue: rec.decks[1] }, ms: { stringValue: rows.map(r => r.mover).join('') },   // the two decks, and whose turn each row was
   } }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] };
   fetch(`https://firestore.googleapis.com/v1/projects/${fb.projectId}/databases/(default)/documents:commit?key=${fb.apiKey}`,
     { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
@@ -74,7 +76,8 @@ function sendChoices(game) {
   const name = `projects/${fb.projectId}/databases/(default)/documents/choices/${id}`;
   const body = { writes: [{ update: { name, fields: {
     v: num(1), rules: { stringValue: String(game.s.rules) }, mode: { stringValue: rec.mode }, level: { stringValue: String(rec.level || '') },
-    won: num(game.s.winner === rec.me ? 1 : 0), k: num(rec.choices.length), d: { arrayValue: { values: d.map(x => ({ doubleValue: x })) } },
+    won: num(game.s.winner === rec.me ? 1 : 0), k: num(rec.choices.length),
+    deck: { stringValue: rec.decks[rec.me] }, foe: { stringValue: rec.decks[1 - rec.me] }, d: { arrayValue: { values: d.map(x => ({ doubleValue: x })) } },
   } }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] };
   fetch(`https://firestore.googleapis.com/v1/projects/${fb.projectId}/databases/(default)/documents:commit?key=${fb.apiKey}`,
     { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
@@ -89,4 +92,4 @@ export async function loadPlayerModel(url = 'data/playermodel.json') {
   try { const r = await fetch(url + '?t=' + Math.floor(Date.now() / 3.6e6), { cache: 'no-cache' }); if (!r.ok) return null; const j = await r.json(); return j && j.ready && setPlayerModel(j) ? j : null; } catch (e) { return null; }
 }
 // for checks: how many of your choices this game has kept, and their total size
-export const recorded = () => (rec ? { choices: rec.choices.length, numbers: rec.dLen } : null);
+export const recorded = () => (rec ? { choices: rec.choices.length, numbers: rec.dLen, decks: rec.game ? [0, 1].map(i => deckOf(rec.game, i)) : null } : null);

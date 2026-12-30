@@ -4,7 +4,7 @@
 // Counters live in Firestore under stats/<YYYY-MM-DD> (and stats/<YYYY-MM> for monthly visitors), UTC dates.
 // They are written with one small web request, so visitors don't have to load the Firebase library.
 // Only the owner can read them (Firebase console > Firestore > stats); see the rules in account.js.
-import { CONFIG } from './config.js?v=my9p43kr';
+import { CONFIG } from './config.js?v=my9qgat4';
 
 export const FIELDS = ['visitors', 'newVisitors', 'signedIn', 'journey', 'packs', 'shop', 'decks', 'collection', 'duelAI', 'duelOnline', 'daily'];
 const KEY = 'ponytcg.stats';

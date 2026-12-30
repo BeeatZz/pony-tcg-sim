@@ -3,8 +3,9 @@
 // every day from players' recorded choices (tools/learn.mjs → data/playermodel.json), winners counting more.
 // Until then they make the model choose exactly like the rules of thumb (ai.js), so nothing changes.
 // Hard and Expert use it to picture the human's replies in their look-ahead (search.js).
-import { chooseAction, scoreMainHard, boostGain, weights } from './ai.js?v=my9p43kr';
-import { CONSTANTS } from './rules.js?v=my9p43kr';
+import { chooseAction, scoreMainHard, boostGain, weights } from './ai.js?v=my9qgat4';
+import { deckOf } from './search.js?v=my9qgat4';
+import { CONSTANTS } from './rules.js?v=my9qgat4';
 
 export const MAIN_FEATURES = ['score', 'end', 'play', 'event', 'adorn', 'ability', 'explore', 'replace', 'cost', 'harmonyLeft', 'insp',
   'openNow', 'killNow', 'tieNow', 'boostWinNow', 'underNow', 'openLater', 'killLater', 'tieLater', 'underLater', 'foeInsp', 'rulesPick'];
@@ -16,8 +17,10 @@ export const PRIOR = {
 };
 let MODEL = null;   // { main: [...], boost: [...], decisions } once trained
 export function setPlayerModel(m) {
-  const ok = m && Array.isArray(m.main) && m.main.length === MAIN_FEATURES.length && Array.isArray(m.boost) && m.boost.length === BOOST_FEATURES.length && [...m.main, ...m.boost].every(Number.isFinite);
-  MODEL = ok ? m : null; return !!MODEL;
+  const okM = x => x && Array.isArray(x.main) && x.main.length === MAIN_FEATURES.length && Array.isArray(x.boost) && x.boost.length === BOOST_FEATURES.length && [...x.main, ...x.boost].every(Number.isFinite);
+  if (!okM(m)) { MODEL = null; return false; }
+  const decks = {}; for (const [k, d] of Object.entries(m.decks || {})) if (okM(d)) decks[k] = d;   // per-deck adjustments (leader card id)
+  MODEL = { ...m, decks }; return true;
 }
 export const modelReady = () => !!MODEL;
 
@@ -70,7 +73,7 @@ export const modelled = pr => !pr.multi && pr.options.length > 1 && (pr.kind ===
 export function modelChoice(g, pr) {
   const pick = chooseAction(g, pr, 'normal').key;
   if (!MODEL || !modelled(pr)) return { key: pick };
-  const w = pr.kind === 'boost' ? MODEL.boost : MODEL.main;
+  const M = MODEL.decks[deckOf(g, pr.player)] || MODEL, w = pr.kind === 'boost' ? M.boost : M.main;
   let best = pick, bestV = -Infinity;
   for (const o of pr.options) { const f = features(g, pr, o, pick); let v = 0; for (let i = 0; i < f.length; i++) v += w[i] * f[i]; if (v > bestV) { bestV = v; best = o.key; } }
   return { key: best };
