@@ -1,5 +1,5 @@
-import { compileEffect } from './compile.js?v=myafj6is';
-import { CONSTANTS } from './rules.js?v=myafj6is';
+import { compileEffect } from './compile.js?v=myahcq7p';
+import { CONSTANTS } from './rules.js?v=myahcq7p';
 // The computer opponent, at four levels.
 //   easy    makes casual choices and mistakes: plays what it likes, often ends its turn early
 //   normal  rules of thumb: plans each turn lane by lane (open lanes, kills, blocks), boosts to win contacts.

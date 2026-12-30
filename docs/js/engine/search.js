@@ -12,11 +12,11 @@
 //    so the time goes to the moves that are actually close.
 //  - A playout continues with the rules-of-thumb player (ai.js) to a horizon (by default the end of the rival's
 //    next turn), and the position there is scored by evaluate().
-import { Game } from './engine.js?v=myafj6is';
-import { chooseAction, exploreValue } from './ai.js?v=myafj6is';
-import { makeRng } from './rng.js?v=myafj6is';
-import { styleOf } from './deckstyle.js?v=myafj6is';
-import { modelReady, modelChoice, modelled } from './playermodel.js?v=myafj6is';
+import { Game } from './engine.js?v=myahcq7p';
+import { chooseAction, exploreValue } from './ai.js?v=myahcq7p';
+import { makeRng } from './rng.js?v=myahcq7p';
+import { styleOf } from './deckstyle.js?v=myahcq7p';
+import { modelReady, modelChoice, modelled } from './playermodel.js?v=myahcq7p';
 
 const noop = () => {};
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
