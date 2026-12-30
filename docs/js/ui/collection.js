@@ -2,18 +2,18 @@
 //   In Pony Sim  - the cards you've pulled from packs in the game.
 //   Real cards   - a tracker for the physical cards you own, counted per printing (Shining versions too).
 // Plus account, Journey and backup codes.
-import * as Learn from '../learn.js?v=my9r7yfl';
-import { CONFIG } from '../config.js?v=my9r7yfl';
-import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=my9r7yfl';
-import { faceCanvas, bodyText } from './cardart.js?v=my9r7yfl';
-import * as Store from '../store.js?v=my9r7yfl';
-import * as Journey from '../journey.js?v=my9r7yfl';
-import * as Account from '../account.js?v=my9r7yfl';
-import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=my9r7yfl';
-import { anim, setAnimations, PACES, setPace, setTips } from './fx.js?v=my9r7yfl';
-import { musicCtl } from './music.js?v=my9r7yfl';
-import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=my9r7yfl';
-import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=my9r7yfl';
+import * as Learn from '../learn.js?v=myad4jox';
+import { CONFIG } from '../config.js?v=myad4jox';
+import { sortCards, savedSort, saveSort, sortOptions } from './sorts.js?v=myad4jox';
+import { faceCanvas, bodyText } from './cardart.js?v=myad4jox';
+import * as Store from '../store.js?v=myad4jox';
+import * as Journey from '../journey.js?v=myad4jox';
+import * as Account from '../account.js?v=myad4jox';
+import { sfx, getVolume, setVolume, isMuted, setMuted } from './sfx.js?v=myad4jox';
+import { anim, setAnimations, PACES, setPace, setTips } from './fx.js?v=myad4jox';
+import { musicCtl } from './music.js?v=myad4jox';
+import { MATS, matPref, setMatPref, customMat, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics } from './mats.js?v=myad4jox';
+import { PRODUCTS, RANKS, RARITY_NAME, RARITY_COLOR, loadCollection, loadIrl, setIrlNum, setIrlMany, addIrlDeck, clearIrl, numToId } from '../packs.js?v=myad4jox';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

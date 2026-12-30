@@ -3,9 +3,9 @@
 // every day from players' recorded choices (tools/learn.mjs → data/playermodel.json), winners counting more.
 // Until then they make the model choose exactly like the rules of thumb (ai.js), so nothing changes.
 // Hard and Expert use it to picture the human's replies in their look-ahead (search.js).
-import { chooseAction, scoreMainHard, boostGain, weights } from './ai.js?v=my9r7yfl';
-import { styleOf } from './deckstyle.js?v=my9r7yfl';
-import { CONSTANTS } from './rules.js?v=my9r7yfl';
+import { chooseAction, scoreMainHard, boostGain, weights } from './ai.js?v=myad4jox';
+import { styleOf } from './deckstyle.js?v=myad4jox';
+import { CONSTANTS } from './rules.js?v=myad4jox';
 
 export const MAIN_FEATURES = ['score', 'end', 'play', 'event', 'adorn', 'ability', 'explore', 'replace', 'cost', 'harmonyLeft', 'insp',
   'openNow', 'killNow', 'tieNow', 'boostWinNow', 'underNow', 'openLater', 'killLater', 'tieLater', 'underLater', 'foeInsp', 'rulesPick'];

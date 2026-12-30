@@ -6,11 +6,11 @@
 // Each player's own choices at main-phase and boost decisions are kept too (how the options looked and which one
 // they took), so the computer learns how people actually play (engine/playermodel.js).
 // Players can switch this off in Settings ("Help the computer learn").
-import { CONFIG } from './config.js?v=my9r7yfl';
-import { features, setEvalWeights, deckOf } from './engine/search.js?v=my9r7yfl';
-import { features as optionFeatures, modelled, setPlayerModel } from './engine/playermodel.js?v=my9r7yfl';
-import { cardListOf } from './engine/deckstyle.js?v=my9r7yfl';
-import { chooseAction } from './engine/ai.js?v=my9r7yfl';
+import { CONFIG } from './config.js?v=myad4jox';
+import { features, setEvalWeights, deckOf } from './engine/search.js?v=myad4jox';
+import { features as optionFeatures, modelled, setPlayerModel } from './engine/playermodel.js?v=myad4jox';
+import { cardListOf } from './engine/deckstyle.js?v=myad4jox';
+import { chooseAction } from './engine/ai.js?v=myad4jox';
 
 const KEY = 'ponytcg.learn';
 const fb = CONFIG.firebase || {};
