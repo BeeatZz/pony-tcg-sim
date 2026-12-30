@@ -12,9 +12,10 @@
 //    so the time goes to the moves that are actually close.
 //  - A playout continues with the rules-of-thumb player (ai.js) to a horizon (by default the end of the rival's
 //    next turn), and the position there is scored by evaluate().
-import { Game } from './engine.js?v=my9nuc44';
-import { chooseAction, exploreValue } from './ai.js?v=my9nuc44';
-import { makeRng } from './rng.js?v=my9nuc44';
+import { Game } from './engine.js?v=my9p43kr';
+import { chooseAction, exploreValue } from './ai.js?v=my9p43kr';
+import { makeRng } from './rng.js?v=my9p43kr';
+import { modelReady, modelChoice, modelled } from './playermodel.js?v=my9p43kr';
 
 const noop = () => {};
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -120,12 +121,14 @@ function thinkingMove(c) {
 
 // Play on until turn `untilTurn` starts (or the game ends). `think` names who looks before each main-phase move:
 // 'rival' (the opponent of player p), 'both', or nobody.
-function rollout(c, untilTurn, p, think = 'none', cap = 800) {
-  let n = 0;
+// The rival's main-phase and boost choices follow the player model (playermodel.js: how real players choose,
+// learned from their games) once it has been trained; otherwise the rules of thumb.
+function rollout(c, untilTurn, p, think = 'none', cap = 800, useModel = true) {
+  let n = 0; const model = useModel && modelReady();
   while (c.prompt && c.s.winner == null && c.s.turn < untilTurn && n++ < cap) {
     const pr = c.prompt;
     const smart = pr.kind === 'main' && (think === 'both' || (think === 'rival' && pr.player !== p));
-    c.submit(pr.player, smart ? thinkingMove(c) : chooseAction(c, pr, 'hard'));
+    c.submit(pr.player, smart ? thinkingMove(c) : model && pr.player !== p && modelled(pr) ? modelChoice(c, pr) : chooseAction(c, pr, 'hard'));
   }
 }
 
@@ -144,20 +147,20 @@ function candidates(g, pr) {
 }
 
 // One playout of option `key` on reshuffle number `j` (the same j gives the same reshuffle for every option)
-function sample(g, p, key, j, untilTurn, think, snap) {
+function sample(g, p, key, j, untilTurn, think, snap, useModel = true) {
   const c = fastCopy(g, snap);
   const r = makeRng((0x9E3779B1 ^ Math.imul(j + 1, 2654435761) ^ Math.imul(g.log.length + 7, 40503)) >>> 0);
   determinize(c, p, () => r.next());
   try {
     c.submit(p, { key });
-    rollout(c, untilTurn, p, think);
+    rollout(c, untilTurn, p, think, 800, useModel);
     return evaluate(c, p);
   } catch (e) { return -90; }
 }
 
 // The search itself. opts: { budgetMs, maxSamples, horizon (turns ahead), first (samples per option in round 1) }
 function* search(g, pr, opts) {
-  const { budgetMs = 1500, maxSamples = 400, horizon = 2, first = 3, think = 'none' } = opts;
+  const { budgetMs = 1500, maxSamples = 400, horizon = 2, first = 3, think = 'none', useModel = true } = opts;
   if (!searchable(pr)) return chooseAction(g, pr, 'hard');
   const p = pr.player, start = now();
   const { guess, list } = candidates(g, pr);
@@ -171,7 +174,7 @@ function* search(g, pr, opts) {
   while (alive.length > 1) {
     // a round: every remaining option gets `per` more playouts on the same reshuffles
     for (let k = 0; k < per; k++, j++) {
-      for (const a of alive) { a.sum += sample(g, p, a.o.key, j, untilTurn, think, snap); a.n++; used++; }
+      for (const a of alive) { a.sum += sample(g, p, a.o.key, j, untilTurn, think, snap, useModel); a.n++; used++; }
       yield;   // let the screen breathe
       if (out()) break;
     }

@@ -1,8 +1,8 @@
 // Optional account so a collection follows the player between devices.
 // Guest play needs nothing: everything stays in this browser. Signing in (Google, email, or a guest
 // account) copies the save to Firebase, where database rules let each player reach only their own data.
-import { CONFIG } from './config.js?v=my9nuc44';
-import * as Store from './store.js?v=my9nuc44';
+import { CONFIG } from './config.js?v=my9p43kr';
+import * as Store from './store.js?v=my9p43kr';
 
 const listeners = [];
 let fb = null, user = null, saving = null, lastPushed = '', readyRes;
@@ -147,6 +147,18 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasOnly(['v', 'rules', 'mode', 'level', 'human', 'n', 'f', 't'])
         && request.resource.data.n is int && request.resource.data.n >= 4 && request.resource.data.n <= 100
         && request.resource.data.f is list && request.resource.data.f.size() == request.resource.data.n * 21
+        && request.resource.data.mode in ['ai', 'online'] && request.resource.data.rules is string && request.resource.data.rules.size() <= 8
+        && request.resource.data.level is string && request.resource.data.level.size() <= 10
+        && request.resource.data.t == request.time;
+    }
+    // How players chose at their plays and boosts (learn.js): anyone can add one, nobody can change it
+    match /choices/{id} {
+      allow read: if true;
+      allow update, delete: if false;
+      allow create: if request.resource.data.keys().hasOnly(['v', 'rules', 'mode', 'level', 'won', 'k', 'd', 't'])
+        && request.resource.data.k is int && request.resource.data.k >= 3 && request.resource.data.k <= 60
+        && request.resource.data.d is list && request.resource.data.d.size() >= 3 && request.resource.data.d.size() <= 7300
+        && request.resource.data.won in [0, 1]
         && request.resource.data.mode in ['ai', 'online'] && request.resource.data.rules is string && request.resource.data.rules.size() <= 8
         && request.resource.data.level is string && request.resource.data.level.size() <= 10
         && request.resource.data.t == request.time;

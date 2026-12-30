@@ -1,40 +1,40 @@
 // Starts the app: loads card data, shows the new-game screen, runs a match against the computer.
-import { CONFIG } from './config.js?v=my9nuc44';
-import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my9nuc44';
-import { menuBackdrop } from './ui/glass.js?v=my9nuc44';
-import * as Journey from './journey.js?v=my9nuc44';
-import * as Challenge from './challenge.js?v=my9nuc44';
-import { Sparkles } from './ui/sparkles.js?v=my9nuc44';
-import { HomeScene } from './ui/scene.js?v=my9nuc44';
-import * as Learn from './learn.js?v=my9nuc44';
-import * as Stats from './stats.js?v=my9nuc44';
-import { Matchmaker } from './matchmaking.js?v=my9nuc44';
-import { Game } from './engine/engine.js?v=my9nuc44';
-import { RULESETS } from './engine/rules.js?v=my9nuc44';
-import { chooseAction, LEVELS } from './engine/ai.js?v=my9nuc44';
-import { chooseActionSearch } from './engine/search.js?v=my9nuc44';
-import { randomSeed } from './engine/rng.js?v=my9nuc44';
-import { Board } from './ui/board.js?v=my9nuc44';
-import { createLog, renderSide, renderFull } from './ui/gamelog.js?v=my9nuc44';
-import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my9nuc44';
-import { fixCard } from './engine/overrides.js?v=my9nuc44';
-import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my9nuc44';
-import * as Chat from './ui/chat.js?v=my9nuc44';
-import { Logger } from './ui/logger.js?v=my9nuc44';
-import { maybeAskSignIn } from './ui/signin.js?v=my9nuc44';
-import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my9nuc44';
-import { pickStarter } from './ui/starterpick.js?v=my9nuc44';
-import { PackScreen } from './ui/packopen.js?v=my9nuc44';
-import { openShop } from './ui/shop.js?v=my9nuc44';
-import { wait, anim, setTips } from './ui/fx.js?v=my9nuc44';
-import * as Decks from './decks.js?v=my9nuc44';
-import * as Net from './net.js?v=my9nuc44';
-import * as Store from './store.js?v=my9nuc44';
-import * as Account from './account.js?v=my9nuc44';
-import { CollectionScreen } from './ui/collection.js?v=my9nuc44';
-import { initMusic } from './ui/music.js?v=my9nuc44';
-import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my9nuc44';
-import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my9nuc44';
+import { CONFIG } from './config.js?v=my9p43kr';
+import { sfx, isMuted, setMuted } from './ui/sfx.js?v=my9p43kr';
+import { menuBackdrop } from './ui/glass.js?v=my9p43kr';
+import * as Journey from './journey.js?v=my9p43kr';
+import * as Challenge from './challenge.js?v=my9p43kr';
+import { Sparkles } from './ui/sparkles.js?v=my9p43kr';
+import { HomeScene } from './ui/scene.js?v=my9p43kr';
+import * as Learn from './learn.js?v=my9p43kr';
+import * as Stats from './stats.js?v=my9p43kr';
+import { Matchmaker } from './matchmaking.js?v=my9p43kr';
+import { Game } from './engine/engine.js?v=my9p43kr';
+import { RULESETS } from './engine/rules.js?v=my9p43kr';
+import { chooseAction, LEVELS } from './engine/ai.js?v=my9p43kr';
+import { chooseActionSearch } from './engine/search.js?v=my9p43kr';
+import { randomSeed } from './engine/rng.js?v=my9p43kr';
+import { Board } from './ui/board.js?v=my9p43kr';
+import { createLog, renderSide, renderFull } from './ui/gamelog.js?v=my9p43kr';
+import { faceCanvas, bodyText, backCanvas, forgetArt, richText } from './ui/cardart.js?v=my9p43kr';
+import { fixCard } from './engine/overrides.js?v=my9p43kr';
+import { loadIrl, loadCollection, RARITY_NAME, RARITY_COLOR, PRODUCTS as SETS } from './packs.js?v=my9p43kr';
+import * as Chat from './ui/chat.js?v=my9p43kr';
+import { Logger } from './ui/logger.js?v=my9p43kr';
+import { maybeAskSignIn } from './ui/signin.js?v=my9p43kr';
+import { initArts, onArtChange, artOptions, deckArt as deckArtSet, useArtSet, artFor, hasLegacyArt, dropLegacyArt } from './ui/arts.js?v=my9p43kr';
+import { pickStarter } from './ui/starterpick.js?v=my9p43kr';
+import { PackScreen } from './ui/packopen.js?v=my9p43kr';
+import { openShop } from './ui/shop.js?v=my9p43kr';
+import { wait, anim, setTips } from './ui/fx.js?v=my9p43kr';
+import * as Decks from './decks.js?v=my9p43kr';
+import * as Net from './net.js?v=my9p43kr';
+import * as Store from './store.js?v=my9p43kr';
+import * as Account from './account.js?v=my9p43kr';
+import { CollectionScreen } from './ui/collection.js?v=my9p43kr';
+import { initMusic } from './ui/music.js?v=my9p43kr';
+import { MATS, matPref, setMatPref, customMat, matName, randomMatId, matSpec, readMatFile, saveCustomMat, oppCosmetics, setOppCosmetics, STANDARD_MAT } from './ui/mats.js?v=my9p43kr';
+import { initDeckBuilder, openBuilder } from './ui/deckbuilder.js?v=my9p43kr';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -97,7 +97,7 @@ async function boot() {
   decks = await loadJSON(CONFIG.decksUrl, 'decks');
   loadProgress('packs', 0, 'Filling the booster packs…');
   const pools = shopPools = await loadJSON(CONFIG.packsUrl, 'packs');
-  Learn.loadWeights();   // the computer's latest learned position weights (retrained daily from players' games)
+  Learn.loadWeights(); Learn.loadPlayerModel();   // what the computer has learned from players' games (retrained daily)
   loadProgress('graphics', 0, 'Setting up the table…');
   db = new Map(cards.map(c => [c.id, fixCard(c)]));
   app = new PIXI.Application();
@@ -542,7 +542,7 @@ function begin({ decks: dk, names, rules, seed, first, replay = null }) {
   game = new Game({ db, decks: dk, names, rules, seed, first });
   glog = createLog({ me: ME, esc, imgOf: iid => cardImg(iid), backImg: backUrl });
   // learning from players' games (learn.js): you vs the computer, or two players online (counted once, by seat 0)
-  Learn.start(game, { mode: net ? 'online' : 'ai', level, human: net ? -1 : ME, send: !net || ME === 0 });
+  Learn.start(game, { mode: net ? 'online' : 'ai', level, human: net ? -1 : ME, send: !net || ME === 0, me: ME });
   game.on(e => {
     if (e.type === 'prompt') Learn.onPrompt(game); else if (e.type === 'gameover') Learn.finish(game);
     glog.onEvent(game, e); logDirty();
@@ -601,6 +601,7 @@ async function run() {
     }
     const act = autoplay ? (await wait(250), chooseAction(g, pr)) : await askHuman(pr);
     if (g !== game) return;
+    if (!autoplay) Learn.onChoice(g, pr, act);   // how you chose (learn.js)
     try { g.submit(ME, act); if (net) net.ch.send({ t: 'act', player: ME, action: act, h: Net.stateHash(g), n: g.log.length }); } catch (err) { toast(err.message); }
   }
 }

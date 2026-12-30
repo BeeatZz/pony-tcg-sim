@@ -1,5 +1,5 @@
-import { compileEffect } from './compile.js?v=my9nuc44';
-import { CONSTANTS } from './rules.js?v=my9nuc44';
+import { compileEffect } from './compile.js?v=my9p43kr';
+import { CONSTANTS } from './rules.js?v=my9p43kr';
 // The computer opponent, at four levels.
 //   easy    makes casual choices and mistakes: plays what it likes, often ends its turn early
 //   normal  rules of thumb: plans each turn lane by lane (open lanes, kills, blocks), boosts to win contacts.
@@ -220,7 +220,7 @@ function pickTargetsHard(g, prompt, p) {
 // Main phase for Hard, in "steps": one open-lane action (a step towards winning) is worth 10.
 // Each option is scored by what it does to the lanes this turn and next, plus the best second play the harmony
 // left over still allows, so two plays that fill two lanes beat one big play that fills one.
-function scoreMainHard(g, p, o, leap) {
+export function scoreMainHard(g, p, o, leap) {
   if (o.type === 'end') return 0;
   const me = g.P(p), them = g.P(1 - p);
   const h = g.harmony(p);
