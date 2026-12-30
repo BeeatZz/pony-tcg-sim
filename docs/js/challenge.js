@@ -1,8 +1,8 @@
 // Daily challenge: the same challenge for everyone on a given day (it's picked from the date).
 // Each kind picks its details from a seeded random generator and says when a finished game counts.
 // Completing one gives 3 pack tickets for Journey mode.
-import * as Store from './store.js?v=myad4jox';
-import * as Journey from './journey.js?v=myad4jox';
+import * as Store from './store.js?v=myafj6is';
+import * as Journey from './journey.js?v=myafj6is';
 
 export function todayKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
